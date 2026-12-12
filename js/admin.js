@@ -566,7 +566,7 @@ function visPreview() {
   box.innerHTML = '<article class="deal dc">' +
     '<div class="dc-pic">' + img + '<span class="dc-tags">' + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
-    '<div class="dc-price">' + (hasP ? (d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
+    '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '') + '</div>' +
     '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>') + '</div>' +
     '<div class="dc-act"><span class="dc-go">Ir a la oferta →</span></div><div class="dc-bar">' +
     (d._hsoc ? '' : '<button type="button" tabindex="-1">' + VIS_IC.heart + '<span>0</span></button><button type="button" tabindex="-1">' + VIS_IC.chat + '<span>0</span></button>') +

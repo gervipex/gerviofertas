@@ -1147,3 +1147,27 @@ body.catmode #v-pub.lift{margin-top:18px}
 }
 @media(min-width:701px){.listv .dc-b{align-self:stretch;align-content:stretch}.listv .dc-price{min-height:0;border:0;padding:0}}
 @media(min-width:701px){.listv .dc-b{grid-template-rows:auto auto auto;align-content:center;row-gap:8px!important}.listv .dc-cl,.listv .dc-act,.listv .dc-bar{margin:0!important;align-self:center}.listv .dc-b h3,.listv .dc-meta{align-self:center}}
+/* Precio: franja con antes ← → ahora y barra "Ahorras" a todo el ancho */
+.deal.dc .dc-price{display:grid!important;gap:6px;height:auto!important;min-height:0;overflow:visible}
+.dp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:36px;box-sizing:border-box}
+.dp-row s{font-size:13px;color:var(--mute)}
+.dp-row b{font-size:20px;font-weight:800;color:light-dark(#0a7d43,#2fd27a);line-height:1.1}
+.dp-save{display:flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:light-dark(#e8f6ee,#0a7d4322);color:light-dark(#0a7d43,#2fd27a);border:1px solid light-dark(#bfe6cf,#0a7d4355);box-sizing:border-box}
+.dp-save small{display:inline!important;font-size:11px;font-weight:700;opacity:.85}
+.dp-save.dp-none{visibility:hidden}
+.deal.dc .dc-cl{margin-top:8px!important}
+@media(min-width:701px){
+ .listv .dc-price{width:100%;gap:6px;align-content:center}
+ .listv .dp-row{flex-direction:column;align-items:center;justify-content:center;gap:0;border:0;padding:0;min-height:0}
+ .listv .dp-row b{font-size:22px}
+ .listv .dp-x{display:none}
+ .listv .dp-save{width:100%;font-size:12px;padding:0 6px}
+ .listv .dp-save.dp-none{display:none}
+}
+.vis-pv .dp-row{min-height:0;padding:3px 0}.vis-pv .dp-save{min-height:24px;font-size:11px}
+.deal.dc .dp-row{height:40px;min-height:0;align-items:center}.deal.dc .dp-save{height:30px;min-height:0}@media(min-width:701px){.listv .dp-row{height:auto}}
+/* "Ahorras": franja informativa delgada (no es botón) */
+.deal.dc .dp-row{border-bottom:0;height:36px}
+.deal.dc .dp-save{--dp:light-dark(#6d28d9,#b18cff);height:auto;min-height:20px;padding:2px 6px;font-size:11px;font-weight:600;border-radius:6px;border:0;margin-top:-4px;background:color-mix(in srgb,var(--dp) 8%,transparent);color:var(--dp)}
+.deal.dc .dp-save small{font-size:10.5px;font-weight:600}
+@media(min-width:701px){.listv .deal.dc .dp-save{margin-top:2px}}
