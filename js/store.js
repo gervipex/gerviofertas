@@ -3,6 +3,7 @@
 const { getSettings, copRate, cop } = window.CZ;
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
 let deals = [], settings = { site: 'GerviOfertas', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
+window.CZ.theme.apply(window.CZ.theme.cached(), 'store');
 let cat = 'all', RATE = null;
 // Filtros del menú lateral.
 let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
@@ -54,7 +55,7 @@ const DEMO = [
   { id: 'd6', title: 'Chaqueta impermeable unisex', link: 'https://www.amazon.com/', code: '', price_was: 75, price_now: 45, category: 'moda', expires_on: null, description: 'Varias tallas.', image_url: '', published_at: '1' }
 ];
 if (!ready) {
-  deals = DEMO.map(window.CZ.withCode);
+  deals = DEMO.map(window.CZ.showDeal);
   settings.show_prices = true; settings.currency = 'cop'; settings.cop_auto = true; settings.cop_rate = 4000;
   const n = document.createElement('div');
   n.className = 'demo';
@@ -348,7 +349,7 @@ function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : '';
-  const meta = [catName(d.category), esc(storeOf(d)), ship, isNew ? '<b class="dc-new">Nuevo</b>' : '', isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', n !== null && n <= 1 ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : 'Vence mañana') + '</b>' : ''].filter(Boolean).join(' · ');
+  const meta = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d)), ship, isNew ? '<b class="dc-new">Nuevo</b>' : '', isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', !d._hexp && n !== null && n <= 1 ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : 'Vence mañana') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v);
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
@@ -359,8 +360,8 @@ function card(d, isHot) {
     '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' : '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
-      '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
-      '<button type="button" data-act="com" aria-label="Comentar">' + IC.chat + '<span>' + (x.comments || 0) + '</span></button>' +
+      (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
+      '<button type="button" data-act="com" aria-label="Comentar">' + IC.chat + '<span>' + (x.comments || 0) + '</span></button>') +
       '<button type="button" data-act="share" aria-label="Compartir">' + IC.share + '<span>Compartir</span></button></div>' +
     '</div></article>';
 }
@@ -475,18 +476,18 @@ function detail(d) {
     '<div class="pd-pic' + (bgUrl(d) ? '' : ' noimg') + '">' + (bgUrl(d) ? '<div class="pd-bg" aria-hidden="true" style="background-image:url(\'' + esc(bgUrl(d)) + '\')"></div>' : '') +
       '<div class="pd-card">' + pic(d) + '</div>' +
       (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
-      '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span></div>' +
-    '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
+      (d._hmeta ? '' : '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span>') + '</div>' +
+    '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : catName(d.category)) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
-    '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
+    (d._hexp ? '' : '<span class="exp ' + ec + '">' + et + '</span>') + shipBadge(d) +
     (d.code ? '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
       : '<div class="spacer"></div>') +
     '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>' +
     '<div class="social pd-social">' +
-      '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
-      '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>' +
+      (d._hsoc ? '' : '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
+      '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>') +
       '<button type="button" class="soc" data-act="share">' + IC.share + '<span>Compartir</span></button>' +
     '</div>' +
     (d.description ? '<section class="pd-dsec"><h3>Descripción</h3><p class="pd-desc clamp" id="pd-desc">' + esc(d.description) + '</p><button type="button" class="pd-more" id="pd-more" aria-expanded="false" aria-controls="pd-desc" hidden>Ver más ▾</button></section>' : '') +
@@ -605,14 +606,15 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
+  window.CZ.theme.get().then(r => window.CZ.theme.apply(r.theme, 'store'), () => {});
   if (s.data) { settings = s.data; if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas'; applySettings(); }
   RATE = await copRate(settings); window.CZ.CALC.rate = RATE;
   loadFlyers();
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
-  deals = (d.data || []).map(window.CZ.withCode);
+  deals = (d.data || []).map(window.CZ.showDeal);
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
   render(); renderFlyers();
   focusHash();

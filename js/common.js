@@ -72,7 +72,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
   const money = n => n === null || n === undefined || n === '' ? '' : 'US$' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const pct = d => d.price_was > 0 && d.price_now !== null && d.price_now >= 0 && Number(d.price_now) < Number(d.price_was) ? Math.round((1 - d.price_now / d.price_was) * 100) : 0;
+  const pct = d => d && d._hoff ? 0 : d.price_was > 0 && d.price_now !== null && d.price_now >= 0 && Number(d.price_now) < Number(d.price_was) ? Math.round((1 - d.price_now / d.price_was) * 100) : 0;
   const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const daysLeft = e => { if (!e) return null; const [a, b, c] = e.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(a, b - 1, c) - t) / 864e5); };
   const live = d => daysLeft(d.expires_on) === null || daysLeft(d.expires_on) >= 0;
@@ -177,10 +177,10 @@
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
   // Si la base todavía no tiene las columnas "store" o "shipping", guarda sin ellas.
-  const noStoreCol = e => e && /store|shipping|code_off|code_type/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /store|shipping|code_off|code_type|hide/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
-    for (const k of ['code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
+    for (const k of ['hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
     return r;
   };
   const humanError = e => {
@@ -224,6 +224,26 @@
 
   /* ---------- Descuento del código ---------- */
   // Devuelve la promoción con el precio final (ya aplicado el código) para mostrarla.
+  // Qué se muestra de cada promoción (Publicar › Mostrar en la publicación). hide = { campo: true } para ocultar.
+  const HIDE = [['was', 'Precio antes'], ['now', 'Precio ahora'], ['off', '% de descuento y 🔥'], ['code', 'Código'], ['ship', 'Envío'], ['meta', 'Tienda y categoría'], ['exp', 'Fecha de vencimiento'], ['desc', 'Descripción'], ['social', 'Me gusta y comentarios']];
+  const HIDE_NEW = { exp: true };
+  const hideOf = d => d && d.hide && typeof d.hide === 'object' ? d.hide : {};
+  // Prepara la promoción para mostrarla: aplica lo oculto y el descuento del código.
+  const showDeal = d => {
+    const h = hideOf(d); if (!Object.keys(h).some(k => h[k])) return withCode(d);
+    let x = Object.assign({}, d);
+    if (h.code) { x.code = ''; x.code_off = null; }
+    x = Object.assign({}, withCode(x));
+    if (h.was) x.price_was = null;
+    if (h.now) { x.price_now = null; x._code = false; }
+    if (h.off) x._hoff = true;
+    if (h.ship) x.shipping = '';
+    if (h.meta) x._hmeta = true;
+    if (h.exp) x._hexp = true;
+    if (h.desc) x.description = '';
+    if (h.social) x._hsoc = true;
+    return x;
+  };
   const withCode = d => {
     if (!d || !d.code || !(Number(d.code_off) > 0) || d.price_now === null || d.price_now === undefined || d.price_now === '') return d;
     const now = Number(d.price_now), off = Number(d.code_off);
@@ -335,5 +355,70 @@
       return tag === 'li' ? '<li class="pg-li">' + body + '</li>' : body;
     }
   };
-  window.CZ = { pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
+
+  // ---------- Apariencia: colores y botones (variables CSS) ----------
+  const THEMES = [
+    { k: 'gervi', n: 'GerviOfertas', m: '#6d28d9', a: '#f59e0b' },
+    { k: 'noche', n: 'Noche', m: '#0f172a', a: '#22d3ee' },
+    { k: 'esme', n: 'Esmeralda', m: '#065f46', a: '#a3e635' },
+    { k: 'fuego', n: 'Fuego', m: '#9f1239', a: '#fb923c' },
+    { k: 'corp', n: 'Corporativo', m: '#1e3a8a', a: '#f8fafc' }
+  ];
+  const BTNS = [['solid', 'Sólido'], ['outline', 'Contorno'], ['grad', 'Degradado'], ['pill', 'Píldora'], ['soft', 'Suave']];
+  const CORNERS = [['square', 'Rectas', '6px'], ['round', 'Redondeadas', '12px'], ['pill', 'Píldora', '999px']];
+  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round' };
+  const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
+  const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const inkOn = h => lum(h) > .4 ? '#151019' : '#ffffff';
+  const themeClean = t => {
+    t = Object.assign({}, THEME_DEF, t || {});
+    if (!hexOk(t.main)) t.main = THEME_DEF.main; if (!hexOk(t.accent)) t.accent = THEME_DEF.accent;
+    if (!BTNS.some(b => b[0] === t.btn)) t.btn = THEME_DEF.btn; if (!CORNERS.some(c => c[0] === t.corner)) t.corner = THEME_DEF.corner;
+    t.scope = t.scope === 'all' ? 'all' : 'panel'; return t;
+  };
+  // Variables del tema. En modo oscuro, si el color principal es casi negro, los botones usan el de acento.
+  const themeVars = t => {
+    t = themeClean(t); const M = t.main, A = t.accent, X = lum(M) < .03 ? A : M;
+    const r = (CORNERS.find(c => c[0] === t.corner) || CORNERS[1])[2];
+    return {
+      '--tm': M, '--ta': A, '--tai': inkOn(A),
+      '--tb': 'light-dark(' + M + ',' + X + ')', '--tbi': 'light-dark(' + inkOn(M) + ',' + inkOn(X) + ')',
+      '--tt': 'light-dark(' + M + ',' + (X === M ? 'color-mix(in srgb,' + M + ' 55%,#fff)' : X) + ')',
+      '--tr': t.btn === 'pill' ? '999px' : r
+    };
+  };
+  const btnCss = t => ({
+    solid: 'background:var(--tb);color:var(--tbi);border:0;box-shadow:none;',
+    pill: 'background:var(--tb);color:var(--tbi);border:0;box-shadow:none;',
+    outline: 'background:transparent;color:var(--tt);border:2px solid var(--tt);box-shadow:none;',
+    grad: 'background:linear-gradient(110deg,var(--tm),color-mix(in srgb,var(--tm) 45%,var(--ta)) 60%,var(--ta));color:#fff;border:0;text-shadow:0 1px 2px #0006;',
+    soft: 'background:color-mix(in srgb,var(--tt) 16%,transparent);color:var(--tt);border:0;box-shadow:none;'
+  })[themeClean(t).btn] + 'border-radius:var(--tr)!important;';
+  const varsCss = t => Object.entries(themeVars(t)).map(([k, v]) => k + ':' + v).join(';');
+  // where: 'panel' o 'store'. La tienda solo cambia si el tema dice "Panel y tienda".
+  const themeCss = (t, where) => {
+    if (!t) return ''; t = themeClean(t); if (where === 'store' && t.scope !== 'all') return '';
+    const B = '.btn:not(.alt):not(.ok):not(.wa)';
+    let c = ':root{' + varsCss(t) + ';--band:color-mix(in srgb,var(--tm) 42%,#000);--band2:color-mix(in srgb,var(--tm) 60%,#000);--hot:var(--tm)}' + B + '{' + btnCss(t) + '}';
+    if (where === 'panel') c += '.side{background:radial-gradient(circle at 0 0,color-mix(in srgb,var(--tm) 70%,#000),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--tm) 34%,#000),color-mix(in srgb,var(--tm) 16%,#000))!important}.side .brand small{background:var(--ta)!important;color:var(--tai)!important}#anav button[aria-current=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--ta) 22%,transparent),#ffffff08)}#anav button[aria-current=true]::before{background:var(--ta)}#anav button[aria-current=true] .ni{background:var(--ta);color:var(--tai)}.seg button[aria-pressed=true]{background:var(--tb);color:var(--tbi)}';
+    else c += '.dc-go{' + btnCss(t) + '}.hero{background:linear-gradient(180deg,var(--band2),color-mix(in srgb,var(--tm) 50%,#000))!important}';
+    return c;
+  };
+  const applyTheme = (t, where) => {
+    let el = document.getElementById('themecss');
+    if (!el) { el = document.createElement('style'); el.id = 'themecss'; document.head.appendChild(el); }
+    el.textContent = themeCss(t, where);
+  };
+  // Lee el tema guardado. missing = la base todavía no tiene la columna (falta apariencia.sql).
+  const getTheme = async () => {
+    if (!db) return { missing: true, theme: null };
+    const r = await db.from('settings').select('theme').eq('id', 1).maybeSingle();
+    if (r.error) return { missing: true, theme: null };
+    const t = r.data && r.data.theme && typeof r.data.theme === 'object' ? r.data.theme : null;
+    try { t ? localStorage.setItem('ofx-theme', JSON.stringify(t)) : localStorage.removeItem('ofx-theme'); } catch (e) {}
+    return { missing: false, theme: t };
+  };
+  const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
+  const theme = { THEMES, BTNS, CORNERS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
+  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();

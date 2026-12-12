@@ -652,3 +652,11 @@ end $$;
 revoke all on function public.admin_daily(int), public.admin_deal_range(int) from public, anon;
 grant execute on function public.add_click(uuid), public.add_view(uuid) to anon, authenticated;
 grant execute on function public.admin_daily(int), public.admin_deal_range(int) to authenticated;
+
+-- ============ Apariencia (colores y botones) ============
+alter table public.settings add column if not exists theme jsonb;
+grant select (theme) on public.settings to anon, authenticated;
+grant update (theme) on public.settings to authenticated;
+
+-- ============ Qué se muestra de cada promoción ============
+alter table public.deals add column if not exists hide jsonb not null default '{}'::jsonb;

@@ -8,6 +8,30 @@ const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(
 const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
+/* ---------- Apariencia (tema del panel y, si se elige, de la tienda) ---------- */
+const TH = window.CZ.theme; let themeSaved = null, themeMissing = false, apDraft = null;
+const localTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme-local') || 'null'); } catch (e) { return null; } };
+TH.apply(TH.cached() || localTheme(), 'panel');
+async function loadTheme() {
+  const r = await TH.get().catch(() => ({ missing: true, theme: null }));
+  themeMissing = r.missing; themeSaved = r.missing ? localTheme() : r.theme;
+  TH.apply(themeSaved, 'panel');
+}
+function apRender() {
+  if (!$('ap')) return;
+  const t = apDraft = TH.clean(apDraft || themeSaved);
+  const segs = (id, list, val) => { $(id).innerHTML = list.map(o => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === val) + '">' + o[1] + '</button>').join(''); };
+  for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
+  $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
+  $('ap-m').value = t.main; $('ap-a').value = t.accent;
+  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner);
+  for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
+  $('ap-pv').style.cssText = TH.varsCss(t);
+  const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
+  $('ap-ps-note').textContent = t.scope === 'all' ? 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").' : 'Se aplicará solo al panel. La tienda se queda como está.';
+  $('ap-note').innerHTML = themeMissing ? 'Para guardarlo en la base y usarlo en la tienda, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/apariencia.sql" target="_blank" rel="noopener">apariencia.sql</a> en Supabase › SQL Editor. Mientras tanto se guarda solo en este navegador.' : 'Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.';
+  const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv')) el.disabled = !ok || (el.closest('#ap-cor') && t.btn === 'pill');
+}
 
 /* ---------- Resumen: tableros y gráficas ---------- */
 /* GerviOfertas · tableros y gráficas del Resumen del panel.
@@ -295,7 +319,7 @@ async function loadAll() {
   ]).catch(e => [{ error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {})]);
+  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {}), loadTheme()]);
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
@@ -494,7 +518,7 @@ const copHint = async () => {
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
-const resetA = () => { $('fa').reset(); editing = null; $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -509,8 +533,51 @@ async function uploadImage(file) {
   return db.storage.from('deal-images').getPublicUrl(path).data.publicUrl;
 }
 
+/* ---------- Publicar: qué se muestra y vista previa ---------- */
+let visHide = Object.assign({}, window.CZ.HIDE_NEW);
+const VIS_IC = { heart: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>', chat: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>', share: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/></svg>' };
+function visDraft() {
+  const v = id => $('a-' + id) ? $('a-' + id).value : '';
+  const num = id => v(id) === '' ? null : Number(v(id));
+  const im = $('a-prev') && $('a-prev').querySelector('img');
+  return { title: v('title').trim() || 'Título del producto', code: v('code').trim().toUpperCase(), code_off: v('code').trim() && Number(v('coff')) > 0 ? Number(v('coff')) : null, code_type: v('ctype') === 'usd' ? 'usd' : 'pct',
+    price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'),
+    image_url: im && /^(https:|blob:)/.test(im.src) ? im.src : '', store: v('store') === 'Otra tienda' ? (v('store2').trim() || 'Otra tienda') : (v('store') || 'Amazon'), hide: visHide };
+}
+function visRender() {
+  if (!$('vis-l')) return;
+  $('vis-l').innerHTML = window.CZ.HIDE.map(([k, l]) => '<label class="sw">' + l + '<input type="checkbox" data-vis="' + k + '"' + (visHide[k] ? '' : ' checked') + '></label>').join('');
+  visPreview();
+}
+function visPreview() {
+  const box = $('vis-pv'); if (!box) return;
+  const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
+  const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
+  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 Con costo' : '';
+  const meta = [d._hmeta ? '' : window.CZ.catName(d.category), d._hmeta ? '' : esc(d.store), ship, '<b class="dc-new">Nuevo</b>', !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
+  const hasP = d.price_now !== null && d.price_now !== undefined;
+  const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);
+  box.innerHTML = '<article class="deal dc">' +
+    '<div class="dc-pic">' + img + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
+    '<div class="dc-price">' + (hasP ? (d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>') + '</div>' +
+    '<div class="dc-act"><span class="dc-go">Ir a la oferta →</span></div><div class="dc-bar">' +
+    (d._hsoc ? '' : '<button type="button" tabindex="-1">' + VIS_IC.heart + '<span>0</span></button><button type="button" tabindex="-1">' + VIS_IC.chat + '<span>0</span></button>') +
+    '<button type="button" tabindex="-1">' + VIS_IC.share + '<span>Compartir</span></button></div></div></article>' +
+    (d.description ? '<p class="vis-desc"><b>Descripción:</b> ' + esc(d.description.slice(0, 140)) + (d.description.length > 140 ? '…' : '') + '</p>' : '');
+  $('vis-miss').hidden = !(deals.length && !('hide' in deals[0]));
+}
+$('vis-l').addEventListener('change', e => { const k = e.target.dataset.vis; if (!k) return; if (e.target.checked) delete visHide[k]; else visHide[k] = true; visPreview(); });
+$('vis-all').addEventListener('click', () => { visHide = {}; visRender(); });
+let visT = null;
+$('fa').addEventListener('input', () => { clearTimeout(visT); visT = setTimeout(visPreview, 120); });
+$('fa').addEventListener('change', () => setTimeout(visPreview, 60));
+visRender();
+const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]) h[k] = true; return h; };
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
+  d.hide = visHideOut();
   $('a-save').disabled = true;
   try {
     const f = $('a-img').files[0];
@@ -570,6 +637,7 @@ function renderAdmin() {
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
+    if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
@@ -594,7 +662,8 @@ function renderAdmin() {
     $('inv-wrap').hidden = !invites.length;
     $('inv-list').innerHTML = invites.length ? invites.map(i => '<li><span><b>' + esc(i.name || i.email) + '</b> ' + esc(i.email) + ' · ' + ROLE[i.role] + '</span><button class="linkbtn" data-uninv="' + esc(i.email) + '">Cancelar</button></li>').join('') : '<li><span class="meta">No hay invitaciones pendientes.</span></li>';
   }
-  if (sec === 'cfg') { $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices;
+  if (sec === 'new') visPreview();
+  if (sec === 'cfg') { apRender(); $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices;
     $('c-cur').value = settings.currency || 'cop'; $('c-auto').checked = settings.cop_auto !== false; $('c-rate').value = Math.round(settings.cop_rate || 4000);
     for (const id of ['c-cur', 'c-auto', 'c-rate']) $(id).disabled = !!settings.noCurrency;
     $('c-rate-hint').textContent = settings.noCurrency ? 'falta activar: corre supabase/precios.sql en Supabase › SQL Editor' : 'se usa si apagas la automática o si no se puede consultar';
@@ -658,7 +727,7 @@ $('app').addEventListener('click', async e => {
   const d = deals.find(x => x.id === b.dataset.id); if (!d) return; const a = b.dataset.a;
   if (a === 'igq') return window.IG && window.IG.quick(d, settings);
   if (a === 'ig') return window.IG && window.IG.open(d, settings);
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };
@@ -766,6 +835,30 @@ $('fc').addEventListener('submit', async e => {
   if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
 });
+$('ap').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv')) return;
+  const t = apDraft;
+  if (b.closest('#ap-scope')) t.scope = b.dataset.v;
+  else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
+  else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
+  else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
+  else return;
+  apRender();
+});
+for (const id of ['ap-m', 'ap-a']) $(id).addEventListener('input', () => { apDraft[id === 'ap-m' ? 'main' : 'accent'] = $(id).value; apDraft.preset = 'custom'; apRender(); });
+async function saveTheme(t, msg) {
+  if (themeMissing) { try { t ? localStorage.setItem('ofx-theme-local', JSON.stringify(t)) : localStorage.removeItem('ofx-theme-local'); } catch (e) {} }
+  else {
+    const { error } = await db.from('settings').update({ theme: t, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (error) return toast(humanError(error));
+    try { t ? localStorage.setItem('ofx-theme', JSON.stringify(t)) : localStorage.removeItem('ofx-theme'); } catch (e) {}
+    db.rpc('log_action', { msg: t ? 'Cambió la apariencia' : 'Restableció la apariencia' });
+  }
+  themeSaved = t; apDraft = null; TH.apply(t, 'panel'); apRender();
+  toast(themeMissing ? msg + ' en este navegador. Corre apariencia.sql para guardarlo en la base' : msg);
+}
+$('ap-save').addEventListener('click', () => saveTheme(TH.clean(apDraft), 'Apariencia guardada'));
+$('ap-reset').addEventListener('click', () => saveTheme(null, 'Apariencia restablecida'));
 $('b-copy').addEventListener('click', async () => {
   const t = JSON.stringify({ app: 'gerviofertas', v: 2, deals: deals.map(pick) });
   try { await navigator.clipboard.writeText(t); toast('Respaldo copiado: ' + deals.length + ' promociones'); }

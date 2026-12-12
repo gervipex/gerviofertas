@@ -72,11 +72,11 @@
     else { c.fillStyle = '#e8293f'; star(c, M + 26, y + 26, 30, 21, 8, 0); c.fill(); }
     c.textAlign = 'left'; font(c, '700', 50); c.fillStyle = T.ink; c.fillText('Gervi', M + 78, y + 44);
     c.fillStyle = T.price; c.fillText('Ofertas', M + 78 + c.measureText('Gervi').width, y + 44);
-    const store = d.store || 'Amazon'; pill(c, W - M, y + 2, '🛒 ' + store, 30, T.chip, T.ink, 26, 'right');
+    const store = d.store || 'Amazon'; if (!d._hmeta) pill(c, W - M, y + 2, '🛒 ' + store, 30, T.chip, T.ink, 26, 'right');
     y += story ? 110 : 90;
 
     // Cinta de urgencia
-    const dl = CZ.daysLeft(d.expires_on);
+    const dl = d._hexp ? null : CZ.daysLeft(d.expires_on);
     const tag = hot ? '🔥 OFERTA RELÁMPAGO' : off >= 30 ? '⚡ SÚPER DESCUENTO' : '✨ OFERTA DEL DÍA';
     const t1 = pill(c, M, y, tag, story ? 36 : 32, hot ? T.badge : T.ink, hot ? T.badgeInk : T.bg[1], 30);
     y += t1.h + (story ? 40 : 30);
@@ -144,10 +144,10 @@
     if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (d._code ? ' con el código' : ''));
     if (d.code) L.push('🎟️ Código: ' + d.code);
     if (ship) L.push('🚚 ' + ship);
-    const dl = CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
+    const dl = d._hexp ? null : CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
     L.push(''); L.push('👉 ' + theLink(d)); L.push('');
     L.push('Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.');
-    L.push('#gerviofertas #ofertas #descuentos #' + String(d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
+    L.push('#gerviofertas #ofertas #descuentos #' + String(d._hmeta ? 'compras' : d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
     return L.join('\n');
   }
 
@@ -226,7 +226,7 @@
     const id = deal.id; await copied; return sendFile(b, fileName(), () => markDone(id));
   }
   async function prepare(d, settings) {
-    deal = CZ.withCode(d); sets = settings || {};
+    deal = CZ.showDeal(d); sets = settings || {};
     try { await Promise.all([document.fonts.load('700 60px "Space Grotesk"'), document.fonts.load('500 30px "Inter"'), document.fonts.load('700 30px "Inter"')]); } catch (e) {}
     const key = (d.image_url || '') + '|' + d.category;
     const [r, im] = await Promise.all([CZ.copRate(sets).catch(() => null), imgKey === key && img ? Promise.resolve({ i: img, real: !!d.image_url }) : getImage(d)]);
@@ -235,7 +235,7 @@
   // Un toque desde la lista: usa las últimas opciones elegidas.
   async function quick(d, settings) {
     toast('Preparando la imagen…');
-    deal = CZ.withCode(d); sets = settings || {};
+    deal = CZ.showDeal(d); sets = settings || {};
     const copied = clip(theLink(d));
     await prepare(d, settings); const cv = document.createElement('canvas'); draw(cv);
     let b; try { b = await toBlob(cv); } catch (e) { return toast('La foto no permite compartir. Súbela como archivo en Editar.'); }
@@ -285,7 +285,7 @@
     const rows = B.showAll ? B.all : B.all.filter(d => !done.has(d.id));
     $('igb-body').innerHTML = '<p class="meta">' + (B.showAll ? 'Todas las promociones activas.' : 'Solo las que <b>todavía no has compartido</b>.') + ' Vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar todas</button><button type="button" class="btn alt" data-b="none">Ninguna</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
-      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(CZ.withCode(d)) ? '-' + CZ.pct(CZ.withCode(d)) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
+      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(CZ.showDeal(d)) ? '-' + CZ.pct(CZ.showDeal(d)) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
         '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button><button type="button" class="btn alt" data-b="markpick" style="width:100%">✓ Marcar las elegidas como ya subidas</button>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
   }

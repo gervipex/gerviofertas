@@ -38,7 +38,7 @@ const showCop = settings.currency !== 'usd';
 
 const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
 let rows = null;
-for (const extra of [',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
+for (const extra of [',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
   try { rows = await get('deals?select=' + base + extra + '&status=eq.pub&order=published_at.desc&limit=2000'); break; } catch (e) { if (!extra) throw e; }
 }
 const deals = rows.filter(d => !d.expires_on || d.expires_on >= today);
@@ -56,14 +56,24 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 const pages = [];
-for (const d of deals) {
+for (const d0 of deals) {
+  // Lo que se ocultó en Publicar › Mostrar en la publicación.
+  const h = d0.hide && typeof d0.hide === 'object' ? d0.hide : {};
+  const d = { ...d0 };
+  if (h.code) { d.code = ''; d.code_off = null; }
+  if (h.ship) d.shipping = '';
+  if (h.desc) d.description = '';
+  if (h.exp) d.expires_on = null;
   const s = slug(d.title) + '-' + String(d.id).slice(0, 8);
   const url = SITE + 'p/' + s + '/';
-  const f = final(d), pct = f.now !== null && f.was > 0 && f.now < f.was ? Math.round((1 - f.now / f.was) * 100) : 0;
+  const f = { ...final(d) };
+  if (h.was) f.was = null;
+  if (h.now) { f.now = null; f.withCode = false; }
+  const pct = h.off ? 0 : f.now !== null && f.was > 0 && f.now < f.was ? Math.round((1 - f.now / f.was) * 100) : 0;
   const store = d.store || 'Amazon', cat = CATS[d.category] || 'Otros';
   const img = /^https:\/\//.test(d.image_url || '') ? d.image_url : SITE + 'assets/og.png';
   const priceTxt = f.now !== null ? (showCop ? cop(f.now, rate) + ' COP' : money(f.now)) : '';
-  const descr = ((pct ? pct + '% de descuento' : 'Oferta') + (priceTxt ? ' · ' + priceTxt : '') + (d.code ? ' con el código ' + d.code : '') + ' en ' + store + '. ' + (d.description || '')).replace(/\s+/g, ' ').trim().slice(0, 158);
+  const descr = ((pct ? pct + '% de descuento' : 'Oferta') + (priceTxt ? ' · ' + priceTxt : '') + (d.code ? ' con el código ' + d.code : '') + (h.meta ? '' : ' en ' + store) + '. ' + (d.description || '')).replace(/\s+/g, ' ').trim().slice(0, 158);
   const go = withTag(d.link, settings.affiliate_tag);
   const ld = {
     '@context': 'https://schema.org', '@type': 'Product', name: d.title, image: [img], description: (d.description || descr).slice(0, 5000), category: cat,
@@ -112,7 +122,7 @@ small.note{color:var(--mute)}
 <article class="card">
 <div class="pic"><img src="${esc(img)}" alt="${esc(d.title)}">${pct ? `<span class="off">${pct > 50 ? '🔥 ' : ''}-${pct}%</span>` : ''}</div>
 <div class="info">
-<span class="cat">${esc(store)} · ${esc(cat)}</span>
+${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 <h1>${esc(d.title)}</h1>
 ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? '<span class="tag">con el código</span>' : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
 ${SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
