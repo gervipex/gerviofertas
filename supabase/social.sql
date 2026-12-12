@@ -1,4 +1,4 @@
--- Ofertix: interacción (me gusta, comentarios, votos y clics).
+-- GerviOfertas: interacción (me gusta, comentarios, votos y clics).
 -- Si ya corriste schema.sql antes de diciembre de 2026, corre solo este archivo en Supabase > SQL Editor.
 -- Se puede volver a correr: no borra datos.
 

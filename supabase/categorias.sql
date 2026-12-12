@@ -1,4 +1,4 @@
--- Ofertix: más categorías para las promociones.
+-- GerviOfertas: más categorías para las promociones.
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Categorías ============

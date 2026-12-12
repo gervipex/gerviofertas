@@ -118,10 +118,10 @@ async function loadAll() {
   dstats = {}; for (const r of (st.data || [])) dstats[r.deal_id] = r;
   if (d.error) toast(humanError(d.error));
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
-  if (settings.site === 'Codigazo' && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'Ofertix' }).eq('id', 1); if (!u.error) settings.site = 'Ofertix'; }
-  if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix';
-  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'Ofertix';
-  document.title = 'Panel · ' + (settings.site || 'Ofertix');
+  if (['Codigazo', 'Ofertix'].includes(settings.site) && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'GerviOfertas' }).eq('id', 1); if (!u.error) settings.site = 'GerviOfertas'; }
+  if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas';
+  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'GerviOfertas';
+  document.title = 'Panel · ' + (settings.site || 'GerviOfertas');
 }
 let reloadT;
 const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); }, 600); };
@@ -235,7 +235,7 @@ async function importLink() {
   if (!err && (!r || !r.ok)) err = (r && r.error) || 'parse';
   if (err) {
     const M = {
-      nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/ofertix/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
+      nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
       blocked: 'Esa página no deja leer sus datos desde un servidor. Llena los campos a mano.',
       fetch: 'No se pudo abrir esa página. Revisa el link o intenta de nuevo.',
       timeout: 'La página tardó demasiado. Intenta de nuevo.',
@@ -376,7 +376,7 @@ function renderAdmin() {
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     $('migr').hidden = !miss.length;
-    $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/ofertix/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
+    $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
     const soon = pub.filter(d => d.expires_on).sort((a, b) => daysLeft(a.expires_on) - daysLeft(b.expires_on)).slice(0, 4);
@@ -483,7 +483,7 @@ $('undo').addEventListener('click', async () => {
 // Crear usuario: la cuenta queda lista para entrar, con el rol elegido.
 const genPass = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; const a = crypto.getRandomValues(new Uint32Array(12)); return Array.from(a, n => c[n % c.length]).join(''); };
 $('u-gen').addEventListener('click', () => { $('u-pass').value = genPass(); });
-const accessText = (name, email, pass, r) => 'Hola ' + name + ', ya tienes acceso al panel de ' + (settings.site || 'Ofertix') + ' como ' + ROLE[r] + '.\n\n' +
+const accessText = (name, email, pass, r) => 'Hola ' + name + ', ya tienes acceso al panel de ' + (settings.site || 'GerviOfertas') + ' como ' + ROLE[r] + '.\n\n' +
   'Entra aquí: ' + ADMIN_URL + '\nCorreo: ' + email + '\nContraseña: ' + pass + '\n\nCuando entres, cámbiala en "Mi cuenta".';
 $('fu').addEventListener('submit', async e => {
   e.preventDefault(); const err = m => { $('u-err').textContent = m; };
@@ -501,7 +501,7 @@ $('fu').addEventListener('submit', async e => {
   $('inv-share').hidden = false;
   $('inv-share').innerHTML = '<b>' + esc(name) + ' ya puede entrar.</b><span>Correo: <b style="display:inline">' + esc(email) + '</b> · Contraseña: <b style="display:inline">' + esc(pass) + '</b></span><span class="meta">Pásale estos datos. Esta contraseña no se vuelve a mostrar.</span>' +
     '<span class="mini"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">WhatsApp</a>' +
-    '<a class="btn alt" href="mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Tu acceso al panel de ' + (settings.site || 'Ofertix')) + '&body=' + encodeURIComponent(msg) + '">Correo</a>' +
+    '<a class="btn alt" href="mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Tu acceso al panel de ' + (settings.site || 'GerviOfertas')) + '&body=' + encodeURIComponent(msg) + '">Correo</a>' +
     '<button type="button" class="btn alt" id="u-copy">Copiar datos</button></span>';
   $('u-copy').onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('Datos copiados'); } catch (x) { toast('No se pudo copiar'); } };
   await loadAll(); renderAdmin();
@@ -568,12 +568,12 @@ async function renderMfa() {
 /* ---------- Ajustes ---------- */
 $('fc').addEventListener('submit', async e => {
   e.preventDefault();
-  const v = { site: $('c-site').value.trim() || 'Ofertix', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };
+  const v = { site: $('c-site').value.trim() || 'GerviOfertas', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };
   if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
 });
 $('b-copy').addEventListener('click', async () => {
-  const t = JSON.stringify({ app: 'ofertix', v: 2, deals: deals.map(pick) });
+  const t = JSON.stringify({ app: 'gerviofertas', v: 2, deals: deals.map(pick) });
   try { await navigator.clipboard.writeText(t); toast('Respaldo copiado: ' + deals.length + ' promociones'); }
   catch (e) { $('b-in').value = t; $('b-in').select(); toast('Selecciona el texto y cópialo'); }
 });

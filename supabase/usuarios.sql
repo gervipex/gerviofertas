@@ -1,4 +1,4 @@
--- Ofertix: crear usuarios desde el panel (correo, contraseña y rol).
+-- GerviOfertas: crear usuarios desde el panel (correo, contraseña y rol).
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 create or replace function public.handle_new_user() returns trigger

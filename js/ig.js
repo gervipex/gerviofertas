@@ -1,4 +1,4 @@
-/* Ofertix: generador de imágenes para Instagram (solo panel de administración). */
+/* GerviOfertas: generador de imágenes para Instagram (solo panel de administración). */
 (() => {
   'use strict';
   const CZ = window.CZ;
@@ -68,7 +68,7 @@
     let y = story ? 96 : 60;
     c.fillStyle = T.price; star(c, M + 26, y + 26, 30, 21, 8, 0); c.fill();
     c.fillStyle = T.badgeInk === '#ffffff' ? T.bg[2] : T.badgeInk; font(c, '700', 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('%', M + 26, y + 28); c.textBaseline = 'alphabetic';
-    c.textAlign = 'left'; c.fillStyle = T.ink; font(c, '700', 50); c.fillText('Ofertix', M + 70, y + 44);
+    c.textAlign = 'left'; c.fillStyle = T.ink; font(c, '700', 50); c.fillText('GerviOfertas', M + 70, y + 44);
     const store = d.store || 'Amazon'; pill(c, W - M, y + 2, '🛒 ' + store, 30, T.chip, T.ink, 26, 'right');
     y += story ? 110 : 90;
 
@@ -128,7 +128,7 @@
 
     // Pie
     c.textAlign = 'center'; c.fillStyle = T.mute; font(c, '500', 26, FB);
-    c.fillText('Precio sujeto a cambios · Ofertix', W / 2, H - (story ? 60 : 36));
+    c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, H - (story ? 60 : 36));
     c.textAlign = 'left';
   }
 
@@ -144,7 +144,7 @@
     const dl = CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
     L.push(''); L.push('👉 ' + theLink(d)); L.push('');
     L.push('Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.');
-    L.push('#ofertix #ofertas #descuentos #' + String(d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
+    L.push('#gerviofertas #ofertas #descuentos #' + String(d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
     return L.join('\n');
   }
 
@@ -157,7 +157,7 @@
       '<fieldset class="ig-opt"><legend>Diseño</legend><div class="ig-chips" id="ig-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
       '<label>Formato<select id="ig-fmt">' + Object.entries(FORMATS).map(([k, f]) => '<option value="' + k + '">' + f.name + '</option>').join('') + '</select></label>' +
       '<label>Mensaje del botón<select id="ig-cta">' + Object.entries(CTAS).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join('') + '</select></label>' +
-      '<label>Enlace a compartir<select id="ig-link"><option value="store">Directo a la oferta (con tu ID de afiliado)</option><option value="site">Página de la promo en Ofertix</option></select></label>' +
+      '<label>Enlace a compartir<select id="ig-link"><option value="store">Directo a la oferta (con tu ID de afiliado)</option><option value="site">Página de la promo en GerviOfertas</option></select></label>' +
       '<button type="button" class="btn ig-share" id="ig-sh">📤 Compartir en Instagram</button><p class="meta" style="margin-top:-6px">Copia el link y abre el menú para compartir con la imagen lista. En computador la descarga.</p>' +
       '<div class="ig-acts"><button type="button" class="btn alt" id="ig-dl">⬇️ Descargar PNG</button><button type="button" class="btn alt" id="ig-cl">🔗 Copiar enlace</button><button type="button" class="btn alt" id="ig-cp">📝 Copiar texto</button></div>' +
       '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir en Instagram</b> y elige Instagram → Historia. El link ya queda copiado.</li><li>Toca el ícono de stickers → <b>Enlace</b>, pega el link y ponlo en la zona libre de abajo.</li><li>Para una publicación normal usa el formato 4:5, pega el texto copiado y deja el link en tu bio.</li></ol></details>' +
@@ -188,7 +188,7 @@
     $('ig-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
     ready = null; toBlob(cv).then(b => { ready = b; }).catch(() => {});
   }
-  const fileName = () => 'ofertix-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
+  const fileName = () => 'gerviofertas-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
   const toBlob = cv => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'); } catch (e) { no(e); } });
   const saveBlob = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   async function download() {

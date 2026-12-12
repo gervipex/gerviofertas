@@ -1,4 +1,4 @@
--- Ofertix: descripciones largas (hasta 2000 caracteres).
+-- GerviOfertas: descripciones largas (hasta 2000 caracteres).
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Descripciones largas ============

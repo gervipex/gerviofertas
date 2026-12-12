@@ -1,4 +1,4 @@
--- Ofertix: descuento del código y registro de historias compartidas en Instagram.
+-- GerviOfertas: descuento del código y registro de historias compartidas en Instagram.
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Descuento del código ============

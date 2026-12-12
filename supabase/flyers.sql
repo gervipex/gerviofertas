@@ -1,4 +1,4 @@
--- Ofertix: flyers de la portada.
+-- GerviOfertas: flyers de la portada.
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Flyers de la portada ============

@@ -1,4 +1,4 @@
--- Ofertix: precios en pesos colombianos.
+-- GerviOfertas: precios en pesos colombianos.
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Precios en pesos colombianos ============

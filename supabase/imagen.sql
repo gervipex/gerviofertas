@@ -1,4 +1,4 @@
--- Ofertix: los visitantes pueden enviar la imagen de la promoción por link (https).
+-- GerviOfertas: los visitantes pueden enviar la imagen de la promoción por link (https).
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 create or replace function public.deals_before_write() returns trigger

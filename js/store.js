@@ -2,7 +2,7 @@
 {
 const { getSettings, copRate, cop } = window.CZ;
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
-let deals = [], settings = { site: 'Ofertix', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
+let deals = [], settings = { site: 'GerviOfertas', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 let cat = 'all', RATE = null;
 // Filtros del menú lateral.
 let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
@@ -187,7 +187,7 @@ $('sort').addEventListener('change', render);
 function applySettings() {
   for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site;
   if (usingDefaults) { flyers = defaultFlyers(); renderFlyers(); }
-  document.title = (settings.site || 'Ofertix') + ' · Ofertas y códigos de descuento de Amazon en Colombia';
+  document.title = (settings.site || 'GerviOfertas') + ' · Ofertas y códigos de descuento de Amazon en Colombia';
 }
 
 // ---------- Flyers de la portada ----------
@@ -492,7 +492,7 @@ function openDetail(id) {
   const d = deals.find(x => x.id === id); if (!d) return;
   detId = id; $('pd-body').innerHTML = detail(d);
   requestAnimationFrame(descClamp);
-  if (!baseTitle) baseTitle = document.title; document.title = d.title + ' · ' + (settings.site || 'Ofertix');
+  if (!baseTitle) baseTitle = document.title; document.title = d.title + ' · ' + (settings.site || 'GerviOfertas');
   const dl = $('pdlg'); dl.classList.remove('closing');
   if (!dl.open) dl.showModal();
   $('pd-body').scrollTop = 0;
@@ -584,7 +584,7 @@ async function load() {
       for (const extra of [',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
-  if (s.data) { settings = s.data; if (!settings.site || settings.site === 'Codigazo') settings.site = 'Ofertix'; applySettings(); }
+  if (s.data) { settings = s.data; if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas'; applySettings(); }
   RATE = await copRate(settings); window.CZ.CALC.rate = RATE;
   loadFlyers();
   if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }

@@ -1,11 +1,11 @@
-// Ofertix · genera páginas estáticas de cada promoción y el sitemap.xml para Google.
+// GerviOfertas · genera páginas estáticas de cada promoción y el sitemap.xml para Google.
 // Lo corre la GitHub Action .github/workflows/seo.yml cada pocas horas (o a mano).
 // Lee solo datos públicos con la clave "publishable" que ya está en js/config.js.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const repo = (process.env.GITHUB_REPOSITORY || 'gervipex/ofertix').split('/');
+const repo = (process.env.GITHUB_REPOSITORY || 'gervipex/gerviofertas').split('/');
 const SITE = (process.env.SITE_URL || `https://${repo[0].toLowerCase()}.github.io/${repo[1]}/`).replace(/\/?$/, '/');
 
 const cfgTxt = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
@@ -75,16 +75,16 @@ for (const d of deals) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(d.title)}${pct ? ' -' + pct + '%' : ''} · Ofertix</title>
+<title>${esc(d.title)}${pct ? ' -' + pct + '%' : ''} · GerviOfertas</title>
 <meta name="description" content="${esc(descr)}">
 <link rel="canonical" href="${url}">
-<meta property="og:type" content="product"><meta property="og:site_name" content="Ofertix"><meta property="og:locale" content="es_CO">
+<meta property="og:type" content="product"><meta property="og:site_name" content="GerviOfertas"><meta property="og:locale" content="es_CO">
 <meta property="og:title" content="${esc(d.title)}${pct ? ' -' + pct + '%' : ''}"><meta property="og:description" content="${esc(descr)}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
-<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Ofertix', item: SITE }, { '@type': 'ListItem', position: 2, name: cat, item: SITE + '#ofertas' }, { '@type': 'ListItem', position: 3, name: d.title, item: url }] }).replace(/</g, '\\u003c')}</script>
+<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'GerviOfertas', item: SITE }, { '@type': 'ListItem', position: 2, name: cat, item: SITE + '#ofertas' }, { '@type': 'ListItem', position: 3, name: d.title, item: url }] }).replace(/</g, '\\u003c')}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f0a16);--card:light-dark(#fff,#1d1428);--ink:light-dark(#151019,#f3edf8);--mute:light-dark(#5d5866,#b4a9c1);--line:light-dark(#dcdde2,#352a43)}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -107,7 +107,7 @@ small.note{color:var(--mute)}
 </style>
 </head>
 <body>
-<header><a href="../../">🏷️ Ofertix</a></header>
+<header><a href="../../">🏷️ GerviOfertas</a></header>
 <main>
 <article class="card">
 <div class="pic"><img src="${esc(img)}" alt="${esc(d.title)}">${pct ? `<span class="off">${pct > 50 ? '🔥 ' : ''}-${pct}%</span>` : ''}</div>
@@ -118,7 +118,7 @@ ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, 
 ${SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.code ? `<div class="code"><code>${esc(d.code)}</code><button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(d.code)}');this.textContent='¡Copiado!'">Copiar código</button></div>` : ''}
 <a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>
-<a class="more" href="../../#p-${esc(d.id)}">Ver en Ofertix: me gusta, comentarios y más ofertas</a>
+<a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>
 ${d.description ? `<div class="desc"><b>Descripción</b>\n${esc(d.description)}</div>` : ''}
 <small class="note">Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.</small>
 </div>

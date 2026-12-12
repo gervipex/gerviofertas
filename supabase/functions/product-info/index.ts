@@ -1,4 +1,4 @@
-// Ofertix · product-info
+// GerviOfertas · product-info
 // Lee una página de producto u oferta (Amazon, ofertu.co u otra) y devuelve título, foto, precios,
 // moneda, código, tienda y envío para llenar el formulario del panel.
 // - Solo responde a personas del equipo con sesión iniciada en el panel.

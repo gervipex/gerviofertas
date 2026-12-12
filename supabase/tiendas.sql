@@ -1,4 +1,4 @@
--- Ofertix: tienda de cada promoción.
+-- GerviOfertas: tienda de cada promoción.
 -- Si tu base ya existía, corre solo este archivo en Supabase > SQL Editor. Se puede volver a correr.
 
 -- ============ Tienda de cada promoción ============
