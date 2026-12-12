@@ -21,7 +21,7 @@ async function loadTheme() {
 }
 function apRender() {
   if (!$('ap')) return;
-  const t = apDraft = TH.clean(apDraft || themeSaved);
+  const sp = TH.split(themeSaved), t = apDraft = TH.clean(apDraft || Object.assign({}, sp.panel || sp.store || {}, { scope: 'panel' }));
   const segs = (id, list, val) => { $(id).innerHTML = list.map(o => '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (o[0] === val) + '">' + o[1] + '</button>').join(''); };
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
@@ -30,7 +30,7 @@ function apRender() {
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
-  $('ap-ps-note').textContent = t.scope === 'all' ? 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").' : 'Se aplicará solo al panel. La tienda se queda como está.';
+  $('ap-ps-note').textContent = { all: 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").', store: 'Se aplicará solo a la tienda. El panel conserva su tema.', panel: 'Se aplicará solo al panel. La tienda conserva su tema.' }[t.scope] + ' Ahora: panel ' + (sp.panel ? 'personalizado' : 'original') + ' · tienda ' + (sp.store ? 'personalizada' : 'original') + '.';
   $('ap-note').innerHTML = themeMissing ? 'Para guardarlo en la base y usarlo en la tienda, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/apariencia.sql" target="_blank" rel="noopener">apariencia.sql</a> en Supabase › SQL Editor. Mientras tanto se guarda solo en este navegador.' : 'Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.';
   const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv')) el.disabled = !ok || (el.closest('#ap-cor') && t.btn === 'pill');
 }
@@ -574,8 +574,18 @@ function visPreview() {
     (d.description ? '<p class="vis-desc"><b>Descripción:</b> ' + esc(d.description.slice(0, 140)) + (d.description.length > 140 ? '…' : '') + '</p>' : '');
   $('vis-miss').hidden = !(deals.length && !('hide' in deals[0]));
 }
-$('vis-l').addEventListener('change', e => { const k = e.target.dataset.vis; if (!k) return; if (e.target.checked) delete visHide[k]; else visHide[k] = true; visPreview(); });
-$('vis-all').addEventListener('click', () => { visHide = {}; visRender(); });
+// Al editar una promoción ya publicada, cada interruptor se guarda al instante (la tienda se actualiza sola).
+let visSaveT = null;
+const visAutoSave = () => {
+  if (!editing) return; clearTimeout(visSaveT);
+  visSaveT = setTimeout(async () => {
+    const id = editing, h = visHideOut(); const { error } = await db.from('deals').update({ hide: h }).eq('id', id);
+    if (error) return toast(window.CZ.noStoreCol(error) ? '⚠️ No se pudo guardar: corre supabase/visibilidad.sql en Supabase › SQL Editor' : humanError(error));
+    const o = deals.find(x => x.id === id); if (o) o.hide = h; toast('👁 Guardado: la tienda ya lo muestra así');
+  }, 350);
+};
+$('vis-l').addEventListener('change', e => { const k = e.target.dataset.vis; if (!k) return; if (e.target.checked) delete visHide[k]; else visHide[k] = true; visPreview(); visAutoSave(); });
+$('vis-all').addEventListener('click', () => { visHide = {}; visRender(); visAutoSave(); });
 let visT = null;
 $('fa').addEventListener('input', () => { clearTimeout(visT); visT = setTimeout(visPreview, 120); });
 $('fa').addEventListener('change', () => setTimeout(visPreview, 60));
@@ -592,6 +602,7 @@ $('fa').addEventListener('submit', async e => {
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
+    if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
     const newId = !editing && r.data && r.data[0] && r.data[0].id;
     resetA(); await loadAll(); go('pro');
     if (newId) igOffer(newId);
@@ -643,6 +654,7 @@ function renderAdmin() {
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
+    if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
@@ -865,7 +877,11 @@ $('ap').addEventListener('click', e => {
   apRender();
 });
 for (const id of ['ap-m', 'ap-a']) $(id).addEventListener('input', () => { apDraft[id === 'ap-m' ? 'main' : 'accent'] = $(id).value; apDraft.preset = 'custom'; apRender(); });
-async function saveTheme(t, msg) {
+async function saveTheme(nt, msg) {
+  const sc = TH.clean(apDraft).scope, sp = TH.split(themeSaved);
+  const pn = sc === 'store' ? sp.panel : nt, st = sc === 'panel' ? sp.store : nt;
+  if (nt) nt = Object.assign({}, nt, { scope: undefined });
+  const t = pn || st ? { panel: sc === 'store' ? sp.panel : nt, store: sc === 'panel' ? sp.store : nt } : null;
   if (themeMissing) { try { t ? localStorage.setItem('ofx-theme-local', JSON.stringify(t)) : localStorage.removeItem('ofx-theme-local'); } catch (e) {} }
   else {
     const { error } = await db.from('settings').update({ theme: t, updated_at: new Date().toISOString() }).eq('id', 1);
@@ -873,7 +889,7 @@ async function saveTheme(t, msg) {
     try { t ? localStorage.setItem('ofx-theme', JSON.stringify(t)) : localStorage.removeItem('ofx-theme'); } catch (e) {}
     db.rpc('log_action', { msg: t ? 'Cambió la apariencia' : 'Restableció la apariencia' });
   }
-  themeSaved = t; apDraft = null; TH.apply(t, 'panel'); apRender(); if (!themeMissing) notifyLive();
+  themeSaved = t; apDraft = Object.assign(TH.clean(nt || (sc === 'store' ? sp.store : sp.panel) || {}), { scope: sc }); if (!nt) apDraft = Object.assign(TH.clean({}), { scope: sc }); TH.apply(t, 'panel'); apRender(); if (!themeMissing) notifyLive();
   toast(themeMissing ? msg + ' en este navegador. Corre apariencia.sql para guardarlo en la base' : msg);
 }
 $('ap-save').addEventListener('click', () => saveTheme(TH.clean(apDraft), 'Apariencia guardada'));

@@ -180,8 +180,9 @@
   const noStoreCol = e => e && /store|shipping|code_off|code_type|hide/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
-    for (const k of ['hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; r = await fn(x); }
-    return r;
+    const dropped = [];
+    for (const k of ['hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; dropped.push(k); r = await fn(x); }
+    r.dropped = dropped; return r;
   };
   const humanError = e => {
     const m = (e && (e.message || e.error_description)) || String(e);
@@ -374,7 +375,7 @@
     t = Object.assign({}, THEME_DEF, t || {});
     if (!hexOk(t.main)) t.main = THEME_DEF.main; if (!hexOk(t.accent)) t.accent = THEME_DEF.accent;
     if (!BTNS.some(b => b[0] === t.btn)) t.btn = THEME_DEF.btn; if (!CORNERS.some(c => c[0] === t.corner)) t.corner = THEME_DEF.corner;
-    t.scope = t.scope === 'all' ? 'all' : 'panel'; return t;
+    t.scope = ['all', 'store'].includes(t.scope) ? t.scope : 'panel'; return t;
   };
   // Variables del tema. En modo oscuro, si el color principal es casi negro, los botones usan el de acento.
   const themeVars = t => {
@@ -397,14 +398,20 @@
   const varsCss = t => Object.entries(themeVars(t)).map(([k, v]) => k + ':' + v).join(';');
   // where: 'panel' o 'store'. La tienda solo cambia si el tema dice "Panel y tienda".
   const themeCss = (t, where) => {
-    if (!t) return ''; t = themeClean(t); if (where === 'store' && t.scope !== 'all') return '';
+    if (!t) return ''; t = themeClean(t);
     const B = '.btn:not(.alt):not(.ok):not(.wa)';
     let c = ':root{' + varsCss(t) + ';--band:color-mix(in srgb,var(--tm) 42%,#000);--band2:color-mix(in srgb,var(--tm) 60%,#000);--hot:var(--tm)}' + B + '{' + btnCss(t) + '}';
     if (where === 'panel') c += '.side{background:radial-gradient(circle at 0 0,color-mix(in srgb,var(--tm) 70%,#000),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--tm) 34%,#000),color-mix(in srgb,var(--tm) 16%,#000))!important}.side .brand small{background:var(--ta)!important;color:var(--tai)!important}#anav button[aria-current=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--ta) 22%,transparent),#ffffff08)}#anav button[aria-current=true]::before{background:var(--ta)}#anav button[aria-current=true] .ni{background:var(--ta);color:var(--tai)}.seg button[aria-pressed=true],.ctabs button[aria-selected=true]{background:var(--tb);color:var(--tbi)}';
     else c += '.dc-go{' + btnCss(t) + '}.hero{background:linear-gradient(180deg,var(--band2),color-mix(in srgb,var(--tm) 50%,#000))!important}';
     return c;
   };
-  const applyTheme = (t, where) => {
+  // El tema guardado trae uno para el panel y otro para la tienda: { panel, store }. Acepta el formato viejo (un solo tema con scope).
+  const themeSplit = raw => {
+    if (!raw || typeof raw !== 'object') return { panel: null, store: null };
+    if ('panel' in raw || 'store' in raw) return { panel: raw.panel || null, store: raw.store || null };
+    return { panel: raw.scope === 'store' ? null : raw, store: raw.scope === 'all' || raw.scope === 'store' ? raw : null };
+  };
+  const applyTheme = (raw, where) => { const t = themeSplit(raw)[where === 'store' ? 'store' : 'panel'];
     let el = document.getElementById('themecss');
     if (!el) { el = document.createElement('style'); el.id = 'themecss'; document.head.appendChild(el); }
     el.textContent = themeCss(t, where);
@@ -419,6 +426,6 @@
     return { missing: false, theme: t };
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
-  const theme = { THEMES, BTNS, CORNERS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
+  const theme = { split: themeSplit, THEMES, BTNS, CORNERS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
   window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();
