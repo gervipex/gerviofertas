@@ -185,6 +185,16 @@ $('subchips') && $('subchips').addEventListener('click', e => { const b = e.targ
 $('scat').addEventListener('change', e => setCat(e.target.value));
 $('q').addEventListener('input', () => { toStore(); render(); });
 $('sort').addEventListener('change', render);
+$('grid').addEventListener('click', e => { const b = e.target.closest('[data-pgk]'); if (!b || b.disabled) return; e.stopPropagation(); window.CZ.pg.set('shop', +b.dataset.pg); render(); $('count').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+// Vista de cuadrícula o de lista (horizontal); se recuerda en este navegador.
+const setView = (v, save) => {
+  v = v === 'list' ? 'list' : 'grid';
+  $('grid').classList.toggle('listv', v === 'list');
+  for (const b of $('vsw').children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  if (save) try { localStorage.setItem('ofx-view', v); } catch (e) {}
+};
+try { setView(localStorage.getItem('ofx-view')); } catch (e) { setView('grid'); }
+$('vsw').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v, true); });
 
 function applySettings() {
   for (const el of document.querySelectorAll('.site-name')) window.CZ.brandName(el, settings.site);
@@ -318,7 +328,8 @@ function render() {
   catHead(v.length);
   renderFilters();
   const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
-  $('grid').innerHTML = v.length ? v.map(d => card(d, hot.has(d.id))).join('') : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
+  const PG = window.CZ.pg; PG.of('shop', v.length, [cat, q, s, fStore, fOff, fCode, fExp, fShip].join('|'));
+  $('grid').innerHTML = v.length ? PG.slice('shop', v).map(d => card(d, hot.has(d.id))).join('') + PG.html('shop', v.length) : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
     ? '<div class="empty catempty"><span class="ce-ico">' + icoOf(cat) + '</span><b>Todavía no hay promociones de ' + esc(label(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
     : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
   renderRecent();

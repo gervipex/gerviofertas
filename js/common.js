@@ -310,5 +310,30 @@
     if (!el.closest('.logo,.brand') || !m) { el.textContent = name; return; }
     el.textContent = m[1]; const b = document.createElement('b'); b.textContent = m[2]; el.append(b);
   };
-  window.CZ = { brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
+  // Paginación de 10 en 10 para listados (tienda y panel).
+  const PG_SIZE = 10, pgNow = {}, pgSig = {};
+  const pg = {
+    size: PG_SIZE,
+    // Ajusta la página de un listado; si cambió el filtro (sig), vuelve a la 1.
+    of(key, total, sig) {
+      if (sig !== undefined && pgSig[key] !== sig) { pgSig[key] = sig; pgNow[key] = 1; }
+      const n = Math.max(1, Math.ceil(total / PG_SIZE));
+      return (pgNow[key] = Math.min(Math.max(1, pgNow[key] || 1), n));
+    },
+    inPage: (key, i) => { const p = pgNow[key] || 1; return i >= (p - 1) * PG_SIZE && i < p * PG_SIZE; },
+    slice: (key, arr) => arr.filter((x, i) => pg.inPage(key, i)),
+    set: (key, p) => { pgNow[key] = p; },
+    html(key, total, tag) {
+      const n = Math.ceil(total / PG_SIZE); if (n <= 1) return '';
+      const p = pgNow[key] || 1, nums = [];
+      for (let i = 1; i <= n; i++) if (i === 1 || i === n || Math.abs(i - p) <= 1 || (p <= 3 && i <= 4) || (p >= n - 2 && i >= n - 3)) nums.push(i);
+      let out = '', last = 0;
+      for (const i of nums) { if (i - last > 1) out += '<span class="pg-gap">…</span>'; out += '<button type="button" data-pgk="' + key + '" data-pg="' + i + '"' + (i === p ? ' aria-current="page"' : '') + '>' + i + '</button>'; last = i; }
+      const a = (p - 1) * PG_SIZE + 1, b = Math.min(total, p * PG_SIZE);
+      const body = '<nav class="pager" aria-label="Páginas"><button type="button" class="pg-nav" data-pgk="' + key + '" data-pg="' + (p - 1) + '"' + (p > 1 ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>' + out +
+        '<button type="button" class="pg-nav" data-pgk="' + key + '" data-pg="' + (p + 1) + '"' + (p < n ? '' : ' disabled') + ' aria-label="Página siguiente">›</button><small>' + a + '–' + b + ' de ' + total + '</small></nav>';
+      return tag === 'li' ? '<li class="pg-li">' + body + '</li>' : body;
+    }
+  };
+  window.CZ = { pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
 })();

@@ -1,6 +1,7 @@
 // Panel de administración: inicio de sesión, revisión, promociones, equipo, actividad y ajustes.
 // Los permisos reales los aplica la base de datos (ver supabase/schema.sql); aquí solo se ocultan opciones.
 {
+const PG = window.CZ.pg;
 const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, readForm, fillForm, humanError, daysLeft } = window.CZ;
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
@@ -544,6 +545,13 @@ const ago = t => { if (!t) return 'Nunca'; const m = Math.round((Date.now() - ne
 const logRows = a => a.length ? a.map(l => '<li><span><b>' + esc(l.actor_name) + '</b> ' + esc(l.action) + '</span><time>' + ago(l.at) + '</time></li>').join('') : '<li><span class="meta">Todavía no hay actividad.</span></li>';
 
 const sum = k => Object.values(dstats).reduce((n, r) => n + Number(r[k] || 0), 0);
+// Cambiar de página en cualquier listado del panel y subir al inicio del listado.
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pgk]'); if (!b || b.disabled || !b.closest('#app')) return;
+  PG.set(b.dataset.pgk, +b.dataset.pg); renderAdmin();
+  const top = document.querySelector('#s-' + sec + ' .cardx, #s-' + sec + ' .list') || $('s-' + sec);
+  if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 function renderAdmin() {
   if (!role) return;
   const pend = deals.filter(d => d.status === 'pend'), pub = deals.filter(d => d.status === 'pub' && live(d));
@@ -569,20 +577,20 @@ function renderAdmin() {
     // Las gráficas nunca deben tumbar el panel: si algo falla, se ocultan y el resto sigue.
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
-  if (sec === 'rev') $('rev-list').innerHTML = pend.length ? pend.map(d => item(d)).join('') : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); $('pro-list').innerHTML = v.length ? v.map(d => item(d, 1)).join('') : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), PG.slice('rev', pend).map(d => item(d)).join('') + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
+  if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? PG.slice('pro', v).map(d => item(d, 1)).join('') + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;
     const v = comments.filter(c => f === 'all' || (f === 'hid' ? c.hidden : !c.hidden));
     const t = id => { const d = deals.find(x => x.id === id); return d ? d.title : 'Promoción borrada'; };
     $('com-list').innerHTML = !socialOk ? emptyBox('Falta activar los comentarios en la base de datos: corre el archivo <b>supabase/social.sql</b> en Supabase › SQL Editor.')
-      : v.length ? v.map(c => '<div class="item"><div class="thumb" style="font-weight:700;font-size:20px">' + esc((c.name || 'A').charAt(0).toUpperCase()) + '</div><div><b>' + esc(c.name || 'Anónimo') + (c.hidden ? ' <span class="pill rej">Oculto</span>' : '') + '</b><span class="meta" style="white-space:pre-line;color:var(--ink)">' + esc(c.body) + '</span><span class="meta">' + ago(c.created_at) + ' · en ' + esc(t(c.deal_id)) + '</span></div><div class="mini">' + (c.hidden ? '<button data-ch="0" data-cid="' + esc(c.id) + '">Mostrar</button>' : '<button data-ch="1" data-cid="' + esc(c.id) + '">Ocultar</button>') + '<button class="rj" data-cdel="' + esc(c.id) + '">Borrar</button></div></div>').join('')
+      : v.length ? (PG.of('com', v.length, f), '') + PG.slice('com', v).map(c => '<div class="item"><div class="thumb" style="font-weight:700;font-size:20px">' + esc((c.name || 'A').charAt(0).toUpperCase()) + '</div><div><b>' + esc(c.name || 'Anónimo') + (c.hidden ? ' <span class="pill rej">Oculto</span>' : '') + '</b><span class="meta" style="white-space:pre-line;color:var(--ink)">' + esc(c.body) + '</span><span class="meta">' + ago(c.created_at) + ' · en ' + esc(t(c.deal_id)) + '</span></div><div class="mini">' + (c.hidden ? '<button data-ch="0" data-cid="' + esc(c.id) + '">Mostrar</button>' : '<button data-ch="1" data-cid="' + esc(c.id) + '">Ocultar</button>') + '<button class="rj" data-cdel="' + esc(c.id) + '">Borrar</button></div></div>').join('') + PG.html('com', v.length)
       : emptyBox('No hay comentarios todavía.');
   }
-  if (sec === 'act') $('act-log').innerHTML = logRows(logs);
+  if (sec === 'act') { PG.of('act', logs.length); $('act-log').innerHTML = logRows(PG.slice('act', logs)) + PG.html('act', logs.length, 'li'); }
   if (sec === 'usr') {
-    $('u-body').innerHTML = profiles.map(u => { const self = u.id === me.id, own = u.role === 'owner'; return '<tr><td><b>' + esc(u.name || '(sin nombre)') + '</b>' + (self ? ' <span class="pill pub">Tú</span>' : '') + '<br><span class="meta">' + esc(u.email) + '</span></td><td>' + (own || self ? ROLE[u.role] : '<select data-role="' + esc(u.id) + '" aria-label="Rol"><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option><option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option></select>') + '</td><td>' + ago(u.last_seen) + '</td><td><div class="mini">' + (own && !self ? '' : '<button data-pw="' + esc(u.id) + '">Cambiar contraseña</button>') + (own || self ? '' : '<button class="rj" data-rm="' + esc(u.id) + '">Quitar</button>') + '</div></td></tr>'; }).join('');
+    PG.of('usr', profiles.length); $('u-pg').innerHTML = PG.html('usr', profiles.length); $('u-body').innerHTML = PG.slice('usr', profiles).map(u => { const self = u.id === me.id, own = u.role === 'owner'; return '<tr><td><b>' + esc(u.name || '(sin nombre)') + '</b>' + (self ? ' <span class="pill pub">Tú</span>' : '') + '<br><span class="meta">' + esc(u.email) + '</span></td><td>' + (own || self ? ROLE[u.role] : '<select data-role="' + esc(u.id) + '" aria-label="Rol"><option value="admin"' + (u.role === 'admin' ? ' selected' : '') + '>Administrador</option><option value="editor"' + (u.role === 'editor' ? ' selected' : '') + '>Editor</option></select>') + '</td><td>' + ago(u.last_seen) + '</td><td><div class="mini">' + (own && !self ? '' : '<button data-pw="' + esc(u.id) + '">Cambiar contraseña</button>') + (own || self ? '' : '<button class="rj" data-rm="' + esc(u.id) + '">Quitar</button>') + '</div></td></tr>'; }).join('');
     $('inv-wrap').hidden = !invites.length;
     $('inv-list').innerHTML = invites.length ? invites.map(i => '<li><span><b>' + esc(i.name || i.email) + '</b> ' + esc(i.email) + ' · ' + ROLE[i.role] + '</span><button class="linkbtn" data-uninv="' + esc(i.email) + '">Cancelar</button></li>').join('') : '<li><span class="meta">No hay invitaciones pendientes.</span></li>';
   }
@@ -840,10 +848,10 @@ if (db) {
     if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
     const on = flys.filter(f => f.active).length;
     $('fly-note').textContent = on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles, así que la página muestra los 6 de ejemplo.';
-    $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => '<div class="item fitem' + (f.active ? '' : ' off') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (F.ART[f.art] || '') + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
+    PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' off') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (F.ART[f.art] || '') + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
       '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
-      (flys.length ? '' : '<div class="empty">Aún no tienes banners propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>');
+      (flys.length ? '' : '<div class="empty">Aún no tienes banners propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>') + PG.html('fly', flys.length);
     if (!$('ff-prev').innerHTML) fill(null);
   };
   $('fly-list').addEventListener('click', async e => {

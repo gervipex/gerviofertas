@@ -20,7 +20,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#241534">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261212aq">
+<link rel="stylesheet" href="css/site.css?v=20261212as">
 </head>
 <body>
 <header>
@@ -63,12 +63,13 @@
   <div class="shop-main">
   <div class="bar">
    <h2 id="count">Cargando promociones…</h2>
+   <div class="bar-r"><div class="vsw" id="vsw" role="group" aria-label="Vista"><button type="button" data-v="grid" aria-pressed="true" title="Cuadrícula"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span>Cuadrícula</span></button><button type="button" data-v="list" aria-pressed="false" title="Lista"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><path d="M12 6h9M12 9h6M12 16h9M12 19h6"/></svg><span>Lista</span></button></div>
    <select id="sort" aria-label="Ordenar">
     <option value="new">Más recientes</option>
     <option value="top">Más populares</option>
     <option value="off">Mayor descuento</option>
     <option value="exp">Vencen pronto</option>
-   </select>
+   </select></div>
   </div>
   <div class="grid" id="grid"></div>
   <section class="recent" id="recent" hidden aria-labelledby="recent-h">
@@ -124,10 +125,10 @@
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261212aq"></script>
+<script src="js/config.js?v=20261212as"></script>
 <script src="js/vendor/supabase-2.119.2.js"></script>
-<script src="js/common.js?v=20261212aq"></script>
-<script src="js/flyers.js?v=20261212aq"></script>
-<script src="js/store.js?v=20261212aq"></script>
+<script src="js/common.js?v=20261212as"></script>
+<script src="js/flyers.js?v=20261212as"></script>
+<script src="js/store.js?v=20261212as"></script>
 </body>
 </html>
