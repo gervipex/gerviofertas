@@ -177,7 +177,7 @@
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
   // Si la base todavía no tiene las columnas "store" o "shipping", guarda sin ellas.
-  const noStoreCol = e => e && /store|shipping|code_off|code_type|hide/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /store|shipping|code_off|code_type|hide|pinned/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
     const dropped = [];

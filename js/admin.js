@@ -560,11 +560,11 @@ function visPreview() {
   const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
   const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
   const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 Con costo' : '';
-  const meta = [d._hmeta ? '' : window.CZ.catName(d.category), d._hmeta ? '' : esc(d.store), ship, '<b class="dc-new">Nuevo</b>', !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
+  const meta = [d._hmeta ? '' : window.CZ.catName(d.category), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);
   box.innerHTML = '<article class="deal dc">' +
-    '<div class="dc-pic">' + img + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="dc-pic">' + img + '<span class="dc-tags">' + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + (hasP ? (d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
     '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>') + '</div>' +
@@ -617,11 +617,11 @@ const actions = d => {
   const id = esc(d.id), s = stOf(d);
   if (s === 'pend') return '<button class="ap" data-a="ok" data-id="' + id + '">Aprobar</button><button data-a="ed" data-id="' + id + '">Revisar y editar</button><button class="rj" data-a="rj" data-id="' + id + '">Rechazar</button>';
   if (s === 'rej') return '<button data-a="back" data-id="' + id + '">Volver a revisar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
-  return '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
+  return (s === 'pub' ? '<button data-a="pin" data-id="' + id + '" title="' + (d.pinned_at ? 'Quitar de la primera posición' : 'Dejarla siempre de primera en la tienda') + '">' + (d.pinned_at ? '📌 Desfijar' : '📌 Fijar') + '</button>' : '') + '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
-  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
+  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
 };
 const socLine = d => { const x = dstats[d.id]; return x && (+x.likes || +x.comments || +x.clicks || +x.ok || +x.ko) ? '<span class="meta">♥ ' + x.likes + ' · 💬 ' + x.comments + ' · ' + x.clicks + ' clics' + (+x.ok || +x.ko ? ' · Código: 👍 ' + x.ok + ' 👎 ' + x.ko : '') + '</span>' : ''; };
 const emptyBox = t => '<div class="empty">' + t + '</div>';
@@ -655,6 +655,7 @@ function renderAdmin() {
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
+    if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);
     if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
@@ -664,7 +665,7 @@ function renderAdmin() {
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), PG.slice('rev', pend).map(d => item(d)).join('') + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? PG.slice('pro', v).map(d => item(d, 1)).join('') + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? PG.slice('pro', v).map(d => item(d, 1)).join('') + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;
@@ -745,6 +746,13 @@ $('app').addEventListener('click', async e => {
   const d = deals.find(x => x.id === b.dataset.id); if (!d) return; const a = b.dataset.a;
   if (a === 'igq') return window.IG && window.IG.quick(d, settings);
   if (a === 'ig') return window.IG && window.IG.open(d, settings);
+  if (a === 'pin') {
+    if (!('pinned_at' in d)) return toast('Para fijar promociones corre supabase/fijar.sql en Supabase › SQL Editor');
+    const on = !d.pinned_at;
+    if (on) { const others = deals.filter(x => x.pinned_at && x.id !== d.id).map(x => x.id); if (others.length) await db.from('deals').update({ pinned_at: null }).in('id', others); }
+    if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada de primera en la tienda' : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
+    return;
+  }
   if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;

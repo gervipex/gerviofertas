@@ -324,6 +324,7 @@ function render() {
   const v = deals.filter(d => live(d) && inCat(d) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
   const s = $('sort').value;
   v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : s === 'top' ? (a, b) => score(b) - score(a) : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+  if (s === 'new' || !s) v.sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? b.pinned_at.localeCompare(a.pinned_at) : 0));
   $('count').textContent = v.length === 1 ? '1 promoción' : v.length + ' promociones';
   document.body.classList.toggle('catmode', cat !== 'all');
   catHead(v.length);
@@ -349,11 +350,11 @@ function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : '';
-  const meta = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d)), ship, isNew ? '<b class="dc-new">Nuevo</b>' : '', isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', !d._hexp && n !== null && n <= 1 ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : 'Vence mañana') + '</b>' : ''].filter(Boolean).join(' · ');
+  const meta = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d)), ship, isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', !d._hexp && n !== null ? '<b class="' + (n <= 1 ? 'dc-exp' : 'dc-expl') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v);
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
-    '<div class="dc-pic">' + pic(d) + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + '</span></div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + (hasP ? (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
@@ -606,7 +607,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   window.CZ.theme.get().then(r => window.CZ.theme.apply(r.theme, 'store'), () => {});
