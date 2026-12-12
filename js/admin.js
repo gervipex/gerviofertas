@@ -61,6 +61,7 @@ function spark(vals, w = 120, h = 34) {
 }
 
 function renderDash() {
+  if (!$('d-line') || !$('kpis')) return; // página vieja en caché: sin tableros
   const n = DASH.range, cur = dDays(n), prev = dDays(n, n);
   for (const b of document.querySelectorAll('#d-range [data-r]')) b.setAttribute('aria-pressed', +b.dataset.r === n);
   $('d-hello').textContent = 'Hola, ' + ((me && me.name) || 'equipo').split(' ')[0];
@@ -565,7 +566,8 @@ function renderAdmin() {
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
     $('res-log').innerHTML = logRows(logs.slice(0, 6));
-    renderDash();
+    // Las gráficas nunca deben tumbar el panel: si algo falla, se ocultan y el resto sigue.
+    try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? pend.map(d => item(d)).join('') : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); $('pro-list').innerHTML = v.length ? v.map(d => item(d, 1)).join('') : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
