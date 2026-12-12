@@ -9,7 +9,10 @@ const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 let liveCh = null;
-const notifyLive = () => { try { if (liveCh) liveCh.send({ type: 'broadcast', event: 'settings', payload: { t: Date.now() } }); } catch (e) {} };
+const notifyLive = ev => { try { if (liveCh) liveCh.send({ type: 'broadcast', event: ev || 'settings', payload: { t: Date.now() } }); } catch (e) {} };
+let mineAt = 0, seenIds = null;
+// Avisa a los otros paneles abiertos y a la tienda que cambió una promoción.
+const notifyDeals = () => { mineAt = Date.now(); notifyLive('deals'); };
 /* ---------- Apariencia (tema del panel y, si se elige, de la tienda) ---------- */
 const TH = window.CZ.theme; let themeSaved = null, themeMissing = false, apDraft = null;
 const localTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme-local') || 'null'); } catch (e) { return null; } };
@@ -335,7 +338,16 @@ async function loadAll() {
   document.title = 'Panel · ' + (settings.site || 'GerviOfertas');
 }
 let reloadT;
-const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); }, 600); };
+const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); newDealsCheck(); }, 600); };
+// Cuando otra cuenta publica o envía una promoción, la avisamos aquí sin recargar.
+function newDealsCheck() {
+  const ids = new Set(deals.map(d => d.id));
+  if (seenIds && Date.now() - mineAt > 4000) {
+    const fresh = deals.filter(d => !seenIds.has(d.id));
+    if (fresh.length) { const d = fresh[0]; toast(fresh.length > 1 ? '🆕 Llegaron ' + fresh.length + ' promociones nuevas' : (d.status === 'pend' ? '🆕 Nueva para revisar: ' : '🆕 Nueva promoción: ') + (d.title || '').slice(0, 50)); }
+  }
+  seenIds = ids;
+}
 
 /* ---------- Navegación ---------- */
 const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
@@ -420,7 +432,12 @@ function boot() {
     // Aviso en vivo a la tienda (y a otros paneles abiertos) cuando cambian los ajustes o la apariencia.
     liveCh = db.channel('gervi-live', { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'settings' }, () => { loadTheme().then(() => { if (sec === 'cfg') apRender(); }); reloadSoon(); })
+      .on('broadcast', { event: 'deals' }, reloadSoon)
       .subscribe();
+    seenIds = new Set(deals.map(d => d.id));
+    // Respaldo: si el aviso en vivo no llega, revisa al volver a la pestaña y cada 30 segundos.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadSoon(); });
+    setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]') && !editing) reloadSoon(); }, 30000);
   }
 }
 
@@ -603,6 +620,7 @@ $('fa').addEventListener('submit', async e => {
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
+    notifyDeals();
     const newId = !editing && r.data && r.data[0] && r.data[0].id;
     resetA(); await loadAll(); go('pro');
     if (newId) igOffer(newId);
@@ -737,7 +755,7 @@ const igOffer = id => {
   document.body.appendChild(o); setTimeout(() => o.isConnected && o.remove(), 15000);
 };
 const confirmBox = (t, m) => new Promise(ok => { const d = $('dlg-del'); $('del-t').textContent = t; $('del-m').textContent = m; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
-const run = async (p, okMsg) => { const { error } = await p; if (error) { toast(humanError(error)); return false; } if (okMsg) toast(okMsg); await loadAll(); renderAdmin(); return true; };
+const run = async (p, okMsg) => { const { error } = await p; if (error) { toast(humanError(error)); return false; } if (okMsg) toast(okMsg); notifyDeals(); await loadAll(); renderAdmin(); return true; };
 const pick = d => { const o = Object.assign({}, d); delete o.created_by; return o; };
 
 $('app').addEventListener('click', async e => {

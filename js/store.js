@@ -647,6 +647,7 @@ $('envbox').addEventListener('submit', async e => {
   const { error } = await window.CZ.saveDeal(x => db.from('deals').insert(x), d);
   $('e-save').disabled = false;
   if (error) { $('e-err').textContent = humanError(error); return; }
+  try { if (window.liveStore) window.liveStore.send({ type: 'broadcast', event: 'deals', payload: { t: Date.now() } }); } catch (er) {}
   const auto = !settings.require_review;
   $('envbox').innerHTML = '<div class="done"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26" fill="#0a7d43"/><path d="m17 29 7 7 15-16" stroke="#fff" stroke-width="5" fill="none"/></svg><h2>' + (auto ? '¡Gracias! Tu promoción ya está publicada' : '¡Gracias! Tu promoción está en revisión') + '</h2><p class="meta">' + (auto ? 'Ya aparece en la página.' : 'El equipo la revisará antes de publicarla.') + '</p><div class="acts" style="justify-content:center;margin-top:14px"><button class="btn" type="button" id="again">Enviar otra</button><a class="btn alt" href="./" style="display:flex;align-items:center;text-decoration:none">Ver ofertas</a></div></div>';
   if (auto) load();
@@ -674,7 +675,8 @@ if (db) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { clearTimeout(t); t = setTimeout(async () => { await loadStats(); if (openId) await loadComments(); await loadRecent(); render(); }, 600); })
     .subscribe();
   // Ajustes y apariencia: el panel avisa al guardar y la tienda se actualiza sola.
-  db.channel('gervi-live').on('broadcast', { event: 'settings' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).subscribe();
+  window.liveStore = db.channel('gervi-live').on('broadcast', { event: 'settings' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).on('broadcast', { event: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).subscribe();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearTimeout(t); t = setTimeout(load, 300); } });
   // Si el panel está abierto en otra pestaña de este navegador, el tema cambia al instante.
   addEventListener('storage', e => { if (e.key === 'ofx-theme') window.CZ.theme.apply(window.CZ.theme.cached(), 'store'); });
   // Los "me gusta" y votos de otras personas se actualizan cada minuto.
