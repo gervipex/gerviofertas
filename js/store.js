@@ -345,26 +345,21 @@ function priceHTML(d, p) {
 // "Nuevo" solo el mismo día de publicada, según la hora de Colombia.
 const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); } catch (e) { return new Date(t).toDateString(); } };
 function card(d, isHot) {
-  const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), showP = true;
+  const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
-  return '<article class="deal" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
-    '<div class="pic">' + pic(d) + (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
-    '<span class="flags">' + (isHot ? '<span class="flag hot">🔥 Popular</span>' : '') + (isNew ? '<span class="flag new">Nuevo</span>' : '') + '</span></div>' +
-    '<div class="body"><span class="cat"><b class="store">' + esc(storeOf(d)) + '</b> · ' + catName(d.category) + (x.clicks ? ' · <span class="seen">' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') + '</span>' : '') + '</span><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
-    (showP && d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '') +
-    '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
-    (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
-      '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
-      '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '" title="Sí funcionó">👍 ' + x.ok + '</button>' +
-      '<button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '" title="No funcionó">👎 ' + x.ko + '</button></div>'
-      : '<div class="spacer"></div>') +
-    '<a class="go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción</a>' +
-    '<div class="social">' +
-      '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || '') + '</span></button>' +
-      '<button type="button" class="soc" data-act="com" aria-label="Comentar" title="Comentar">' + IC.chat + '<span>' + (x.comments || '') + '</span></button>' +
-      '<button type="button" class="soc" data-act="share" aria-label="Compartir" title="Compartir">' + IC.share + '</button>' +
-    '</div></div></article>';
+  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : '';
+  const meta = [catName(d.category), esc(storeOf(d)), ship, isNew ? '<b class="dc-new">Nuevo</b>' : '', isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', n !== null && n <= 1 ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : 'Vence mañana') + '</b>' : ''].filter(Boolean).join(' · ');
+  const hasP = d.price_now !== null && d.price_now !== undefined;
+  const fmt = v => RATE ? cop(v, RATE) : money(v);
+  return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
+    '<div class="dc-pic">' + pic(d) + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
+    '<span class="dc-meta">' + meta + '</span>' +
+    (hasP ? '<div class="dc-price">' + (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') + '</div>' : '') +
+    '<div class="dc-row">' + (d.code ? '<span class="dc-code"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código" title="Copiar código">📋</button></span>' : '') +
+    '<a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
+    '<span class="dc-soc"><button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">♥ ' + (x.likes || 0) + '</button> · <button type="button" data-act="com" aria-label="Comentarios">💬 ' + (x.comments || 0) + '</button></span></div>' +
+    '</div></article>';
 }
 
 function renderRecent() {
@@ -427,7 +422,7 @@ async function react(id, k, btn) {
 function redraw(id, pop) {
   const d = deals.find(x => x.id === id); if (!d) return;
   const el = document.getElementById('p-' + id);
-  if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot'));
+  if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot,.dc-hot'));
   for (const m of document.querySelectorAll('.mdeal[data-id="' + CSS.escape(id) + '"]')) m.outerHTML = mini(d);
   if (detId === id && $('pdlg').open) { const wasOpen = $('pd-desc') && !$('pd-desc').classList.contains('clamp'); $('pd-body').innerHTML = detail(d); descClamp(); if (wasOpen) $('pd-more').click(); }
   if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like, #pd-body .like')) { l.classList.add('pop'); burst(l); }
