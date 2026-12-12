@@ -1135,3 +1135,15 @@ body.catmode #v-pub.lift{margin-top:18px}
 @media(min-width:701px){.listv .dc-pic{width:155px!important;height:155px!important;min-width:0;max-width:none;align-self:center;flex:none}}
 @media(max-width:700px){.listv .dc-pic{width:40%!important;max-width:170px;height:auto!important;aspect-ratio:auto!important;align-self:stretch;flex:none}}
 @media(max-width:700px){.listv .dc-pic{width:40%!important;max-width:170px;height:auto!important;aspect-ratio:1/1!important;align-self:center}}
+/* Lista: columnas fijas foto | info | precio | acciones */
+@media(min-width:701px){
+ .listv .dc-b{grid-template-columns:minmax(0,1fr) 150px 210px!important;grid-template-areas:"t p c" "m p a" "x p b"!important;column-gap:18px!important;align-items:center}
+ .listv .dc-price{grid-area:p;align-self:center!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center!important;gap:2px;height:auto!important;text-align:center;padding:10px 6px;border-left:1px dashed var(--line);border-right:1px dashed var(--line);min-height:100%;box-sizing:border-box}
+ .listv .dc-price s{font-size:13px;line-height:1.2}
+ .listv .dc-price b{font-size:22px;line-height:1.15}
+ .listv .dc-price small{font-size:11px}
+ .listv .dc-b h3{align-self:end}
+ .listv .dc-meta{align-self:start}
+}
+@media(min-width:701px){.listv .dc-b{align-self:stretch;align-content:stretch}.listv .dc-price{min-height:0;border:0;padding:0}}
+@media(min-width:701px){.listv .dc-b{grid-template-rows:auto auto auto;align-content:center;row-gap:8px!important}.listv .dc-cl,.listv .dc-act,.listv .dc-bar{margin:0!important;align-self:center}.listv .dc-b h3,.listv .dc-meta{align-self:center}}
