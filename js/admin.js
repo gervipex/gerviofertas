@@ -120,7 +120,7 @@ async function loadAll() {
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
   if (['Codigazo', 'Ofertix'].includes(settings.site) && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'GerviOfertas' }).eq('id', 1); if (!u.error) settings.site = 'GerviOfertas'; }
   if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas';
-  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site || 'GerviOfertas';
+  for (const el of document.querySelectorAll('.site-name')) window.CZ.brandName(el, settings.site || 'GerviOfertas');
   document.title = 'Panel · ' + (settings.site || 'GerviOfertas');
 }
 let reloadT;

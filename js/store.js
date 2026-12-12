@@ -185,7 +185,7 @@ $('q').addEventListener('input', () => { toStore(); render(); });
 $('sort').addEventListener('change', render);
 
 function applySettings() {
-  for (const el of document.querySelectorAll('.site-name')) el.textContent = settings.site;
+  for (const el of document.querySelectorAll('.site-name')) window.CZ.brandName(el, settings.site);
   if (usingDefaults) { flyers = defaultFlyers(); renderFlyers(); }
   document.title = (settings.site || 'GerviOfertas') + ' · Ofertas y códigos de descuento de Amazon en Colombia';
 }

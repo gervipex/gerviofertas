@@ -304,5 +304,11 @@
   let autoT;
   document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-link$/); if (m) { clearTimeout(autoT); autoT = setTimeout(() => autofill(m[1]), 500); } });
 
-  window.CZ = { db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
+  // Nombre del sitio: en el logo, la segunda palabra (Ofertas) va en color.
+  const brandName = (el, name) => {
+    const m = /^(.+?)(Ofertas)$/.exec(name || '');
+    if (!el.closest('.logo,.brand') || !m) { el.textContent = name; return; }
+    el.textContent = m[1]; const b = document.createElement('b'); b.textContent = m[2]; el.append(b);
+  };
+  window.CZ = { brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, calcBox, CALC, amazonParse };
 })();

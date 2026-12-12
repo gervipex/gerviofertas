@@ -686,3 +686,17 @@ body.catmode #v-pub.lift{margin-top:18px}
 .ch-up{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 @media(hover:none),(max-width:600px){.nar{display:none!important}.navrow .chips{cursor:auto}}
 #chips .chip{padding:8px 9px}
+/* Logo GerviOfertas: etiqueta con llama */
+.lgo{width:50px;height:50px;flex:none;overflow:visible}
+.brand .lgo{width:36px;height:36px}
+.logo,.brand{font-family:"Baloo 2","Space Grotesk",sans-serif;font-weight:800;letter-spacing:-.01em}
+.logo{font-size:28px;gap:6px;color:#fff}
+.site-name b{color:#ffb21f;font-weight:inherit}
+.lgo .lg-fl{transform-box:fill-box;transform-origin:50% 100%;animation:lgfl 1.1s ease-in-out infinite alternate}
+.lgo .lg-fl2{transform-box:fill-box;transform-origin:50% 100%;animation:lgfl .8s ease-in-out infinite alternate-reverse}
+@keyframes lgfl{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.94,1.08) skewX(-4deg)}100%{transform:scale(1.04,.95) skewX(3deg)}}
+.lgo .lg-sh{animation:lgsh 3.6s ease-in-out infinite}
+@keyframes lgsh{0%,55%{transform:translateX(-120px)}100%{transform:translateX(140px)}}
+.logo:hover .lgo{transform:rotate(-6deg) scale(1.06);transition:transform .25s}
+@media(max-width:600px){.logo{font-size:24px}.lgo{width:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){.lgo *{animation:none!important}}

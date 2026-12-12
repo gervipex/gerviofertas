@@ -30,6 +30,8 @@
     if (lines.length > maxLines) { const keep = lines.slice(0, maxLines); let l = keep[maxLines - 1]; while (l && c.measureText(l + '…').width > maxW) l = l.slice(0, -1); keep[maxLines - 1] = l.replace(/[\s,.;:-]+$/, '') + '…'; return keep; }
     return lines;
   };
+  // Logo de GerviOfertas (etiqueta con llama), listo para dibujarlo en las historias.
+  const LOGO = new Image(); LOGO.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="Lt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset=".5" stop-color="#e8293f"/><stop offset="1" stop-color="#a5103a"/></linearGradient><linearGradient id="Lf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d2e"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe14d"/></linearGradient></defs><g transform="rotate(-14 55 50)"><path d="M25 34a8 8 0 0 1 8-8h34a8 8 0 0 1 6 2.8l17 21.5a6 6 0 0 1 0 7.4L73 79.2A8 8 0 0 1 67 82H33a8 8 0 0 1-8-8z" fill="#6e0b2a"/><path d="M22 30a8 8 0 0 1 8-8h34a8 8 0 0 1 6 2.8l17 21.5a6 6 0 0 1 0 7.4L70 75.2A8 8 0 0 1 64 78H30a8 8 0 0 1-8-8z" fill="url(#Lt)"/><circle cx="74" cy="50" r="5" fill="#1a0f28" stroke="#ffd3da" stroke-width="1.5"/><path d="M54.5 41.5A12.5 12.5 0 1 0 57 55H46.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M26 2C33 10 40 15 38 26c-1 7-6 10-12 10-7 0-12-5-12-11 0-7 5-10 6-16 3 4 5 7 6 10 2-5 1-11 0-17z" fill="url(#Lf)"/><path d="M26 18c3 4 6 6 5 11-.5 3-3 5-5.5 5S20 32 20 29c0-3 2-4 3-7 1 2 2 3 2.5 4 .8-2 .8-5 .5-8z" fill="#fff6c8"/></svg>');
   const star = (c, x, y, rOut, rIn, n, rot) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const r = i % 2 ? rIn : rOut, a = rot + i * Math.PI / n; c[i ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a)); } c.closePath(); };
   const pill = (c, x, y, text, size, bg, ink, padX, align) => {
     font(c, '700', size, FB); const w = c.measureText(text).width + padX * 2, h = size * 1.9; const left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
@@ -66,9 +68,10 @@
 
     // Cabecera: marca + tienda
     let y = story ? 96 : 60;
-    c.fillStyle = T.price; star(c, M + 26, y + 26, 30, 21, 8, 0); c.fill();
-    c.fillStyle = T.badgeInk === '#ffffff' ? T.bg[2] : T.badgeInk; font(c, '700', 30); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('%', M + 26, y + 28); c.textBaseline = 'alphabetic';
-    c.textAlign = 'left'; c.fillStyle = T.ink; font(c, '700', 50); c.fillText('GerviOfertas', M + 70, y + 44);
+    if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, M - 6, y - 16, 76, 76);
+    else { c.fillStyle = '#e8293f'; star(c, M + 26, y + 26, 30, 21, 8, 0); c.fill(); }
+    c.textAlign = 'left'; font(c, '700', 50); c.fillStyle = T.ink; c.fillText('Gervi', M + 78, y + 44);
+    c.fillStyle = T.price; c.fillText('Ofertas', M + 78 + c.measureText('Gervi').width, y + 44);
     const store = d.store || 'Amazon'; pill(c, W - M, y + 2, '🛒 ' + store, 30, T.chip, T.ink, 26, 'right');
     y += story ? 110 : 90;
 

@@ -82,13 +82,13 @@ for (const d of deals) {
 <meta property="og:title" content="${esc(d.title)}${pct ? ' -' + pct + '%' : ''}"><meta property="og:description" content="${esc(descr)}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../../assets/icon-180.png">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'GerviOfertas', item: SITE }, { '@type': 'ListItem', position: 2, name: cat, item: SITE + '#ofertas' }, { '@type': 'ListItem', position: 3, name: d.title, item: url }] }).replace(/</g, '\\u003c')}</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f3,#0f0a16);--card:light-dark(#fff,#1d1428);--ink:light-dark(#151019,#f3edf8);--mute:light-dark(#5d5866,#b4a9c1);--line:light-dark(#dcdde2,#352a43)}
 *{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#241534;padding:12px 20px}header a{color:#fff;text-decoration:none;font:700 22px system-ui;display:inline-flex;gap:8px;align-items:center}
+header{background:#241534;padding:12px 20px}header a{color:#fff;text-decoration:none;font:800 24px system-ui;display:inline-flex;gap:8px;align-items:center}header b{color:#ffb21f}
 main{max-width:1000px;margin:24px auto;padding:0 16px}
 .card{background:var(--card);border-radius:22px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);box-shadow:0 10px 30px #0002}
 .pic{position:relative;display:grid;place-items:center;padding:28px;background:radial-gradient(circle at 30% 20%,#5b2d8c,#241534 70%);min-height:360px}
@@ -107,7 +107,7 @@ small.note{color:var(--mute)}
 </style>
 </head>
 <body>
-<header><a href="../../">🏷️ GerviOfertas</a></header>
+<header><a href="../../"><img src="../../assets/logo.svg" width="36" height="36" alt="">Gervi<b>Ofertas</b></a></header>
 <main>
 <article class="card">
 <div class="pic"><img src="${esc(img)}" alt="${esc(d.title)}">${pct ? `<span class="off">${pct > 50 ? '🔥 ' : ''}-${pct}%</span>` : ''}</div>
