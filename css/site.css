@@ -1171,3 +1171,14 @@ body.catmode #v-pub.lift{margin-top:18px}
 .deal.dc .dp-save{--dp:light-dark(#6d28d9,#b18cff);height:auto;min-height:20px;padding:2px 6px;font-size:11px;font-weight:600;border-radius:6px;border:0;margin-top:-4px;background:color-mix(in srgb,var(--dp) 8%,transparent);color:var(--dp)}
 .deal.dc .dp-save small{font-size:10.5px;font-weight:600}
 @media(min-width:701px){.listv .deal.dc .dp-save{margin-top:2px}}
+/* Espaciado compacto: precio, ahorro, cupón, botón y barra más juntos */
+.deal.dc .dc-price{gap:2px!important;border-top:1px solid var(--line);padding-top:4px;margin-top:6px}
+.deal.dc .dp-row{border-top:0;height:28px;padding:0 2px}
+.deal.dc .dp-row b{line-height:1.1}
+.deal.dc .dp-save{margin-top:0}
+.deal.dc .dc-cl{margin:6px 0 4px!important}
+.deal.dc .dc-act{margin:0 0 4px!important}
+.deal.dc .dc-bar{margin-top:0!important}
+.deal.dc .dc-bar button{padding:5px 0;min-height:0}
+@media(min-width:701px){.listv .deal.dc .dc-price{border-top:0;padding-top:0;margin-top:0}.listv .dc-b{row-gap:4px!important}.listv .deal.dc .dc-cl,.listv .deal.dc .dc-act{margin:0!important}}
+.deal.dc .dc-cl{margin:4px 0 4px!important}.deal.dc .dc-price{margin-bottom:0}
