@@ -937,3 +937,9 @@ body.catmode #v-pub.lift{margin-top:18px}
 .dc-cl .cupon{margin:2px 0 6px}
 .pd-cup{margin-top:4px}.pd-cup .cupon{font-size:18px;padding:11px 18px}
 @media(prefers-reduced-motion:reduce){.cupon,.cupon .cs{transition:none}}
+/* Cupón compacto */
+.cupon{gap:6px;padding:5px 10px;font-size:13.5px;letter-spacing:1.5px;border-radius:9px;box-shadow:0 3px 10px rgba(124,58,237,.18),0 1px 3px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.35)}
+.cupon:hover{box-shadow:0 6px 14px rgba(124,58,237,.26),0 2px 4px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.35)}
+.cupon .cs{font-size:11px}
+.dc-cl .cupon{margin:2px 0 4px;width:auto}
+.pd-cup .cupon{font-size:15px;padding:7px 13px}
