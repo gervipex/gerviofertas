@@ -858,3 +858,38 @@ body.catmode #v-pub.lift{margin-top:18px}
 .dc-pic img{object-fit:cover;width:100%;height:100%}
 .deal.dc:hover .dc-pic{box-shadow:0 2px 4px #24153424,0 10px 22px #24153433}
 @media(prefers-color-scheme:dark){.dc-pic{box-shadow:0 1px 2px #0006,0 6px 16px #0008}}
+/* Tarjetas alineadas: mismo alto para cada parte y botones siempre al fondo */
+.dc-b h3{min-height:calc(2 * 1.3em)}
+.dc-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:calc(2 * 1.35em)}
+.dc-price{min-height:26px}
+.dc-cl{min-height:28px;display:flex;align-items:center}
+.dc-act{margin-top:auto;display:flex;align-items:center;gap:10px}
+.dc-act .dc-go{flex:1;justify-content:center}
+.dc-soc{display:inline-flex;gap:6px;flex:none}
+.dc-off{font-size:12px!important;padding:4px 6px!important}
+/* Lista: título, meta y código a la izquierda; precio y botón en una columna fija a la derecha */
+.listv .dc-b{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-areas:"t p" "m p" "c a";column-gap:20px;row-gap:4px;align-items:start}
+.listv .dc-b h3{grid-area:t;min-height:0}
+.listv .dc-meta{grid-area:m;min-height:0}
+.listv .dc-cl{grid-area:c;min-height:0;align-self:end}
+.listv .dc-price{grid-area:p;justify-content:flex-end;min-height:0}
+.listv .dc-act{grid-area:a;align-self:end;margin:0}
+.listv .deal.dc{align-items:stretch}
+@media(max-width:700px){
+  .listv .dc-b{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "m" "p" "c" "a"}
+  .listv .dc-price{justify-content:flex-start}
+  .listv .dc-cl:empty{display:none}
+}
+/* Botón "Ir a la oferta": llamativo con los colores de la marca, pequeño e igual en todas */
+.dc-go{border:0;background:linear-gradient(100deg,#6d28d9 0%,#c2410c 70%,#ff9a1f 100%);color:#fff!important;font-weight:800;font-size:13px;padding:7px 14px;min-height:34px;border-radius:999px;box-shadow:0 4px 12px #6d28d940;transition:transform .15s,box-shadow .15s,filter .15s}
+.dc-go:hover{background:linear-gradient(100deg,#6d28d9 0%,#c2410c 70%,#ff9a1f 100%);color:#fff;transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 8px 18px #6d28d955}
+/* Lista más compacta: dos columnas en pantallas anchas, menos alto */
+.listv .deal.dc{padding:8px;gap:12px}
+.listv .dc-pic{width:96px;height:96px}
+.listv .dc-b{grid-template-columns:minmax(0,1fr) 190px;row-gap:2px;column-gap:14px}
+.listv .dc-meta{-webkit-line-clamp:1}
+@media(min-width:1200px){#grid.listv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1900px){#grid.listv{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Cuadrícula: menos espacio reservado */
+.dc-cl{min-height:26px}.dc-cl:empty{min-height:0}
+.dc-b{gap:4px}

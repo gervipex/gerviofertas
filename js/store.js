@@ -355,10 +355,10 @@ function card(d, isHot) {
     '<div class="dc-pic">' + pic(d) + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
-    (hasP ? '<div class="dc-price">' + (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') + '</div>' : '') +
-    '<div class="dc-row">' + (d.code ? '<span class="dc-code"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código" title="Copiar código">📋</button></span>' : '') +
-    '<a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
-    '<span class="dc-soc"><button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">♥ ' + (x.likes || 0) + '</button> · <button type="button" data-act="com" aria-label="Comentarios">💬 ' + (x.comments || 0) + '</button></span></div>' +
+    '<div class="dc-price">' + (hasP ? (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<span class="dc-code"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código" title="Copiar código">📋</button></span>' : '') + '</div>' +
+    '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
+    '<span class="dc-soc"><button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">♥ ' + (x.likes || 0) + '</button><button type="button" data-act="com" aria-label="Comentarios">💬 ' + (x.comments || 0) + '</button></span></div>' +
     '</div></article>';
 }
 
