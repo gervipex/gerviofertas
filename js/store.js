@@ -8,7 +8,8 @@ let cat = 'all', RATE = null;
 // Filtros del menú lateral.
 let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
 const shipTxt = window.CZ.shipTxt;
-const shipBadge = d => d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 Con costo de envío</span>' : '');
+const shipFmt = v => RATE ? cop(v, RATE) : money(v);
+const shipBadge = d => d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 ' + shipTxt('costo', d.ship_cost, shipFmt) + '</span>' : '');
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
 const storeOf = d => {
   if (d.store && d.store.trim()) return d.store.trim();
@@ -349,7 +350,7 @@ const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { tim
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : '';
+  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' && Number(d.ship_cost) > 0 ? '📦 ' + shipTxt('costo', d.ship_cost, shipFmt) : '';
   const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
   const chips = [ship ? '<span class="mc mc-ship">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
@@ -610,7 +611,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   window.CZ.theme.get().then(r => window.CZ.theme.apply(r.theme, 'store'), () => {});

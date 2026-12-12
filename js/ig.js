@@ -85,7 +85,7 @@
     const reserve = story ? 250 : 40; // espacio libre para el sticker de enlace de Instagram
     font(c, '700', story ? 62 : 52); const tl = wrap(c, d.title, W - M * 2, story ? 3 : 2); const tlh = (story ? 72 : 60);
     const hasPrice = d.price_now !== null && d.price_now !== undefined && d.price_now !== '';
-    const ship = CZ.shipTxt(d.shipping);
+    const ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt);
     const bottomH = 34 + tl.length * tlh + (hasPrice ? (story ? 230 : 190) : 20) + (d.code ? 120 : 0) + (story ? 150 : 128);
     const photoH = Math.max(380, H - reserve - y - bottomH - 40);
 
@@ -137,7 +137,7 @@
 
   /* ---------- texto para la publicación ---------- */
   function caption(d) {
-    const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
+    const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
     const L = [];
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');

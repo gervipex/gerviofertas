@@ -38,7 +38,7 @@ const showCop = settings.currency !== 'usd';
 
 const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
 let rows = null;
-for (const extra of [',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
+for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
   try { rows = await get('deals?select=' + base + extra + '&status=eq.pub&order=published_at.desc&limit=2000'); break; } catch (e) { if (!extra) throw e; }
 }
 const deals = rows.filter(d => !d.expires_on || d.expires_on >= today);
@@ -61,7 +61,7 @@ for (const d0 of deals) {
   const h = d0.hide && typeof d0.hide === 'object' ? d0.hide : {};
   const d = { ...d0 };
   if (h.code) { d.code = ''; d.code_off = null; }
-  if (h.ship) d.shipping = '';
+  if (h.ship) { d.shipping = ''; d.ship_cost = null; }
   if (h.desc) d.description = '';
   if (h.exp) d.expires_on = null;
   const s = slug(d.title) + '-' + String(d.id).slice(0, 8);
@@ -125,7 +125,7 @@ small.note{color:var(--mute)}
 ${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 <h1>${esc(d.title)}</h1>
 ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? '<span class="tag">con el código</span>' : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
-${SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
+${d.shipping === 'costo' && Number(d.ship_cost) > 0 ? `<span class="tag">📦 Envío ${showCop ? cop(Number(d.ship_cost), rate) + ' COP' : money(Number(d.ship_cost))}</span>` : SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.code ? `<button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(d.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(d.code)}'},2000)"><i class="cs">✂</i><span>${esc(d.code)}</span></button>` : ''}
 <a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>
 <a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>

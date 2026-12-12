@@ -1265,3 +1265,9 @@ body.catmode #v-pub.lift{margin-top:18px}
 .igb-why i{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft)}
 .igb-why i:first-child{background:#e8293f;color:#fff}
 @media(max-width:520px){.igb-best-c .btn{margin-left:0;width:100%}}
+/* Envío: costo solo con "Con costo de envío" */
+.shiprow{display:flex;gap:6px}.shiprow select{flex:1;min-width:0}
+.shiprow input{width:104px;flex:none}
+.shiprow input:disabled{opacity:.45;cursor:not-allowed;background:var(--soft)}
+.pwrow.shiprow>select{flex:1 1 auto;min-width:0}
+.pwrow.shiprow>input,#fa .pwrow.shiprow>input{flex:0 0 92px;width:92px;min-width:0}

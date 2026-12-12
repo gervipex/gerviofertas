@@ -674,3 +674,6 @@ end $$;
 drop trigger if exists deals_guard_pin on public.deals;
 create trigger deals_guard_pin before insert on public.deals
   for each row execute function public.deals_guard_pin();
+
+-- envio-costo.sql
+alter table public.deals add column if not exists ship_cost numeric check (ship_cost is null or ship_cost >= 0);

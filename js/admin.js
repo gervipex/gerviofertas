@@ -564,7 +564,7 @@ function visDraft() {
   const num = id => v(id) === '' ? null : Number(v(id));
   const im = $('a-prev') && $('a-prev').querySelector('img');
   return { title: v('title').trim() || 'Título del producto', code: v('code').trim().toUpperCase(), code_off: v('code').trim() && Number(v('coff')) > 0 ? Number(v('coff')) : null, code_type: v('ctype') === 'usd' ? 'usd' : 'pct',
-    price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'),
+    price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'), ship_cost: v('ship') === 'costo' && Number(v('shipc')) > 0 ? Number(v('shipc')) : null,
     image_url: im && /^(https:|blob:)/.test(im.src) ? im.src : '', store: v('store') === 'Otra tienda' ? (v('store2').trim() || 'Otra tienda') : (v('store') || 'Amazon'), hide: visHide };
 }
 function visRender() {
@@ -576,7 +576,7 @@ function visPreview() {
   const box = $('vis-pv'); if (!box) return;
   const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
   const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
-  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 Con costo' : '';
+  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
   const meta = [d._hmeta ? '' : window.CZ.catName(d.category), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);
@@ -668,6 +668,7 @@ function renderAdmin() {
     if (settings.noCurrency) miss.push(['precios.sql', 'precios en pesos']);
     if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
     if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
+    else if (deals.length && !('ship_cost' in deals[0])) miss.push(['envio-costo.sql', 'costo del envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);

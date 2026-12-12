@@ -35,7 +35,7 @@
   const groupOf = k => GROUPS.find(g => g[3].includes(k)) || GROUPS[GROUPS.length - 1];
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
   const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis con Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
-  const shipTxt = k => ({ prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
+  const shipTxt = (k, cost, fmt) => k === 'costo' && Number(cost) > 0 ? 'Envío ' + (fmt || money)(Number(cost)) : ({ prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
   const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length - 1])[1];
   const ICON = {
     tec: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="30" rx="4" fill="#33204a"/><rect x="14" y="16" width="36" height="22" rx="2" fill="#7fb2ff"/><path d="M4 46h56l-4 6H8z" fill="#33204a"/></svg>',
@@ -105,7 +105,7 @@
     '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
     '<label>Link de la promoción <small>pega el link de Amazon y llenamos lo que se pueda</small><input id="' + p + '-link" type="url" required placeholder="https://www.amazon.com/..."></label><p class="meta autofill" id="' + p + '-auto" aria-live="polite" hidden></p>' +
     '<div class="row"><label>Tienda<select id="' + p + '-store">' + STORES.map(s => '<option>' + s + '</option>').join('') + '</select></label><label id="' + p + '-store2-l" hidden>Nombre de la tienda<input id="' + p + '-store2" maxlength="40" placeholder="Ej. Tienda Pepe"></label></div>' +
-    '<label>Envío<select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label>' +
+    '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
     '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
     '<div class="row"><label>Categoría<select id="' + p + '-cat">' + CATS.slice().sort((a, b) => a[0] === 'otros' ? 1 : b[0] === 'otros' ? -1 : a[1].localeCompare(b[1], 'es')).map(c => '<option value="' + c[0] + '"' + (c[0] === 'tec' ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
@@ -137,6 +137,7 @@
       expires_on: $(p + '-exp').value || null,
       description: $(p + '-desc').value.trim(),
       shipping: $(p + '-ship').value,
+      ship_cost: $(p + '-ship').value === 'costo' && Number($(p + '-shipc').value) > 0 ? Math.min(Number($(p + '-shipc').value), 1e7) : null,
       image_url: (/^https:\/\/\S+$/i.test($(p + '-imgurl').value.trim()) ? $(p + '-imgurl').value.trim() : ''),
       store: $(p + '-store').value === 'Otra tienda' ? ($(p + '-store2').value.trim() || 'Otra tienda') : $(p + '-store').value
     };
@@ -147,7 +148,7 @@
     if ($(p + '-img')) $(p + '-img').value = '';
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
-    $(p + '-ship').value = d.shipping || '';
+    $(p + '-ship').value = d.shipping || ''; $(p + '-shipc').value = d.ship_cost ?? ''; shipSync(p);
     $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct'; calcBox(p);
     if ($(p + '-auto')) $(p + '-auto').hidden = true;
     const s = d.store || 'Amazon', known = STORES.includes(s);
@@ -177,11 +178,15 @@
   document.addEventListener('change', e => { if (e.target.id && e.target.id.endsWith('-store')) { const l = document.getElementById(e.target.id + '2-l'); if (l) l.hidden = e.target.value !== 'Otra tienda'; } });
   // Si la base todavía no tiene la columna "store", guarda sin ella.
   // Si la base todavía no tiene las columnas "store" o "shipping", guarda sin ellas.
-  const noStoreCol = e => e && /store|shipping|code_off|code_type|hide|pinned/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  // El costo de envío solo se puede escribir cuando se elige "Con costo de envío".
+  const shipSync = p => { const s = $(p + '-ship'), c = $(p + '-shipc'); if (!s || !c) return; const on = s.value === 'costo'; c.disabled = !on; if (!on) c.value = ''; };
+  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ship$/); if (m) { shipSync(m[1]); if (e.target.value === 'costo') $(m[1] + '-shipc').focus(); } });
+  document.addEventListener('reset', e => { const f = e.target; setTimeout(() => f.querySelectorAll('[id$="-ship"]').forEach(s => shipSync(s.id.slice(0, -5))), 0); }, true);
+  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
     const dropped = [];
-    for (const k of ['hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; dropped.push(k); r = await fn(x); }
+    for (const k of ['ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
   const humanError = e => {
@@ -238,7 +243,7 @@
     if (h.was) x.price_was = null;
     if (h.now) { x.price_now = null; x._code = false; }
     if (h.off) x._hoff = true;
-    if (h.ship) x.shipping = '';
+    if (h.ship) { x.shipping = ''; x.ship_cost = null; }
     if (h.meta) x._hmeta = true;
     if (h.exp) x._hexp = true;
     if (h.desc) x.description = '';
