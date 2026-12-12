@@ -955,3 +955,18 @@ body.catmode #v-pub.lift{margin-top:18px}
   .listv .dc-bar{grid-area:b}
 }
 .dc-cl:empty{display:none}
+/* Todas las tarjetas idénticas: alturas fijas y bloque inferior siempre igual */
+#grid{align-items:stretch}
+.dc-b h3{height:calc(2 * 1.3em);min-height:0}
+.dc-meta{height:calc(2 * 1.35em);min-height:0}
+.dc-price{height:26px;min-height:0;overflow:hidden;flex-wrap:nowrap}
+.dc-price small{display:none}
+.dc-cl{display:block!important;margin:auto 0 8px}
+.dc-act{margin-top:0}
+.cupon.none{cursor:default;color:var(--mute);background:var(--soft);border-color:var(--line);box-shadow:none;letter-spacing:.5px;font-family:Inter,system-ui,sans-serif;font-weight:600;font-size:12.5px;transform:none!important}
+.cupon.none .cs{transform:none!important}
+.listv .dc-b h3{height:auto;max-height:calc(2 * 1.3em)}
+.listv .dc-meta{height:auto}
+.listv .dc-price{height:auto}
+@media(min-width:701px){.listv .dc-cl{margin:6px 0 8px}}
+@media(max-width:700px){.listv .dc-cl{margin:4px 0 8px}}
