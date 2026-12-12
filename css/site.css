@@ -914,3 +914,15 @@ body.catmode #v-pub.lift{margin-top:18px}
 .dc-bar svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 
 .dc-bar button:last-child span{display:none}
+/* Código de descuento tipo cupón: grande, legible y con su propio espacio */
+.dc-cl{display:block;min-height:0;margin:2px 0 4px}
+.dc-code{display:flex;align-items:center;gap:8px;width:100%;border:2px dashed color-mix(in srgb,#ff9a1f 70%,var(--line));background:color-mix(in srgb,#ffe14d 14%,var(--card));border-radius:10px;padding:5px 5px 5px 10px}
+.dc-code-l{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;flex:none}
+.dc-code code{flex:1;min-width:0;font:800 15px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all}
+.dc-code button{flex:none;border:0;border-radius:7px;background:#241534;color:#fff;font-size:12px;font-weight:700;padding:6px 10px;min-height:30px;cursor:pointer}
+.dc-code button:hover{background:#3b1f5c}
+@media(prefers-color-scheme:dark){.dc-code button{background:#ffe14d;color:#241534}}
+.listv .dc-cl{align-self:end;max-width:340px;margin:4px 0 0}
+/* Contenido al 90% del ancho en pantallas grandes */
+.wrap{max-width:none}
+@media(min-width:1000px){.wrap{max-width:max(90vw,980px)}}

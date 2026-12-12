@@ -356,7 +356,7 @@ function card(d, isHot) {
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + (hasP ? (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<span class="dc-code"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código" title="Copiar código">📋</button></span>' : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<div class="dc-code"><span class="dc-code-l">Código</span><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '">Copiar</button></div>' : '') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
