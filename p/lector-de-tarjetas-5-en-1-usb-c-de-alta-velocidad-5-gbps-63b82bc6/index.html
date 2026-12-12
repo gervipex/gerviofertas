@@ -26,7 +26,7 @@ main{max-width:1000px;margin:24px auto;padding:0 16px}
 h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.15}
 .price{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.now{font-size:30px;font-weight:800}.was{color:var(--mute);text-decoration:line-through}.usd{color:var(--mute);font-size:14px}
 .tag{display:inline-block;background:#0a7d431f;color:#0a7d43;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px}
-.code{display:flex;border:2px dashed #e8293f;border-radius:12px;overflow:hidden}.code code{flex:1;padding:12px;font-size:18px;font-weight:700}.code button{border:0;background:#ffe14d;font-weight:700;padding:0 16px;cursor:pointer}
+.cupon{display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border:1.5px dashed rgba(245,158,11,.9);border-radius:12px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:16px;letter-spacing:2.5px;color:inherit;background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(124,58,237,.10));box-shadow:0 6px 16px rgba(124,58,237,.22),0 2px 4px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.35);transition:all .2s}.cupon:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(124,58,237,.3),0 3px 6px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.35)}.cupon:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(124,58,237,.2)}.cupon .cs{font-style:normal;font-size:15px;letter-spacing:0;transition:transform .2s;display:inline-block}.cupon:hover .cs{transform:rotate(-25deg)}.cupon.ok{border-color:#16a34a;color:#16a34a;background:rgba(22,163,74,.1)}
 .go{display:block;text-align:center;background:#e8293f;color:#fff;font-weight:800;padding:15px;border-radius:999px;text-decoration:none}
 .more{display:block;text-align:center;color:inherit;border:1px solid var(--line);padding:12px;border-radius:999px;text-decoration:none;font-weight:600}
 .desc{white-space:pre-line;border-top:1px solid var(--line);padding-top:12px}
@@ -44,7 +44,7 @@ small.note{color:var(--mute)}
 <h1>Lector de Tarjetas 5 en 1 USB-C de Alta Velocidad 5 Gbps</h1>
 <div class="price"><span class="now">$42.400 <small>COP</small></span><span class="was">$70.000</span><span class="usd">≈ US$12,10</span></div>
 <span class="tag">🚚 Envío gratis</span>
-<div class="code"><code>LLANOZW305</code><button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('LLANOZW305');this.textContent='¡Copiado!'">Copiar código</button></div>
+<button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('LLANOZW305');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='LLANOZW305'},2000)"><i class="cs">✂</i><span>LLANOZW305</span></button>
 <a class="go" href="https://link.amazon/B01vyUEnl" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>
 <a class="more" href="../../#p-63b82bc6-a6e2-4940-a077-88c88ecd2b11">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>
 <div class="desc"><b>Descripción</b>
