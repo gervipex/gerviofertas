@@ -350,7 +350,9 @@ function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : '';
-  const meta = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d)), ship, isHot ? '<b class="dc-hot">🔥 Popular</b>' : '', !d._hexp && n !== null ? '<b class="' + (n <= 1 ? 'dc-exp' : 'dc-expl') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
+  const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
+  const chips = [ship ? '<span class="mc mc-ship">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
+  const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v);
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +

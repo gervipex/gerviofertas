@@ -389,11 +389,11 @@
     };
   };
   const btnCss = t => ({
-    solid: 'background:var(--tb);color:var(--tbi);border:0;box-shadow:none;',
-    pill: 'background:var(--tb);color:var(--tbi);border:0;box-shadow:none;',
-    outline: 'background:transparent;color:var(--tt);border:2px solid var(--tt);box-shadow:none;',
-    grad: 'background:linear-gradient(110deg,var(--tm),color-mix(in srgb,var(--tm) 45%,var(--ta)) 60%,var(--ta));color:#fff;border:0;text-shadow:0 1px 2px #0006;',
-    soft: 'background:color-mix(in srgb,var(--tt) 16%,transparent);color:var(--tt);border:0;box-shadow:none;'
+    solid: 'background:var(--tb);color:var(--tbi)!important;border:0;box-shadow:none;',
+    pill: 'background:var(--tb);color:var(--tbi)!important;border:0;box-shadow:none;',
+    outline: 'background:transparent;color:var(--tt)!important;border:2px solid var(--tt);box-shadow:none;',
+    grad: 'background:linear-gradient(110deg,var(--tm),color-mix(in srgb,var(--tm) 45%,var(--ta)) 60%,var(--ta));color:#fff!important;border:0;text-shadow:0 1px 2px #0006;',
+    soft: 'background:color-mix(in srgb,var(--tt) 16%,transparent);color:var(--tt)!important;border:0;box-shadow:none;'
   })[themeClean(t).btn] + 'border-radius:var(--tr)!important;';
   const varsCss = t => Object.entries(themeVars(t)).map(([k, v]) => k + ':' + v).join(';');
   // where: 'panel' o 'store'. La tienda solo cambia si el tema dice "Panel y tienda".
