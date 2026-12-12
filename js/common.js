@@ -401,8 +401,12 @@
     if (!t) return ''; t = themeClean(t);
     const B = '.btn:not(.alt):not(.ok):not(.wa)';
     let c = ':root{' + varsCss(t) + ';--band:color-mix(in srgb,var(--tm) 42%,#000);--band2:color-mix(in srgb,var(--tm) 60%,#000);--hot:var(--tm)}' + B + '{' + btnCss(t) + '}';
+    // Hover, foco y clic de los botones con los colores del tema.
+    const HV = 'filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 8px 18px color-mix(in srgb,var(--tm) 38%,transparent)!important;';
+    c += B + ':hover,' + B + ':focus-visible{' + btnCss(t) + HV + '}' + B + ':active{transform:none;filter:brightness(.95)}';
+    c += '.pager button:hover:not([disabled]):not([aria-current]){border-color:var(--tt);color:var(--tt)}.cupon:hover{box-shadow:0 6px 14px color-mix(in srgb,var(--tm) 30%,transparent),0 2px 4px rgba(0,0,0,.12)!important}.dc-bar button:hover{color:var(--tt)}';
     if (where === 'panel') c += '.side{background:radial-gradient(circle at 0 0,color-mix(in srgb,var(--tm) 70%,#000),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--tm) 34%,#000),color-mix(in srgb,var(--tm) 16%,#000))!important}.side .brand small{background:var(--ta)!important;color:var(--tai)!important}#anav button[aria-current=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--ta) 22%,transparent),#ffffff08)}#anav button[aria-current=true]::before{background:var(--ta)}#anav button[aria-current=true] .ni{background:var(--ta);color:var(--tai)}.seg button[aria-pressed=true],.ctabs button[aria-selected=true]{background:var(--tb);color:var(--tbi)}';
-    else c += '.dc-go{' + btnCss(t) + '}.hero{background:linear-gradient(180deg,var(--band2),color-mix(in srgb,var(--tm) 50%,#000))!important}';
+    else c += '.dc-go{' + btnCss(t) + '}.dc-go:hover,.dc-go:focus-visible{' + btnCss(t) + HV + '}.dc-go:active{transform:none;filter:brightness(.95)}.chip:hover{border-color:color-mix(in srgb,var(--ta) 60%,transparent)}.hero{background:linear-gradient(180deg,var(--band2),color-mix(in srgb,var(--tm) 50%,#000))!important}';
     return c;
   };
   // El tema guardado trae uno para el panel y otro para la tienda: { panel, store }. Acepta el formato viejo (un solo tema con scope).
