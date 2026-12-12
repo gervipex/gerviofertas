@@ -790,3 +790,13 @@ body.catmode #v-pub.lift{margin-top:18px}
 @media(min-width:700px) and (max-width:1199px){.dks{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:699px){.dks{grid-template-columns:repeat(2,minmax(0,1fr))}.dk b{font-size:24px}.dk{min-height:140px}}
 #res-exp li{align-items:center}.dd{align-self:center;height:auto;flex:none}
+/* Menú lateral: sin desbordes ni barras blancas */
+#anav{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;min-height:0;flex:1 1 auto;padding-right:2px}
+#anav::-webkit-scrollbar{width:6px;height:0}#anav::-webkit-scrollbar-thumb{background:#ffffff30;border-radius:6px}#anav::-webkit-scrollbar-track{background:transparent}
+#anav button,#anav button:hover{transform:none}
+#anav button{min-height:40px;padding:5px 10px;width:100%;overflow:hidden}
+#anav button[aria-current=true]::before{left:0;top:9px;bottom:9px;width:3px}
+#anav .ngrp{padding:10px 10px 2px}
+.side{overflow:hidden}
+.side .me{flex:none}.side .me span{overflow-wrap:anywhere}
+@media(max-height:760px) and (min-width:821px){#anav button{min-height:36px;padding-block:3px}#anav .ni{width:26px;height:26px}#anav .ngrp{padding-top:6px}}
