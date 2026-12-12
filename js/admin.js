@@ -337,7 +337,7 @@ const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () 
 
 /* ---------- Navegación ---------- */
 const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'Página pública y respaldo', 1]];
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
 function go(s) {
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
@@ -829,6 +829,19 @@ async function renderMfa() {
 }
 
 /* ---------- Ajustes ---------- */
+/* ---------- Ajustes: pestañas (recuerda la última) ---------- */
+let cTab = (() => { try { return localStorage.getItem('ofx-ctab') || 'gen'; } catch (e) { return 'gen'; } })();
+function cTabShow(k) {
+  if (!['gen', 'pre', 'ap', 'bk'].includes(k)) k = 'gen'; cTab = k;
+  try { localStorage.setItem('ofx-ctab', k); } catch (e) {}
+  for (const b of $('ctabs').children) { const on = b.dataset.ct === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && b.scrollIntoView && $('ctabs').scrollWidth > $('ctabs').clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+  $('fc').hidden = !(k === 'gen' || k === 'pre');
+  for (const g of $('fc').querySelectorAll('[data-cg]')) g.hidden = g.dataset.cg !== k;
+  $('ap').hidden = k !== 'ap'; $('bk').hidden = k !== 'bk';
+}
+$('ctabs').addEventListener('click', e => { const b = e.target.closest('[data-ct]'); if (b) cTabShow(b.dataset.ct); });
+$('ctabs').addEventListener('keydown', e => { if (!/^Arrow(Left|Right)$/.test(e.key)) return; const L = [...$('ctabs').children], i = L.findIndex(b => b.dataset.ct === cTab), n = L[(i + (e.key === 'ArrowRight' ? 1 : L.length - 1)) % L.length]; cTabShow(n.dataset.ct); n.focus(); });
+cTabShow(cTab);
 $('fc').addEventListener('submit', async e => {
   e.preventDefault();
   const v = { site: $('c-site').value.trim() || 'GerviOfertas', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };

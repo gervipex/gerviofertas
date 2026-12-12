@@ -1019,3 +1019,12 @@ body.catmode #v-pub.lift{margin-top:18px}
 .vis-pv .dc-pic{aspect-ratio:16/10!important;height:auto!important}
 .vis-pv .dc-pic img{object-fit:contain!important}
 .dc-bar button:only-child{flex:1;width:100%;justify-content:center}.dc-bar button:only-child span{display:inline!important}
+/* ---------- Panel: Ajustes con pestañas ---------- */
+.ctabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
+.ctabs::-webkit-scrollbar{display:none}
+.ctabs button{flex:none;border:0;background:none;color:var(--mute);border-radius:10px;padding:0 16px;min-height:42px;font-weight:600;font-size:14.5px;white-space:nowrap;scroll-snap-align:center;transition:background .15s,color .15s}
+.ctabs button:hover{background:var(--soft);color:var(--ink)}
+.ctabs button[aria-selected=true]{background:var(--band2);color:#fff;box-shadow:0 4px 12px #24153433}
+.ct-pane{max-width:980px}
+#fc.ct-pane,#bk.ct-pane{max-width:640px}
+.ct-pane[hidden],.ct-grp[hidden]{display:none!important}

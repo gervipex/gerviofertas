@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#241534">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261212bg">
+<link rel="stylesheet" href="css/site.css?v=20261212bh">
 </head>
 <body>
 
@@ -172,31 +172,40 @@
   </div>
 
   <div id="s-cfg" class="sec">
-   <div class="cols">
-    <form class="cardx" id="fc" novalidate style="display:grid;gap:13px">
-     <h2>Página pública</h2>
+   <div class="ctabs" id="ctabs" role="tablist" aria-label="Secciones de ajustes">
+    <button type="button" role="tab" data-ct="gen">⚙️ General</button>
+    <button type="button" role="tab" data-ct="pre">💲 Afiliado y precios</button>
+    <button type="button" role="tab" data-ct="ap">🎨 Apariencia</button>
+    <button type="button" role="tab" data-ct="bk">💾 Respaldo</button>
+   </div>
+   <form class="cardx ct-pane" id="fc" novalidate style="display:grid;gap:13px">
+    <div class="ct-grp" data-cg="gen" style="display:grid;gap:13px">
+     <h2>General</h2>
      <label>Nombre del sitio<input id="c-site" maxlength="30"></label>
      <label>Titular de la portada<input id="c-tag" maxlength="90"></label>
-     <label>Tu ID de afiliado de Amazon <small>se agrega solo a los links de Amazon, ej. gerviofertas-20</small><input id="c-aff" maxlength="40" autocapitalize="none"></label>
      <label class="sw">Revisar los envíos antes de publicarlos<input type="checkbox" id="c-rev"></label>
+    </div>
+    <div class="ct-grp" data-cg="pre" style="display:grid;gap:13px">
+     <h2>Afiliado y precios</h2>
+     <label>Tu ID de afiliado de Amazon <small>se agrega solo a los links de Amazon, ej. gerviofertas-20</small><input id="c-aff" maxlength="40" autocapitalize="none"></label>
      <input type="checkbox" id="c-price" hidden>
      <p class="secure" style="margin:0">Los precios se muestran solos en la tienda cuando llenas <b>Precio ahora</b> al publicar. Si también llenas <b>Precio antes</b>, sale tachado con el % de descuento.</p>
      <label>Moneda en la tienda <small>tú siempre escribes los precios en dólares</small><select id="c-cur"><option value="cop">Pesos colombianos (COP), convertidos</option><option value="usd">Dólares (USD), tal cual</option></select></label>
      <label class="sw">Usar la tasa del día automáticamente<input type="checkbox" id="c-auto"></label>
      <label>Tasa fija: 1 dólar = ? pesos <small id="c-rate-hint">se usa si apagas la automática o si no se puede consultar</small><input id="c-rate" type="number" min="1000" max="20000" step="1" inputmode="numeric"></label>
      <p class="secure" style="margin:0">Amazon Afiliados solo permite mostrar precios que vengan de su API. Deja esta opción apagada mientras los escribas a mano.</p>
-     <button class="btn" type="submit">Guardar ajustes</button>
-    </form>
-    <div class="cardx" style="display:grid;gap:12px">
-     <h2>Respaldo</h2>
-     <p class="meta" style="margin:0">Copia todas las promociones para guardarlas, o pega un respaldo para cargarlo.</p>
-     <div class="acts"><button class="btn alt" type="button" id="b-copy">Copiar respaldo</button></div>
-     <label>Pegar un respaldo<textarea id="b-in" rows="5" placeholder="Pega aquí el texto copiado"></textarea></label>
-     <div class="acts"><button class="btn" type="button" id="b-load">Cargar respaldo</button></div>
     </div>
+    <button class="btn" type="submit">Guardar ajustes</button>
+   </form>
+   <div class="cardx ct-pane" id="bk" style="display:grid;gap:12px">
+    <h2>Respaldo</h2>
+    <p class="meta" style="margin:0">Copia todas las promociones para guardarlas, o pega un respaldo para cargarlo.</p>
+    <div class="acts"><button class="btn alt" type="button" id="b-copy">Copiar respaldo</button></div>
+    <label>Pegar un respaldo<textarea id="b-in" rows="5" placeholder="Pega aquí el texto copiado"></textarea></label>
+    <div class="acts"><button class="btn" type="button" id="b-load">Cargar respaldo</button></div>
    </div>
-   <div class="cardx" id="ap" style="margin-top:18px">
-    <div class="ap-h"><h2>🎨 Apariencia</h2><p class="meta" id="ap-note" style="margin:0">Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.</p></div>
+<div class="cardx ct-pane" id="ap">
+    <div class="ap-h"><h2>Apariencia</h2><p class="meta" id="ap-note" style="margin:0">Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.</p></div>
     <div class="ap-g">
      <div class="ap-f">
       <div class="ap-row"><span class="ap-l">Aplicar a</span><div class="seg" id="ap-scope"><button type="button" data-v="panel">Solo el panel</button><button type="button" data-v="all">Panel y tienda</button></div></div>
@@ -234,11 +243,11 @@
 <dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261212bg"></script>
+<script src="js/config.js?v=20261212bh"></script>
 <script src="js/vendor/supabase-2.119.2.js"></script>
-<script src="js/common.js?v=20261212bg"></script>
-<script src="js/flyers.js?v=20261212bg"></script>
-<script src="js/ig.js?v=20261212bg"></script>
-<script src="js/admin.js?v=20261212bg"></script>
+<script src="js/common.js?v=20261212bh"></script>
+<script src="js/flyers.js?v=20261212bh"></script>
+<script src="js/ig.js?v=20261212bh"></script>
+<script src="js/admin.js?v=20261212bh"></script>
 </body>
 </html>
