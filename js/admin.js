@@ -436,7 +436,7 @@ async function importLink() {
   const url = $('imp-url').value.trim(), out = $('imp-out');
   if (!/^https:\/\/\S+\.\S+/i.test(url)) { out.innerHTML = '<p class="imp-msg bad">Pega un link completo que empiece por https://</p>'; $('imp-url').focus(); return; }
   if (impBusy) return; impBusy = true; $('imp-go').disabled = true; $('imp').classList.add('busy');
-  let i = 0; out.innerHTML = '<div class="imp-load"><span class="imp-spin"></span><span id="imp-step">' + IMP_STEPS[0] + '</span></div><div class="imp-skel"><i></i><div><i></i><i></i><i></i></div></div>';
+  let i = 0; out.innerHTML = '<div class="imp-mini imp-wait"><span class="imp-spin"></span><span id="imp-step">' + IMP_STEPS[0] + '</span></div>';
   clearInterval(impT); impT = setInterval(() => { i = Math.min(i + 1, IMP_STEPS.length - 1); const st = $('imp-step'); if (st) st.textContent = IMP_STEPS[i]; }, 1400);
   let r = null, err = '';
   try {
@@ -484,15 +484,15 @@ async function importLink() {
   const pct = r.price_was && r.price_now ? Math.round((1 - r.price_now / r.price_was) * 100) : (r.pct ? Math.round(r.pct) : 0);
   const fmtCop = v => '$' + Math.round(v).toLocaleString('es-CO');
   const line = (lab, orig, usd) => orig ? '<div><span>' + lab + '</span><b>' + (cur === 'COP' ? fmtCop(orig) + ' COP <i>→</i> ' + window.CZ.money(usd) : window.CZ.money(usd || orig) + (rate ? ' <i>≈</i> ' + window.CZ.cop(usd || orig, rate) + ' COP' : '')) + '</b></div>' : '';
-  out.innerHTML = '<div class="imp-card">' + (r.image ? '<img src="' + esc(r.image) + '" alt="">' : '<span class="imp-noimg">📦</span>') +
+  const priceTxt = now ? window.CZ.money(now) : was ? window.CZ.money(was) : '';
+  const tip = [cur === 'COP' ? 'Tasa usada: 1 USD = ' + fmtCop(rate) + ' COP' : '', r.code && r.code_included ? 'El precio ya incluye el código' : ''].filter(Boolean).join(' · ');
+  // Resultado compacto y de alto fijo: así el formulario no salta al importar.
+  out.innerHTML = '<div class="imp-mini"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (r.image ? '<img src="' + esc(r.image) + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'imp-noimg\',textContent:\'📦\'}))">' : '<span class="imp-noimg">📦</span>') +
     '<div class="imp-info"><b class="imp-t">' + esc(r.title || 'Sin título') + '</b>' +
-    '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (r.store ? '<span>🛒 ' + esc(r.store) + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
-    '<div class="imp-prices">' + line('Antes', r.price_was, was) + line('Oferta', r.price_now, now) + '</div>' +
-    (r.code && r.code_included ? '<p class="imp-note">El precio de oferta ya incluye el código, por eso no hace falta poner el % del código.</p>' : '') +
-    (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-note bad">Los precios vienen en ' + esc(cur) + '; escríbelos en dólares a mano.</p>' : '') +
-    (cur === 'COP' ? '<p class="imp-note">Tasa usada: 1 USD = ' + fmtCop(rate) + ' COP (la misma de la tienda).</p>' : '') + '</div></div>' +
-    '<p class="imp-msg ok">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '. Revisa y ajusta lo que quieras.</p>' +
-    (isAmz ? '' : '<p class="imp-msg warn">👉 Ahora pega en <b>Link de la promoción</b> tu link de Amazon con tu ID de afiliado.</p>');
+    '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (priceTxt ? '<span class="c-pr">' + priceTxt + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
+    (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-msg bad">Precios en ' + esc(cur) + ': escríbelos en dólares.</p>'
+      : isAmz ? '<p class="imp-msg ok">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '.</p>'
+      : '<p class="imp-msg warn">👉 Pega tu link de Amazon con tu ID en <b>Link de la promoción</b>.</p>') + '</div></div>';
   if (!isAmz) { flash('a-link'); $('a-link').classList.add('need'); }
 }
 // Limpiar: vacía el link y lo que se llenó, para meter otra oferta sin recargar.
