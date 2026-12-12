@@ -724,7 +724,7 @@ async function igMigrate() {
   if (!ids.length) return;
   const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
 }
-$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk }, igMarks)); });
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats }, igMarks)); });
 const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();

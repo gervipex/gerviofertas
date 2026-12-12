@@ -257,7 +257,29 @@
   const doneSet = () => { const s = new Set(localDone()); if (B.opts && B.opts.shared) for (const id of B.opts.shared) s.add(id); return s; };
   const markDone = id => { if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
   const unmark = id => { if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
-  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false };
+  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5 };
+  // Puntaje "candente": descuento, ahorro en dólares, clics, me gusta, código, envío, novedad y urgencia.
+  const SORTS = [['hot', '🔥 Más candentes'], ['off', '💸 Mayor descuento'], ['save', '💰 Más ahorro'], ['clicks', '👆 Más clics'], ['new', '🆕 Más recientes']];
+  const hotInfo = d => {
+    const v = CZ.showDeal(d), st = (B.opts && B.opts.stats && B.opts.stats[d.id]) || {};
+    const p = CZ.pct(v), save = p && d.price_was > 0 ? Math.max(0, d.price_was - d.price_now) : 0;
+    const clicks = +st.clicks || 0, love = (+st.likes || 0) + (+st.comments || 0), ok = +st.ok || 0, ko = +st.ko || 0;
+    const age = d.created_at ? (Date.now() - new Date(d.created_at)) / 864e5 : 99, left = CZ.daysLeft(d.expires_on);
+    const parts = [
+      [p * 1.2, p ? '-' + p + '%' : ''],
+      [Math.min(save, 200) / 4, save >= 10 ? 'Ahorras ' + CZ.money(save) : ''],
+      [Math.log2(1 + clicks) * 8, clicks ? clicks + (clicks === 1 ? ' clic' : ' clics') : ''],
+      [Math.log2(1 + love) * 6, love ? '♥ ' + love : ''],
+      [d.code ? 6 + (ok > ko ? 4 : 0) : 0, d.code ? '🎟️ Código' : ''],
+      [d.shipping === 'prime' || d.shipping === 'gratis' ? 4 : 0, ''],
+      [age <= 2 ? 8 : age <= 7 ? 4 : 0, age <= 2 ? '🆕 Nueva' : ''],
+      [left !== null && left >= 0 && left <= 3 ? 7 : 0, left !== null && left >= 0 && left <= 3 ? '⏰ Se acaba' : '']
+    ];
+    const score = parts.reduce((a, x) => a + x[0], 0) - (ko > ok + 2 ? 10 : 0);
+    const why = parts.filter(x => x[1] && x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).map(x => x[1]);
+    return { score, p, save, clicks, age, why };
+  };
+  const sortKey = (k, h) => k === 'off' ? h.p : k === 'save' ? h.save : k === 'clicks' ? h.clicks : k === 'new' ? -h.age : h.score;
   function batchUI() {
     if ($('dlg-igb')) return $('dlg-igb');
     const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb';
@@ -274,19 +296,35 @@
       if (a === 'next') { if (B.tapped === B.list[B.i].id) markDone(B.tapped); B.tapped = null; if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
       if (a === 'prev' && B.i > 0) { B.i--; step(); }
       if (a === 'pick') pickList();
+      if (a === 'best') { pickBest(); toast('Elegimos las ' + B.top + ' más candentes 🔥'); }
       if (a === 'toggle') { B.showAll = !B.showAll; pickList(); }
       if (a === 'unmark') { unmark(b.dataset.id); pickList(); }
     });
+    dl.addEventListener('change', e => {
+      if (e.target.id === 'igb-sort') { B.sort = e.target.value; const keep = new Set([...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value)); pickList(keep); }
+      if (e.target.id === 'igb-top') { B.top = +e.target.value; pickBest(); }
+      if (e.target.closest('.igb-pick')) { const n = dl.querySelectorAll('.igb-pick input:checked').length, sb = dl.querySelector('[data-b=start]'); if (sb) sb.textContent = 'Empezar con ' + n + (n === 1 ? ' historia' : ' historias') + ' ▶'; }
+    });
     return dl;
   }
-  function pickList() {
+  // Marca solo las N mejores (por puntaje candente) de las que se ven en la lista.
+  function pickBest() {
+    const done = doneSet(), rows = (B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).map(d => [d, hotInfo(d).score]).sort((a, b) => b[1] - a[1]).slice(0, B.top);
+    pickList(new Set(rows.map(x => x[0].id)));
+  }
+  function pickList(keep) {
     const done = doneSet(); $('igb-h').textContent = '📚 Historias en lote';
     const nDone = B.all.filter(d => done.has(d.id)).length;
-    const rows = B.showAll ? B.all : B.all.filter(d => !done.has(d.id));
+    const H = new Map(B.all.map(d => [d.id, hotInfo(d)]));
+    const rows = (B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).slice().sort((a, b) => sortKey(B.sort, H.get(b.id)) - sortKey(B.sort, H.get(a.id)));
+    const hotRank = new Map((B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score).map((d, i) => [d.id, i + 1]));
+    if (!keep) keep = new Set([...hotRank].filter(x => x[1] <= B.top).map(x => x[0]));
+    const nSel = rows.filter(d => keep.has(d.id)).length;
     $('igb-body').innerHTML = '<p class="meta">' + (B.showAll ? 'Todas las promociones activas.' : 'Solo las que <b>todavía no has compartido</b>.') + ' Vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
+      (rows.length > 1 ? '<div class="igb-best"><div class="igb-best-h"><span>🔥</span><div><b>Te elegimos las más candentes</b><small>Por descuento, ahorro, clics, me gusta, código y si se acaba pronto.</small></div></div><div class="igb-best-c"><label>Cuántas<select id="igb-top">' + [3, 5, 8, 10, 15].map(n => '<option' + (n === B.top ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label>Ordenar por<select id="igb-sort">' + SORTS.map(x => '<option value="' + x[0] + '"' + (x[0] === B.sort ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><button type="button" class="btn" data-b="best">🔥 Elegir las mejores</button></div></div>' : '') +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar todas</button><button type="button" class="btn alt" data-b="none">Ninguna</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
-      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (done.has(d.id) ? '' : ' checked') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + CZ.esc(d.title) + '</b><small>' + (CZ.pct(CZ.showDeal(d)) ? '-' + CZ.pct(CZ.showDeal(d)) + '% · ' : '') + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
-        '<button type="button" class="btn igb-big" data-b="start">Empezar ▶</button><button type="button" class="btn alt" data-b="markpick" style="width:100%">✓ Marcar las elegidas como ya subidas</button>'
+      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label class="' + (hotRank.get(d.id) <= B.top ? 'is-hot' : '') + '"><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (keep.has(d.id) ? ' checked' : '') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + (hotRank.get(d.id) <= B.top ? '<em class="igb-rank">🔥 #' + hotRank.get(d.id) + '</em> ' : '') + CZ.esc(d.title) + '</b><span class="igb-why">' + H.get(d.id).why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span><small>' + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
+        '<button type="button" class="btn igb-big" data-b="start">Empezar con ' + nSel + (nSel === 1 ? ' historia' : ' historias') + ' ▶</button><button type="button" class="btn alt" data-b="markpick" style="width:100%">✓ Marcar las elegidas como ya subidas</button>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
   }
   async function step() {
