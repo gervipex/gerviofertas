@@ -491,6 +491,8 @@ document.addEventListener('click', e => {
 function openDetail(id) {
   const d = deals.find(x => x.id === id); if (!d) return;
   detId = id; $('pd-body').innerHTML = detail(d);
+  // Cuenta una vista por promoción y por visita (para las gráficas del panel).
+  try { const k = 'ofx-v-' + id; if (db && !sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); db.rpc('add_view', { did: id }).then(() => {}, () => {}); } } catch (e) {}
   requestAnimationFrame(descClamp);
   if (!baseTitle) baseTitle = document.title; document.title = d.title + ' · ' + (settings.site || 'GerviOfertas');
   const dl = $('pdlg'); dl.classList.remove('closing');

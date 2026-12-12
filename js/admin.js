@@ -8,6 +8,189 @@ const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 
+/* ---------- Resumen: tableros y gráficas ---------- */
+/* GerviOfertas · tableros y gráficas del Resumen del panel.
+   Usa las variables del panel (deals, dstats, comments, logs, igRows…) que define admin.js. */
+const DASH = { range: 30, metric: 'clicks', top: 'clicks', daily: null, ranged: null, rangedFor: 0 };
+const dDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+const dFmt = n => Number(n || 0).toLocaleString('es-CO');
+const dEsc = s => esc(String(s == null ? '' : s));
+// Paleta categórica validada (orden fijo; cada grupo de categorías conserva su color).
+const dPal = () => matchMedia('(prefers-color-scheme: dark)').matches
+  ? ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
+  : ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+const SV = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+const DM = [
+  { k: 'clicks', l: 'Clics a la tienda', s: 'clics', db: 1, ic: SV('<path d="M9 3v10l3-3 2 5 2-1-2-5h4z"/>') },
+  { k: 'views', l: 'Vistas de promociones', s: 'vistas', db: 1, ic: SV('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>') },
+  { k: 'likes', l: 'Me gusta', s: 'me gusta', db: 1, ic: SV('<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>') },
+  { k: 'comments', l: 'Comentarios', s: 'comentarios', ic: SV('<path d="M4 5h16v11H9l-5 4z"/>') },
+  { k: 'pub', l: 'Promociones publicadas', s: 'publicadas', ic: SV('<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>') },
+  { k: 'ig', l: 'Historias en Instagram', s: 'historias', ic: SV('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>') }
+];
+
+async function dashLoad(onlyRange) {
+  if (!db) return;
+  const safe = p => p.then(r => r, e => ({ error: e }));
+  const [a, b] = await Promise.all([onlyRange ? { data: DASH.daily } : safe(db.rpc('admin_daily', { days: 180 })), safe(db.rpc('admin_deal_range', { days: DASH.range }))]);
+  if (!onlyRange) DASH.daily = a.error ? null : a.data || [];
+  DASH.ranged = b.error ? null : Object.fromEntries((b.data || []).map(r => [r.deal_id, r]));
+  DASH.rangedFor = DASH.range;
+}
+// Días de la ventana (actual y anterior) en hora de Colombia.
+function dDays(n, back = 0) {
+  const out = [], now = Date.now();
+  for (let i = n - 1 + back; i >= back; i--) out.push(dDay(now - i * 864e5));
+  return out;
+}
+function dCounts(k) {
+  const m = {};
+  const add = (t, v = 1) => { if (!t) return; const d = dDay(t); m[d] = (m[d] || 0) + v; };
+  if (DM.find(x => x.k === k).db) { if (!DASH.daily) return null; for (const r of DASH.daily) m[r.day] = Number(r[k]) || 0; return m; }
+  if (k === 'comments') { if (DASH.daily) { for (const r of DASH.daily) m[r.day] = Number(r.comments) || 0; return m; } comments.filter(c => !c.hidden).forEach(c => add(c.created_at)); }
+  if (k === 'pub') deals.filter(d => d.status === 'pub').forEach(d => add(d.published_at || d.created_at));
+  if (k === 'ig') (window.igRows || []).forEach(r => add(r.shared_at));
+  return m;
+}
+const dTotal = k => { const s = Object.values(dstats); if (k === 'pub') return deals.filter(d => d.status === 'pub' && live(d)).length; if (k === 'ig') return (window.igRows || []).length; return s.reduce((a, r) => a + Number(r[k] || 0), 0); };
+
+function spark(vals, w = 120, h = 34) {
+  const mx = Math.max(1, ...vals), st = w / Math.max(1, vals.length - 1);
+  const pts = vals.map((v, i) => (i * st).toFixed(1) + ',' + (h - 3 - v / mx * (h - 6)).toFixed(1)).join(' ');
+  return '<svg class="spark" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,' + h + ' ' + pts + ' ' + w + ',' + h + '" class="sa"/><polyline points="' + pts + '" class="sl"/></svg>';
+}
+
+function renderDash() {
+  const n = DASH.range, cur = dDays(n), prev = dDays(n, n);
+  for (const b of document.querySelectorAll('#d-range [data-r]')) b.setAttribute('aria-pressed', +b.dataset.r === n);
+  $('d-hello').textContent = 'Hola, ' + ((me && me.name) || 'equipo').split(' ')[0];
+  // Indicadores
+  $('kpis').innerHTML = DM.map(m => {
+    const c = dCounts(m.k);
+    if (!c) return '<button type="button" class="dk" data-m="' + m.k + '" aria-pressed="' + (DASH.metric === m.k) + '"><span class="dk-i">' + m.ic + '</span><span class="dk-l">' + m.l + '</span><b>' + dFmt(dTotal(m.k)) + '</b><small class="dk-n">en total · activa estadisticas.sql para verlo por día</small></button>';
+    const v = cur.map(d => c[d] || 0), a = v.reduce((x, y) => x + y, 0), b = prev.reduce((x, d) => x + (c[d] || 0), 0);
+    const ch = b ? Math.round((a - b) / b * 100) : a ? null : 0;
+    const delta = ch === null ? '<small class="dk-d up">▲ nuevo</small>' : '<small class="dk-d ' + (ch > 0 ? 'up' : ch < 0 ? 'down' : '') + '">' + (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '') + Math.abs(ch) + '% vs. ' + n + ' días antes</small>';
+    return '<button type="button" class="dk" data-m="' + m.k + '" aria-pressed="' + (DASH.metric === m.k) + '"><span class="dk-i">' + m.ic + '</span><span class="dk-l">' + m.l + '</span><b>' + dFmt(a) + '</b>' + delta + spark(v) + '</button>';
+  }).join('');
+  dLine();
+  dDonut();
+  dTop();
+  dFunnel();
+  dBars('d-off', [[0, 20, 'Menos de 20%'], [20, 40, '20 a 39%'], [40, 60, '40 a 59%'], [60, 80, '60 a 79%'], [80, 101, '80% o más']].map(r => [r[2], deals.filter(d => d.status === 'pub' && live(d) && window.CZ.pct(d) >= r[0] && window.CZ.pct(d) < r[1]).length]), 'col');
+  const stores = {}; for (const d of deals.filter(d => d.status === 'pub' && live(d))) { const s = d.store || 'Amazon'; stores[s] = (stores[s] || 0) + 1; }
+  dBars('d-store', Object.entries(stores).sort((a, b) => b[1] - a[1]).slice(0, 6));
+  dTodo();
+  dSoon();
+}
+
+// Gráfica de línea con área: un indicador a la vez, con guía y tooltip al pasar el dedo o el mouse.
+function dLine() {
+  const box = $('d-line'), m = DM.find(x => x.k === DASH.metric), c = dCounts(m.k), days = dDays(DASH.range);
+  $('d-line-h').textContent = m.l + ' por día';
+  $('d-line-tabs').innerHTML = DM.map(x => '<button type="button" data-m="' + x.k + '" aria-pressed="' + (x.k === m.k) + '">' + x.s[0].toUpperCase() + x.s.slice(1) + '</button>').join('');
+  if (!c) { box.innerHTML = '<div class="d-empty"><b>Falta activar las estadísticas por día.</b><span>Corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/estadisticas.sql" target="_blank" rel="noopener">estadisticas.sql</a> en Supabase › SQL Editor. Desde ese momento se empiezan a contar las vistas y los clics de cada día.</span></div>'; return; }
+  const v = days.map(d => c[d] || 0), W = Math.max(280, box.clientWidth), H = 240, L = 36, R = 12, T = 14, B = 28;
+  let mx = Math.max(4, ...v); const stp = Math.pow(10, Math.floor(Math.log10(mx))) / (mx / Math.pow(10, Math.floor(Math.log10(mx))) > 5 ? 1 : 2); mx = Math.ceil(mx / stp) * stp;
+  const x = i => L + i * (W - L - R) / Math.max(1, v.length - 1), y = val => T + (H - T - B) * (1 - val / mx);
+  const grid = [0, .25, .5, .75, 1].map(f => { const val = Math.round(mx * f); return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(val) + '" y2="' + y(val) + '" class="gl"/><text x="' + (L - 8) + '" y="' + (y(val) + 4) + '" text-anchor="end" class="ax">' + dFmt(val) + '</text>'; }).join('');
+  const every = Math.ceil(v.length / Math.max(2, Math.floor((W - L) / 64)));
+  const xl = days.map((d, i) => (i % every && i !== v.length - 1) || (i !== v.length - 1 && v.length - 1 - i < every * .7) ? '' : '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === v.length - 1 ? 'end' : 'middle') + '" class="ax">' + dShort(d) + '</text>').join('');
+  const pts = v.map((val, i) => x(i).toFixed(1) + ',' + y(val).toFixed(1)).join(' ');
+  const tot = v.reduce((a, b) => a + b, 0), best = v.indexOf(Math.max(...v));
+  $('d-line-sum').innerHTML = '<b>' + dFmt(tot) + '</b> ' + m.s + ' en ' + DASH.range + ' días' + (tot ? ' · mejor día: <b>' + dShort(days[best]) + '</b> (' + dFmt(v[best]) + ')' : '');
+  box.innerHTML = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="' + dEsc(m.l) + ' por día"><defs><linearGradient id="dgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--d1)" stop-opacity=".28"/><stop offset="1" stop-color="var(--d1)" stop-opacity="0"/></linearGradient></defs>' + grid + xl +
+    '<polygon points="' + x(0) + ',' + y(0) + ' ' + pts + ' ' + x(v.length - 1) + ',' + y(0) + '" fill="url(#dgr)"/><polyline points="' + pts + '" class="ln"/>' +
+    '<line class="cx" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" hidden/><circle class="cd" r="5" hidden/><rect class="hit" x="' + L + '" y="0" width="' + (W - L - R) + '" height="' + H + '" fill="transparent"/></svg><div class="tip" hidden></div>';
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cx = svg.querySelector('.cx'), cd = svg.querySelector('.cd');
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const i = Math.max(0, Math.min(v.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, v.length - 1)))));
+    cx.setAttribute('x1', x(i)); cx.setAttribute('x2', x(i)); cx.hidden = false; cd.setAttribute('cx', x(i)); cd.setAttribute('cy', y(v[i])); cd.hidden = false;
+    tip.innerHTML = '<small>' + dLong(days[i]) + '</small><b>' + dFmt(v[i]) + ' ' + m.s + '</b>'; tip.hidden = false;
+    tip.style.left = Math.min(W - tip.offsetWidth - 4, Math.max(4, x(i) - tip.offsetWidth / 2)) + 'px'; tip.style.top = Math.max(0, y(v[i]) - tip.offsetHeight - 12) + 'px';
+  };
+  const hide = () => { tip.hidden = cx.hidden = cd.hidden = true; };
+  const hit = svg.querySelector('.hit');
+  hit.addEventListener('mousemove', show); hit.addEventListener('touchstart', show, { passive: true }); hit.addEventListener('touchmove', show, { passive: true });
+  hit.addEventListener('mouseleave', hide); hit.addEventListener('touchend', () => setTimeout(hide, 1500));
+}
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const dShort = d => +d.slice(8) + ' ' + MES[+d.slice(5, 7) - 1];
+const dLong = d => new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+
+// Dona: promociones activas por grupo de categorías.
+function dDonut() {
+  const G = window.CZ.GROUPS, pal = dPal(), act = deals.filter(d => d.status === 'pub' && live(d));
+  const rows = G.map((g, i) => ({ l: g[1], n: act.filter(d => window.CZ.groupOf(d.category) === g).length, c: pal[i], subs: g[3] })).filter(r => r.n);
+  const tot = rows.reduce((a, r) => a + r.n, 0), C = 2 * Math.PI * 62;
+  let off = 0;
+  const segs = rows.map((r, i) => { const len = r.n / tot * C, s = '<circle class="sg" data-i="' + i + '" r="62" cx="80" cy="80" stroke="' + r.c + '" stroke-dasharray="' + Math.max(0, len - (rows.length > 1 ? 2 : 0)).toFixed(2) + ' ' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += len; return s; }).join('');
+  $('d-donut').innerHTML = tot ? '<div class="dn"><svg viewBox="0 0 160 160" role="img" aria-label="Promociones activas por categoría"><g transform="rotate(-90 80 80)">' + segs + '</g></svg><div class="dn-c"><b id="dn-v">' + tot + '</b><span id="dn-l">activas</span></div></div><ul class="lg">' +
+    rows.map((r, i) => '<li data-i="' + i + '"><i style="background:' + r.c + '"></i><span>' + dEsc(r.l) + '</span><b>' + r.n + '</b><small>' + Math.round(r.n / tot * 100) + '%</small></li>').join('') + '</ul>' : '<div class="d-empty">Aún no hay promociones activas.</div>';
+  const pick = i => {
+    for (const el of document.querySelectorAll('#d-donut [data-i]')) el.classList.toggle('dim', i !== null && +el.dataset.i !== i);
+    $('dn-v').textContent = i === null ? tot : rows[i].n; $('dn-l').textContent = i === null ? 'activas' : rows[i].l;
+  };
+  for (const el of document.querySelectorAll('#d-donut [data-i]')) { el.addEventListener('mouseenter', () => pick(+el.dataset.i)); el.addEventListener('mouseleave', () => pick(null)); el.addEventListener('click', () => pick(+el.dataset.i)); }
+}
+
+// Top 6 promociones según el indicador elegido.
+function dTop() {
+  const k = DASH.top, R = DASH.ranged, useR = (k === 'clicks' || k === 'views') && R;
+  for (const b of document.querySelectorAll('#d-top-tabs [data-t]')) b.setAttribute('aria-pressed', b.dataset.t === k);
+  const val = d => useR ? Number((R[d.id] || {})[k] || 0) : Number((dstats[d.id] || {})[k] || 0);
+  const v = deals.filter(d => d.status === 'pub').map(d => [d, val(d)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $('d-top-note').textContent = useR ? 'En los últimos ' + DASH.range + ' días' : k === 'views' ? 'Activa estadisticas.sql para contar vistas' : 'Desde que se publicaron';
+  const mx = v.length ? v[0][1] : 1;
+  $('d-top').innerHTML = v.length ? v.map((x, i) => '<a class="tr" href="./#p-' + dEsc(x[0].id) + '" target="_blank" rel="noopener" title="Ver en la tienda"><span class="tr-n">' + (i + 1) + '</span><span class="tr-t">' + dEsc(x[0].title) + '</span><span class="tr-b"><i style="width:' + Math.max(3, x[1] / mx * 100) + '%"></i></span><b>' + dFmt(x[1]) + '</b></a>').join('') : '<div class="d-empty">Todavía no hay datos para este ranking.</div>';
+}
+
+// Embudo: vistas → clics → me gusta en el rango.
+function dFunnel() {
+  const c = dCounts('views'), n = DASH.range, days = dDays(n);
+  const sum = k => { const m = dCounts(k); return m ? days.reduce((a, d) => a + (m[d] || 0), 0) : null; };
+  const vw = c ? sum('views') : null, cl = c ? sum('clicks') : dTotal('clicks'), lk = c ? sum('likes') : dTotal('likes');
+  const rows = [['Vieron una promoción', vw], ['Fueron a la tienda', cl], ['Dieron me gusta', lk]].filter(r => r[1] !== null), mx = Math.max(1, ...rows.map(r => r[1]));
+  $('d-fun').innerHTML = rows.map(r => '<div class="fr"><span>' + r[0] + '</span><div class="fb"><i style="width:' + Math.max(2, r[1] / mx * 100) + '%"></i><b>' + dFmt(r[1]) + '</b></div></div>').join('') +
+    (vw ? '<p class="conv"><b>' + (cl / vw * 100).toFixed(1).replace('.', ',') + '%</b> de las vistas terminan en un clic a la tienda</p>' : '<p class="meta">' + (c ? 'Aún no hay vistas en este rango.' : 'Con estadisticas.sql verás cuántas vistas se vuelven clics.') + '</p>');
+}
+
+function dBars(id, rows, mode) {
+  const mx = Math.max(1, ...rows.map(r => r[1]));
+  $(id).innerHTML = !rows.length ? '<div class="d-empty">Sin datos todavía.</div>' : mode === 'col'
+    ? '<div class="cols5">' + rows.map(r => '<div class="cc" title="' + dEsc(r[0]) + ': ' + r[1] + '"><b>' + r[1] + '</b><i style="height:' + (r[1] ? Math.max(3, r[1] / mx * 100) : 0) + '%"></i><span>' + dEsc(r[0]) + '</span></div>').join('') + '</div>'
+    : rows.map(r => '<div class="hb"><span>' + dEsc(r[0]) + '</span><div><i style="width:' + Math.max(3, r[1] / mx * 100) + '%"></i></div><b>' + r[1] + '</b></div>').join('');
+}
+
+// Pendientes del día, con atajos.
+function dTodo() {
+  const act = deals.filter(d => d.status === 'pub' && live(d)), pend = deals.filter(d => d.status === 'pend');
+  const noIg = act.filter(d => !igShared.has(d.id)).length, old = deals.filter(d => d.status === 'pub' && !live(d)).length, noExp = act.filter(d => !d.expires_on).length;
+  const rows = [
+    [pend.length, 'envíos esperando tu revisión', 'Revisar', 'data-go="rev"', 'hot'],
+    [noIg, 'promociones sin compartir en Instagram', 'Compartir', 'data-dig', 'ig'],
+    [old, 'promociones vencidas que siguen guardadas', 'Ver', 'data-go="pro" data-pst="exp"', ''],
+    [noExp, 'activas sin fecha de vencimiento', 'Ver', 'data-go="pro"', '']
+  ].filter(r => r[0]);
+  $('d-todo').innerHTML = rows.length ? rows.map(r => '<div class="td ' + r[4] + '"><b>' + r[0] + '</b><span>' + r[1] + '</span><button type="button" class="btn alt" ' + r[3] + '>' + r[2] + '</button></div>').join('') : '<div class="d-ok">Todo al día. No hay nada pendiente.</div>';
+}
+
+function dSoon() {
+  const v = deals.filter(d => d.status === 'pub' && live(d) && d.expires_on && daysLeft(d.expires_on) <= 14).sort((a, b) => a.expires_on.localeCompare(b.expires_on)).slice(0, 6);
+  $('res-exp').innerHTML = v.length ? v.map(d => { const n = daysLeft(d.expires_on), t = n <= 1 ? 'crit' : n <= 3 ? 'warn' : ''; return '<li><span>' + dEsc(d.title) + '</span><time class="dd ' + t + '">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Mañana' : 'En ' + n + ' días') + '</time></li>'; }).join('') : '<li><span class="meta">Ninguna promoción vence en las próximas dos semanas.</span></li>';
+}
+
+document.addEventListener('click', async e => {
+  const k = e.target.closest('#kpis [data-m], #d-line-tabs [data-m]'); if (k) { DASH.metric = k.dataset.m; renderDash(); if (k.closest('#kpis')) $('d-line-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  const r = e.target.closest('#d-range [data-r]'); if (r) { DASH.range = +r.dataset.r; renderDash(); await dashLoad(true); renderDash(); return; }
+  const t = e.target.closest('#d-top-tabs [data-t]'); if (t) { DASH.top = t.dataset.t; dTop(); return; }
+  if (e.target.closest('[data-dig]')) { $('ig-batch').click(); return; }
+  const p = e.target.closest('[data-pst]'); if (p) { $('pst').value = p.dataset.pst; $('pst').dispatchEvent(new Event('change')); }
+});
+let dRz; addEventListener('resize', () => { clearTimeout(dRz); dRz = setTimeout(() => { if (sec === 'res' && !$('s-res').hidden) dLine(); }, 150); });
+
+
 if (!ready) { $('boot').hidden = true; $('login').hidden = true; $('setup').hidden = false; $('setup-url').textContent = ADMIN_URL; }
 
 /* ---------- Inicio de sesión ---------- */
@@ -110,8 +293,8 @@ async function loadAll() {
   ]).catch(e => [{ error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq]);
-  igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id));
+  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {})]);
+  igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
@@ -133,7 +316,7 @@ function go(s) {
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
   for (const x of SECS) $('s-' + x[0]).hidden = x[0] !== sec;
-  for (const b of $('anav').children) b.setAttribute('aria-current', b.dataset.s === sec);
+  for (const b of $('anav').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.s === sec);
   mobileNavSync();
   if (sec !== 'new' && editing) resetA();
   renderAdmin(); scrollTo(0, 0);
@@ -192,7 +375,9 @@ function mobileNavSync() {
 function boot() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   if (location.hash === '#crear') history.replaceState(null, '', location.pathname);
-  $('anav').innerHTML = SECS.filter(x => !x[3] || isAdmin()).map(x => '<button type="button" data-s="' + x[0] + '"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('');
+  // Menú lateral agrupado.
+  const NAVG = [['Principal', ['res', 'rev', 'pro', 'new']], ['Contenido', ['fly', 'com']], ['Equipo', ['usr', 'act']], ['Tu cuenta', ['me', 'cfg']]];
+  $('anav').innerHTML = NAVG.map(g => { const v = SECS.filter(x => g[1].includes(x[0]) && (!x[3] || isAdmin())); return v.length ? '<small class="ngrp">' + g[0] + '</small>' + v.map(x => '<button type="button" data-s="' + x[0] + '"><span class="ni"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg></span>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('') : ''; }).join('');
   $('adm-url').textContent = ADMIN_URL + '#crear';
   mobileNav();
   bump(); go(sec);
@@ -375,13 +560,12 @@ function renderAdmin() {
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
+    if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
-    $('kpis').innerHTML = [[pend.length, 'Por revisar', 'hot'], [pub.length, 'Publicadas activas', ''], [pub.filter(d => d.code).length, 'Con código', ''], [sum('likes'), 'Me gusta', ''], [sum('clicks'), 'Clics a promociones', ''], [comments.filter(c => !c.hidden).length, 'Comentarios', '']].map(k => '<div class="kpi ' + k[2] + '"><span>' + k[1] + '</span><b>' + k[0] + '</b></div>').join('');
     $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
-    const soon = pub.filter(d => d.expires_on).sort((a, b) => daysLeft(a.expires_on) - daysLeft(b.expires_on)).slice(0, 4);
-    $('res-exp').innerHTML = soon.length ? soon.map(d => '<li><span>' + esc(d.title) + '</span><time>' + expTxt(d.expires_on)[0] + '</time></li>').join('') : '<li><span class="meta">Ninguna promoción con fecha de vencimiento.</span></li>';
     $('res-log').innerHTML = logRows(logs.slice(0, 6));
+    renderDash();
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? pend.map(d => item(d)).join('') : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))); $('pro-list').innerHTML = v.length ? v.map(d => item(d, 1)).join('') : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
