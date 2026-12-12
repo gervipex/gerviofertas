@@ -1233,3 +1233,4 @@ body.catmode #v-pub.lift{margin-top:18px}
  .listv .dc-price{justify-content:stretch!important;display:grid!important;gap:2px!important}
  .listv .dp-save{width:auto;justify-self:stretch}
 }
+.fly-add{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,#f59e0b 12%,var(--card));border:1px dashed color-mix(in srgb,#f59e0b 55%,transparent);font-weight:600;font-size:14px}.fly-add .btn{min-height:38px}

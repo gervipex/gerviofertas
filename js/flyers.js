@@ -11,13 +11,15 @@
   };
   const ARTS = [['', 'Ninguna'], ['regalo', 'Regalo y código'], ['codigo', 'Cupón'], ['tec', 'Tecnología'], ['megafono', 'Megáfono'], ['reloj', 'Reloj y fuego'], ['hogar', 'Hogar']];
   const THEMES = [['morado', 'Morado'], ['rojo', 'Rojo'], ['azul', 'Azul'], ['verde', 'Verde'], ['naranja', 'Naranja'], ['noche', 'Noche']];
+  // Banners de la casa (imágenes en assets/banners). Se ven si no hay banners propios activos, y se pueden agregar al panel con un clic.
+  const IMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/banner-' + n + '.png';
   const DEFAULTS = [
-    { title: 'Ofertas revisadas a mano, con el código listo para copiar', body: 'Abre la promoción con un clic. Si tiene código, cópialo y pégalo al pagar.', cta: 'Ver ofertas', link: '#ofertas', theme: 'morado', art: 'regalo', kicker: 'Todos los días' },
-    { title: 'Códigos que sí funcionan', body: 'La comunidad vota si cada código sirve. Mira el porcentaje antes de comprar.', cta: 'Ver las más populares', link: '#top', theme: 'verde', art: 'codigo', kicker: 'Probados por todos' },
-    { title: 'Tecnología con descuento', body: 'Audífonos, computadores y accesorios con rebaja y código cuando lo hay.', cta: 'Ver tecnología', link: '#cat-tec', theme: 'azul', art: 'tec', kicker: 'Lo más buscado' },
-    { title: 'Se acaban pronto', body: 'Estas promociones tienen fecha de vencimiento. Aprovéchalas antes de que terminen.', cta: 'Ver las que vencen', link: '#exp', theme: 'naranja', art: 'reloj', kicker: 'Corre' },
-    { title: 'Tu casa, por menos', body: 'Cocina, aseo y decoración con descuentos revisados por el equipo.', cta: 'Ver hogar', link: '#cat-hogar', theme: 'rojo', art: 'hogar', kicker: 'Hogar y cocina' },
-    { title: '¿Viste una buena oferta? Compártela', body: 'Envíala en un minuto. Si el equipo la aprueba, la verán todos.', cta: 'Enviar promoción', link: '#enviar', theme: 'noche', art: 'megafono', kicker: 'Comunidad' }
+    { kicker: '🔥 Solo hoy', title: 'Ofertas de hasta -80%', body: 'Descuentos revisados a mano en tecnología, hogar, belleza y más.', cta: 'Ver descuentos', link: '#off', theme: 'rojo', art: '', image_url: IMG('descuento') },
+    { kicker: '🎟️ Códigos exclusivos', title: 'Copia el código y ahorra más', body: 'Toca el cupón, se copia solo y lo pegas al pagar en Amazon.', cta: 'Ver códigos', link: '#ofertas', theme: 'morado', art: '', image_url: IMG('codigos') },
+    { kicker: '✨ Todos los días', title: 'Nuevas ofertas cada día', body: 'Publicamos promociones frescas desde temprano. Vuelve mañana por más.', cta: 'Ver lo nuevo', link: '#ofertas', theme: 'azul', art: '', image_url: IMG('nuevas') },
+    { kicker: '🚚 Sin costo de envío', title: 'Envío gratis con Prime y más', body: 'Filtra las ofertas con envío gratis y recibe en casa sin pagar extra.', cta: 'Ver ofertas', link: '#ofertas', theme: 'verde', art: '', image_url: IMG('envio') },
+    { kicker: '🎄 Temporada navideña', title: 'Regalos con descuento para todos', body: 'Ideas de regalo rebajadas para Navidad y fin de año.', cta: 'Ver regalos', link: '#ofertas', theme: 'noche', art: '', image_url: IMG('navidad') },
+    { kicker: '📸 Síguenos', title: 'Ofertas al instante en Instagram', body: 'Síguenos y entérate primero de cada promoción y código nuevo.', cta: 'Seguir', link: '', theme: 'naranja', art: '', image_url: IMG('siguenos') }
   ];
   const { esc } = window.CZ;
   const safeLink = l => /^#[\w-]*$/.test(l || '') || /^https:\/\//i.test(l || '') ? l : '';
