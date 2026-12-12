@@ -943,3 +943,15 @@ body.catmode #v-pub.lift{margin-top:18px}
 .cupon .cs{font-size:11px}
 .dc-cl .cupon{margin:2px 0 4px;width:auto}
 .pd-cup .cupon{font-size:15px;padding:7px 13px}
+/* Cupón del mismo tamaño que "Ir a la oferta", apilados con margen uniforme */
+.dc-cl{margin:0 0 8px}
+.dc-cl .cupon{display:flex;justify-content:center;width:100%;min-height:34px;margin:0;box-sizing:border-box}
+.dc-act{margin-top:auto}
+.dc-bar{margin-top:8px}
+@media(min-width:701px){
+  .listv .dc-b{grid-template-areas:"t p" "m c" "x a" "x b"}
+  .listv .dc-cl{grid-area:c;max-width:none;align-self:end;margin:6px 0 8px}
+  .listv .dc-act{grid-area:a}
+  .listv .dc-bar{grid-area:b}
+}
+.dc-cl:empty{display:none}
