@@ -886,10 +886,31 @@ body.catmode #v-pub.lift{margin-top:18px}
 /* Lista más compacta: dos columnas en pantallas anchas, menos alto */
 .listv .deal.dc{padding:8px;gap:12px}
 .listv .dc-pic{width:96px;height:96px}
-.listv .dc-b{grid-template-columns:minmax(0,1fr) 190px;row-gap:2px;column-gap:14px}
+.listv .dc-b{row-gap:2px;column-gap:14px}
 .listv .dc-meta{-webkit-line-clamp:1}
 @media(min-width:1200px){#grid.listv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1900px){#grid.listv{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Cuadrícula: menos espacio reservado */
 .dc-cl{min-height:26px}.dc-cl:empty{min-height:0}
 .dc-b{gap:4px}
+/* Tienda centrada: contenido hasta ~1320px; fondos, encabezado y barra de categorías siguen a todo lo ancho */
+.wrap{max-width:1320px}
+#grid.listv{grid-template-columns:minmax(0,1fr)!important}
+@media(min-width:701px){.listv .dc-b{grid-template-columns:minmax(0,1fr) 210px}}
+/* Barra de Me gusta · Comentar · Compartir al pie de cada tarjeta */
+.dc-act{display:block}.dc-act .dc-go{display:flex;width:100%}
+.dc-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:6px}
+.dc-bar button{display:flex;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:var(--mute);font-size:12px;font-weight:600;min-height:34px;padding:0 4px;cursor:pointer;transition:background .15s,color .15s}
+.dc-bar button+button{border-left:1px solid var(--line)}
+.dc-bar button:hover{background:var(--soft);color:var(--ink)}
+.dc-bar svg{width:16px;height:16px;flex:none}
+.dc-bar .like[aria-pressed=true]{color:#e8293f}
+.dc-bar .like[aria-pressed=true] svg{fill:#e8293f}
+.listv .dc-b{grid-template-areas:"t p" "m a" "c b"}
+.listv .dc-bar{grid-area:b;margin-top:4px;align-self:end}
+.listv .dc-act{align-self:end}
+@media(max-width:700px){.listv .dc-b{grid-template-areas:"t" "m" "p" "c" "a" "b"}}
+@media(max-width:420px){.dc-bar span{font-size:11px}.dc-bar button:last-child span{display:none}}
+.dc-bar svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+
+.dc-bar button:last-child span{display:none}
