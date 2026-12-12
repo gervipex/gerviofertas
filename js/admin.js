@@ -8,6 +8,8 @@ const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(
 const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
+let liveCh = null;
+const notifyLive = () => { try { if (liveCh) liveCh.send({ type: 'broadcast', event: 'settings', payload: { t: Date.now() } }); } catch (e) {} };
 /* ---------- Apariencia (tema del panel y, si se elige, de la tienda) ---------- */
 const TH = window.CZ.theme; let themeSaved = null, themeMissing = false, apDraft = null;
 const localTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme-local') || 'null'); } catch (e) { return null; } };
@@ -415,6 +417,10 @@ function boot() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, reloadSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'flyers' }, reloadSoon)
       .subscribe();
+    // Aviso en vivo a la tienda (y a otros paneles abiertos) cuando cambian los ajustes o la apariencia.
+    liveCh = db.channel('gervi-live', { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'settings' }, () => { loadTheme().then(() => { if (sec === 'cfg') apRender(); }); reloadSoon(); })
+      .subscribe();
   }
 }
 
@@ -422,7 +428,7 @@ function boot() {
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
 /* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
 $('fa').querySelector('h2').insertAdjacentHTML('afterend', '<div class="imp" id="imp"><div class="imp-h"><span class="imp-bolt" aria-hidden="true">⚡</span><div><b>Importar desde un enlace</b><small>Pega el link de compartir de ofertu u otra página de ofertas y llenamos el formulario.</small></div></div>' +
-  '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button><button type="button" class="btn alt" id="imp-clr" title="Vaciar el link y el formulario">🧹 Limpiar</button></div><div id="imp-out" aria-live="polite"></div></div>');
+  '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button><button type="button" class="btn alt" id="imp-clr" title="Vaciar el link y el formulario" aria-label="Limpiar">🧹 <span>Limpiar</span></button></div><div id="imp-out" aria-live="polite"></div></div>');
 const IMP_STEPS = ['Abriendo la página…', 'Buscando título y foto…', 'Leyendo precios y código…', 'Convirtiendo pesos a dólares…'];
 let impT = null, impBusy = false;
 const flash = id => { const el = $(id); if (!el) return; el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled'); };
@@ -846,7 +852,7 @@ $('fc').addEventListener('submit', async e => {
   e.preventDefault();
   const v = { site: $('c-site').value.trim() || 'GerviOfertas', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };
   if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
-  if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) await db.rpc('log_action', { msg: 'Actualizó los ajustes' });
+  if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) { notifyLive(); await db.rpc('log_action', { msg: 'Actualizó los ajustes' }); }
 });
 $('ap').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv')) return;
@@ -867,7 +873,7 @@ async function saveTheme(t, msg) {
     try { t ? localStorage.setItem('ofx-theme', JSON.stringify(t)) : localStorage.removeItem('ofx-theme'); } catch (e) {}
     db.rpc('log_action', { msg: t ? 'Cambió la apariencia' : 'Restableció la apariencia' });
   }
-  themeSaved = t; apDraft = null; TH.apply(t, 'panel'); apRender();
+  themeSaved = t; apDraft = null; TH.apply(t, 'panel'); apRender(); if (!themeMissing) notifyLive();
   toast(themeMissing ? msg + ' en este navegador. Corre apariencia.sql para guardarlo en la base' : msg);
 }
 $('ap-save').addEventListener('click', () => saveTheme(TH.clean(apDraft), 'Apariencia guardada'));

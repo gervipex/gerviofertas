@@ -669,6 +669,10 @@ if (db) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'flyers' }, () => loadFlyers())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { clearTimeout(t); t = setTimeout(async () => { await loadStats(); if (openId) await loadComments(); await loadRecent(); render(); }, 600); })
     .subscribe();
+  // Ajustes y apariencia: el panel avisa al guardar y la tienda se actualiza sola.
+  db.channel('gervi-live').on('broadcast', { event: 'settings' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).subscribe();
+  // Si el panel está abierto en otra pestaña de este navegador, el tema cambia al instante.
+  addEventListener('storage', e => { if (e.key === 'ofx-theme') window.CZ.theme.apply(window.CZ.theme.cached(), 'store'); });
   // Los "me gusta" y votos de otras personas se actualizan cada minuto.
   setInterval(() => { if (document.visibilityState === 'visible' && !openId) loadStats().then(render); }, 60000);
 }

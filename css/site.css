@@ -1028,3 +1028,77 @@ body.catmode #v-pub.lift{margin-top:18px}
 .ct-pane{max-width:980px}
 #fc.ct-pane,#bk.ct-pane{max-width:640px}
 .ct-pane[hidden],.ct-grp[hidden]{display:none!important}
+/* ---------- Publicar compacto: todo en una pantalla ---------- */
+.pub-g{grid-template-columns:minmax(0,1fr) 340px;gap:14px}
+.pub-f{padding:16px 18px}
+.vis{max-height:none;overflow:visible;gap:10px;padding:14px 16px}
+.vis-l{grid-template-columns:1fr 1fr;column-gap:14px;padding:4px 10px}
+.vis-l .sw{font-size:12.5px;padding:5px 0;gap:6px;border-bottom:1px solid var(--line)}
+.vis-l .sw:nth-last-child(-n+2){border-bottom:0}
+.vis-l .sw input{width:34px;height:20px}.vis-l .sw input::after{width:14px;height:14px}.vis-l .sw input:checked::after{transform:translateX(14px)}
+.vis>.meta{font-size:12.5px}
+.vis-pv .deal.dc{max-width:230px}
+.vis-pv .dc-pic{aspect-ratio:2/1!important}
+.vis-pv .dc-b h3{font-size:13.5px}
+.vis-desc{max-width:230px;font-size:12px}
+@media(min-width:1100px){
+ #fa{grid-template-columns:repeat(6,minmax(0,1fr));gap:9px 12px!important}
+ #fa>*{grid-column:span 6}
+ #fa .row{display:contents}
+ #fa>h2{font-size:18px;margin:0;order:0}
+ #fa label{gap:3px;font-size:13px}
+ #fa label small{display:none}
+ #fa input,#fa select,#fa textarea{min-height:38px;padding:7px 10px}
+ #fa #imp{grid-column:span 3;order:1;padding:10px 12px;gap:8px;align-content:start}
+ #fa #imp .imp-h small{display:none}
+ #fa .imp-row .btn{min-height:38px;padding:0 12px;font-size:13.5px}
+ #fa .imgpick{grid-column:span 3;order:1;padding:6px 10px 10px;gap:8px}
+ #fa .imgrow{grid-template-columns:64px minmax(0,1fr);gap:10px}
+ #fa .imgprev{width:64px;height:64px}
+ #fa .imgtabs button{min-height:30px;padding:0 10px;font-size:12.5px}
+ #fa label:has(#a-title),#fa label:has(#a-link){grid-column:span 3;order:2}
+ #fa #a-auto{order:2}
+ #fa label:has(#a-store),#fa #a-store2-l,#fa label:has(#a-ship),#fa label:has(#a-cat){grid-column:span 2;order:3}
+ #fa label:has(#a-code),#fa label:has(#a-coff),#fa label:has(#a-exp){grid-column:span 2;order:4}
+ #fa label:has(#a-was),#fa label:has(#a-now){grid-column:span 2;order:5}
+ #fa #a-cop{grid-column:span 2;order:5;align-self:end;font-size:12px;margin:0 0 4px}
+ #fa #a-calc{order:5;padding:6px 12px;font-size:13px}
+ #fa label:has(#a-desc){order:6}
+ #fa textarea.desc-in{min-height:64px;height:64px;resize:vertical;transition:height .2s}
+ #fa textarea.desc-in:focus{height:150px}
+ #fa .counter{margin-top:-2px;font-size:11.5px}
+ #fa #a-err{order:7;margin:0}#fa .acts{order:8}
+ #fa .acts .btn{min-height:42px}
+}
+.vis-h h2{font-size:15px}
+.vis-l .sw{white-space:nowrap}
+.vis-pv .deal.dc{max-width:none;display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:8px;align-items:start}
+.vis-pv .dc-pic{aspect-ratio:1!important;margin:0!important}
+.vis-pv .dc-b{padding:0!important;gap:4px}
+.vis-pv .dc-b h3{height:auto!important;font-size:13px;margin:0}
+.vis-pv .dc-meta{height:auto!important;font-size:11.5px}
+.vis-pv .dc-price{height:auto!important;font-size:13px}
+.vis-pv .dc-price b{font-size:16px}
+.vis-pv .dc-cl{margin:2px 0 4px!important}
+.vis-pv .cupon,.vis-pv .dc-go{min-height:28px!important;font-size:12px!important;padding:3px 8px!important}
+.vis-pv .dc-bar{margin-top:4px}.vis-pv .dc-bar button{min-height:28px;font-size:12px}
+.vis-desc{max-width:none}
+@media(min-width:1100px){
+ #fa .imp-h{gap:8px}#fa .imp-h b{font-size:13.5px}#fa .imp-bolt{width:26px;height:26px;font-size:14px;border-radius:8px}
+ #fa #imp-clr span{display:none}
+ #fa #a-calc{display:flex;flex-wrap:wrap;gap:2px 18px;padding:5px 12px;font-size:12.5px}
+ #fa #a-calc>div{display:flex;gap:6px}
+ #fa #a-cop{grid-column:span 2}
+ #fa textarea.desc-in{min-height:46px;height:46px}
+ #fa .imgpick legend{font-size:13px}
+ .pub-f{padding:14px 16px}
+}
+.vis-l{column-gap:10px}.vis-l .sw{font-size:12px}
+@media(min-width:1100px){
+ #fa label:has(#a-desc){grid-column:span 4}
+ #fa .acts{order:6;grid-column:span 2;align-self:center;display:grid;gap:8px;margin:0}
+ #fa .acts .btn{width:100%}
+ #fa #a-err{order:7}
+ #fa input,#fa select{min-height:36px;padding:6px 10px}
+ .pub-f h2{margin-bottom:0}
+}
