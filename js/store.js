@@ -107,6 +107,7 @@ function renderChips() {
   for (const x of box.children) x.setAttribute('aria-pressed', x.dataset.c === cat || (!!G && x.dataset.c === 'g:' + G[0]));
   // Segunda fila: las subcategorías del grupo elegido, con cuántas promociones tiene cada una.
   const row = $('subrow'), sub = $('subchips');
+  if (!row || !sub) return;
   if (!G || G[3].length < 2) { row.hidden = true; sub.dataset.k = ''; return; }
   const n = k => L.filter(d => d.category === k).length;
   const sig = G[0] + ':' + G[3].map(n).join(',');
@@ -119,6 +120,7 @@ function renderChips() {
 }
 // Flechas, arrastre con el mouse y rueda para mover las filas del menú en computador.
 function scroller(chips) {
+  if (!chips || !chips.parentElement || !chips.parentElement.querySelector('.nar.l')) return;
   const nav = chips.parentElement, l = nav.querySelector('.nar.l'), r = nav.querySelector('.nar.r');
   const upd = () => { const m = chips.scrollWidth - chips.clientWidth; l.hidden = chips.scrollLeft < 4; r.hidden = m - chips.scrollLeft < 4; };
   l.addEventListener('click', () => chips.scrollBy({ left: -chips.clientWidth * .7, behavior: 'smooth' }));
@@ -179,7 +181,7 @@ const setHdr = () => document.documentElement.style.setProperty('--hdr', documen
 setHdr(); addEventListener('resize', setHdr);
 $('ftoggle').addEventListener('click', () => { const o = $('filters').classList.toggle('open'); $('ftoggle').setAttribute('aria-expanded', o); });
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
-$('subchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
+$('subchips') && $('subchips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) setCat(b.dataset.c); });
 $('scat').addEventListener('change', e => setCat(e.target.value));
 $('q').addEventListener('input', () => { toStore(); render(); });
 $('sort').addEventListener('change', render);

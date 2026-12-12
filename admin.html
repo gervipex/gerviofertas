@@ -8,11 +8,25 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#241534">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261212ao">
+<link rel="stylesheet" href="css/site.css?v=20261212ap">
 </head>
 <body>
 
 <div class="lockpage" id="boot"><p style="color:#c9bfd6">Cargando el panel…</p></div>
+<script>
+// Si el panel no arranca en 15 segundos, muestra por qué en vez de quedarse cargando.
+(function () {
+  var errs = [];
+  addEventListener('error', function (e) { errs.push((e.message || 'Error') + (e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+  addEventListener('unhandledrejection', function (e) { errs.push(String((e.reason && (e.reason.message || e.reason)) || 'Error')); });
+  setTimeout(function () {
+    var b = document.getElementById('boot'); if (!b || b.hidden) return;
+    var why = !window.supabase ? 'No se pudo cargar la conexión con la base de datos (supabase.js).' : errs.length ? errs.slice(-3).join(' | ') : 'La base de datos no respondió a tiempo.';
+    b.innerHTML = '<div style="max-width:520px;text-align:center;color:#e9e3f0;display:grid;gap:12px;padding:20px"><b style="font-size:20px">El panel no pudo cargar</b><span style="color:#c9bfd6">Toma una captura de este mensaje y mándala:</span><code style="background:#ffffff14;border-radius:10px;padding:10px;font-size:13px;word-break:break-word"></code><button type="button" style="justify-self:center;border:0;border-radius:999px;padding:12px 22px;background:#e8293f;color:#fff;font-weight:700" onclick="location.reload()">Intentar de nuevo</button></div>';
+    b.querySelector('code').textContent = why;
+  }, 15000);
+})();
+</script>
 
 <div class="lockpage" id="login" hidden>
  <div class="panel">
@@ -193,11 +207,11 @@
 <dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261212ao"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="js/common.js?v=20261212ao"></script>
-<script src="js/flyers.js?v=20261212ao"></script>
-<script src="js/ig.js?v=20261212ao"></script>
-<script src="js/admin.js?v=20261212ao"></script>
+<script src="js/config.js?v=20261212ap"></script>
+<script src="js/vendor/supabase-2.119.2.js"></script>
+<script src="js/common.js?v=20261212ap"></script>
+<script src="js/flyers.js?v=20261212ap"></script>
+<script src="js/ig.js?v=20261212ap"></script>
+<script src="js/admin.js?v=20261212ap"></script>
 </body>
 </html>
