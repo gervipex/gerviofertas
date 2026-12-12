@@ -356,7 +356,7 @@ function card(d, isHot) {
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + (hasP ? (p ? '<s>' + fmt(d.price_was) + '</s>' : '') + '<b>' + fmt(d.price_now) + '</b>' + (d._code ? '<small>con el código</small>' : '') : '') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<div class="dc-code"><span class="dc-code-l">Código</span><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '">Copiar</button></div>' : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' : '') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
@@ -392,6 +392,17 @@ async function dealClick(e) {
 $('grid').addEventListener('click', dealClick);
 
 async function copyCode(b) {
+  if (b.classList.contains('cupon')) {
+    const t = b.dataset.copy, sp = b.querySelector('span'); let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
+      const r = document.createRange(); r.selectNodeContents(sp); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { ok = document.execCommand('copy'); } catch (x) {}
+    }
+    if (!ok) return toast('Mantén presionado el código para copiarlo');
+    clearTimeout(b._t); b.classList.add('ok'); sp.textContent = '✓ Copiado'; toast('Código ' + t + ' copiado. Pégalo al pagar.');
+    b._t = setTimeout(() => { b.classList.remove('ok'); sp.textContent = t; }, 2000);
+    return;
+  }
   const t = b.dataset.copy, label = b.textContent; let ok = false;
   try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
     const r = document.createRange(); r.selectNodeContents(b.previousElementSibling); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
@@ -468,7 +479,7 @@ function detail(d) {
     '<div class="pd-info"><span class="cat">' + catName(d.category) + (x.clicks ? ' · ' + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
     '<span class="exp ' + ec + '">' + et + '</span>' + shipBadge(d) +
-    (d.code ? '<div class="codebox"><code>' + esc(d.code) + '</code><button type="button" data-copy="' + esc(d.code) + '">Copiar código</button></div>' +
+    (d.code ? '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
       '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
       : '<div class="spacer"></div>') +

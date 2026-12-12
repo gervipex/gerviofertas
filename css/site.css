@@ -926,3 +926,14 @@ body.catmode #v-pub.lift{margin-top:18px}
 /* Contenido al 90% del ancho en pantallas grandes */
 .wrap{max-width:none}
 @media(min-width:1000px){.wrap{max-width:max(90vw,980px)}}
+/* Cupón del código (aprobado): todo el cupón copia; ✂ gira al pasar el mouse; verde al copiar */
+.cupon{display:inline-flex;align-items:center;gap:10px;padding:9px 16px;border:1.5px dashed rgba(245,158,11,.9);border-radius:12px;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:16px;letter-spacing:2.5px;color:var(--ink);background:linear-gradient(135deg,rgba(245,158,11,.14),rgba(124,58,237,.10));box-shadow:0 6px 16px rgba(124,58,237,.22),0 2px 4px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.35);transition:all .2s;max-width:100%}
+.cupon:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(124,58,237,.3),0 3px 6px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.35)}
+.cupon:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(124,58,237,.2)}
+.cupon span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cupon .cs{font-style:normal;font-size:15px;letter-spacing:0;transition:transform .2s;display:inline-block;flex:none}
+.cupon:hover .cs{transform:rotate(-25deg)}
+.cupon.ok{border-color:#16a34a;color:#16a34a;background:rgba(22,163,74,.1)}
+.dc-cl .cupon{margin:2px 0 6px}
+.pd-cup{margin-top:4px}.pd-cup .cupon{font-size:18px;padding:11px 18px}
+@media(prefers-reduced-motion:reduce){.cupon,.cupon .cs{transition:none}}
