@@ -2187,3 +2187,31 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 /* Publicar: campo «Cupón de Amazon» junto a los precios */
 @media(min-width:700px){#fa label.cupf{grid-column:span 2;order:5}#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now){grid-column:span 2!important}#fa #a-cop{grid-column:span 6}}
 @media(max-width:699px){#fa label.cupf{grid-column:span 1}}
+
+/* ---------- Apariencia: ejemplo de la opción tocada ---------- */
+.ap-side{display:grid;gap:12px;align-content:start;position:sticky;top:16px;align-self:start;min-width:0}
+.ap-side .ap-pv{position:static}
+.ap-ex{border:1px solid var(--line);border-radius:16px;background:var(--card,#fff);overflow:hidden;min-width:0}
+.ap-row+.ap-ex{margin:-4px 0 6px}
+.ap-exh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px}
+.ap-exh em{font-style:normal;font-weight:700;font-size:12px;color:var(--tt,var(--tm,#6d28d9));background:color-mix(in srgb,var(--tm,#6d28d9) 10%,var(--card,#fff));padding:3px 9px;border-radius:999px}
+.ap-exh small{margin-left:auto;color:var(--mute);font-weight:600;font-size:12px}
+.ap-exb{padding:14px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--tm,#6d28d9) 6%,var(--soft,#f4f5f8)),var(--soft,#f4f5f8));min-height:150px}
+.ap-exc{margin:0;padding:9px 14px 12px;font-size:12.5px;color:var(--mute)}
+.apx-ph{width:min(100%,290px);height:330px;border-radius:24px;border:6px solid #1d1626;overflow:hidden;background:var(--card,#fff);box-shadow:0 14px 30px -14px #0007;pointer-events:none}
+.apx-in{zoom:.72}
+.apx-dlg{display:flex;flex-direction:column;background:var(--card,#fff);color:var(--ink)}
+.apx-dlg .hw-top .x{display:grid;place-items:center;border:0;background:var(--soft);width:34px;height:34px;border-radius:50%;color:var(--mute);flex:none}
+.apx-dlg .hw-foot .btn,.apx-dlg .hw-foot .go{display:inline-flex;align-items:center;padding:0 16px}
+.apx-dlg.hv-c .hw-st.on{display:block}
+.apx-pd{padding:16px;display:grid;gap:10px;justify-items:start}
+.apx-pd .pd-cuph{width:100%;margin:0}
+.apx-pd .howto{display:inline-flex;align-items:center;gap:4px}
+.apx-pd .howto svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.apx-pd .howin{width:100%;box-sizing:border-box}
+.ap-exb .igo-ex{position:relative!important;flex-wrap:wrap;inset:auto!important;transform:none!important;animation:none!important;margin:0!important;max-width:100%;width:100%;box-sizing:border-box;pointer-events:none}
+.ap-exb .igo-ex .igo-bar{display:none}
+.ap-exb .igo-ex .x{display:none}
+.ap-exb .igo-ex .igo-t{flex:1 1 150px;min-width:0}
+.ap-exb .igo-ex .igo-a{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ap-exb .igo-ex .igo-a .linkbtn{grid-column:1/-1}

@@ -23,6 +23,36 @@ async function loadTheme() {
   themeMissing = r.missing; themeSaved = r.missing ? localTheme() : r.theme;
   TH.apply(themeSaved, 'panel'); if (!$('app').hidden) menuStyle();
 }
+/* Apariencia: ejemplo de la opción que se toca (guía «Cómo aplicar» o aviso al publicar). */
+let apExK = 'how';
+const AX_PTR = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
+const AX_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+function apHowEx(v) {
+  const S = [['Copia el código y abre Amazon', 'Toca el <b>código</b> para copiarlo y luego <b>«Abrir en Amazon»</b>.'], ['Agrega el producto al carrito', 'Toca <b>Agregar al carrito</b> y luego <b>Proceder al pago</b>.'], ['Pega el código al pagar', 'En <b>«Código de regalo o promocional»</b> pégalo y toca <b>Aplicar</b>.']];
+  const ill = '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>US$19,99</b></div></div><span class="hw-chip">✂ AHORRA20' + AX_PTR + '</span><span class="hw-btn">Abrir en Amazon ↗</span></div>';
+  const st = (cmp, only) => '<ol class="hw-steps' + (cmp ? ' cmp' : '') + '">' + S.map((x, i) => only !== undefined && i !== only ? '' : '<li class="hw-st on"><div class="hw-h"><span class="hw-n">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p></div></div>' + (!cmp && i === 0 ? ill : '') + '</li>').join('') + '</ol>';
+  if (v === 'b') return '<div class="apx-pd"><div class="pd-cuph"><span>Código de descuento</span><span class="howto">' + AX_I + 'Cómo aplicar</span></div><span class="cupon"><i class="cs">✂</i><span>AHORRA20</span></span><div class="howin">' + st(true) + '</div></div>';
+  return '<div class="apx-dlg hv-' + v + '"><div class="hw-top"><div><h2>Cómo usar el código</h2><p>3 pasos para que el descuento te salga en Amazon.</p></div><span class="x">✕</span></div><div class="hw-body">' + st(false, v === 'c' ? 0 : undefined) + '</div>' +
+    '<div class="hw-foot">' + (v === 'c' ? '<div class="hw-dots"><i class="on"></i><i></i><i></i></div><span class="btn alt">Atrás</span><span class="btn">Siguiente</span>' : '<span class="btn alt">Entendido</span><span class="go hw-go">Abrir en Amazon ↗</span>') + '</div></div>';
+}
+function apEx(t) {
+  const ex = $('ap-ex'); if (!ex) return;
+  const how = apExK === 'how', opt = how ? TH.HOWTOS.find(x => x[0] === t.howto) : TH.NOTICES.find(x => x[0] === t.notice);
+  ex.style.cssText = TH.varsCss(t);
+  ex.innerHTML = '<div class="ap-exh"><b>Ejemplo</b><em>' + (how ? 'Guía «Cómo aplicar»' : 'Aviso al publicar') + ' · ' + esc(opt ? opt[1] : '') + '</em><small>' + (how ? 'en la tienda' : 'en el panel') + '</small></div>' +
+    '<div class="ap-exb' + (how ? '' : ' ntc') + '" id="ap-exb">' + (how ? '<div class="apx-ph"><div class="apx-in">' + apHowEx(t.howto) + '</div></div>' : '') + '</div>' +
+    '<p class="ap-exc">' + (how ? 'Así lo ve el cliente al tocar «Cómo aplicar». Toca otra opción y el ejemplo cambia.' : 'Este aviso sale al publicar una promoción.') + '</p>';
+  if (!how) {
+    const d = deals.filter(x => x.status === 'pub').sort((x, y) => String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0] || { id: '__ej', title: 'Ejemplo: audífonos inalámbricos', price_now: 19.99 };
+    if (d.id === '__ej') deals.push(d);
+    igOffer(d.id, t.notice, true); const o = $('igoffer');
+    if (d.id === '__ej') deals.splice(deals.indexOf(d), 1);
+    if (o) { const c = o.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('role'); c.classList.add('igo-ex'); c.setAttribute('aria-hidden', 'true'); $('ap-exb').appendChild(c); o.remove(); }
+  }
+  // En celular y tablet el ejemplo va debajo de la opción tocada; en PC, al lado, bajo la vista previa.
+  const row = $(how ? 'ap-how' : 'ap-ntc').closest('.ap-row');
+  if (matchMedia('(max-width:900px)').matches) { if (ex.previousElementSibling !== row) row.after(ex); } else if (ex.parentNode !== $('ap-side')) $('ap-side').appendChild(ex);
+}
 function apRender() {
   if (!$('ap')) return;
   const sp = TH.split(themeSaved), t = apDraft = TH.clean(apDraft || Object.assign({}, sp.panel || sp.store || {}, { scope: 'panel' }));
@@ -36,7 +66,8 @@ function apRender() {
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
   $('ap-ps-note').textContent = { all: 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").', store: 'Se aplicará solo a la tienda. El panel conserva su tema.', panel: 'Se aplicará solo al panel. La tienda conserva su tema.' }[t.scope] + ' Ahora: panel ' + (sp.panel ? 'personalizado' : 'original') + ' · tienda ' + (sp.store ? 'personalizada' : 'original') + '.';
   $('ap-note').innerHTML = themeMissing ? 'Para guardarlo en la base y usarlo en la tienda, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/apariencia.sql" target="_blank" rel="noopener">apariencia.sql</a> en Supabase › SQL Editor. Mientras tanto se guarda solo en este navegador.' : 'Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.';
-  const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv')) el.disabled = !ok || (el.closest('#ap-cor') && t.btn === 'pill');
+  apEx(t);
+  const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv') && !el.closest('.ap-ex')) el.disabled = !ok || (el.closest('#ap-cor') && t.btn === 'pill');
 }
 
 /* ---------- Resumen: tableros y gráficas ---------- */
@@ -1129,15 +1160,16 @@ $('fc').addEventListener('submit', async e => {
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) { notifyLive(); await db.rpc('log_action', { msg: 'Actualizó los ajustes' }); }
 });
 $('ap').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv')) return;
+  const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv') || b.closest('.ap-ex')) return;
   const t = apDraft;
+  if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc';
   if (b.closest('#ap-scope')) t.scope = b.dataset.v;
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
   else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
   else if (b.closest('#ap-how')) t.howto = b.dataset.v;
   else if (b.closest('#ap-menu')) { t.menu = b.dataset.v; menuStyle(t.menu); }
-  else if (b.closest('#ap-ntc')) { t.notice = b.dataset.v; const d = deals.filter(x => x.status === 'pub').sort((x, y) => String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0]; if (d) igOffer(d.id, t.notice, true); }
+  else if (b.closest('#ap-ntc')) t.notice = b.dataset.v;
   else return;
   apRender();
 });
