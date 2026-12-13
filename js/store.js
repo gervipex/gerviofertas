@@ -472,6 +472,7 @@ function burst(el) {
 
 const dealUrl = id => location.origin + location.pathname + '#p-' + id;
 async function share(d) {
+  if (db) db.rpc('add_share', { did: d.id }).then(() => livePing('share'), () => {});
   const url = dealUrl(d.id), text = d.title + (d.code ? ' · Código: ' + d.code : '');
   if (navigator.share) { try { await navigator.share({ title: d.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   $('sh-title').textContent = d.title;

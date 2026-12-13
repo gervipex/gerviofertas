@@ -7,6 +7,7 @@ const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
+let sharesOk = false, statsSig = '';
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 let liveCh = null;
 const notifyLive = ev => { try { if (liveCh) liveCh.send({ type: 'broadcast', event: ev || 'settings', payload: { t: Date.now() } }); } catch (e) {} };
@@ -320,16 +321,19 @@ async function loadAll() {
   if (isAdmin()) q.push(db.from('invitations').select('*').order('created_at', { ascending: false }));
   const soc = Promise.all([
     db.from('comments').select('id,deal_id,name,body,hidden,created_at').order('created_at', { ascending: false }).limit(300),
-    db.rpc('deal_stats')
-  ]).catch(e => [{ error: e }, { error: e }]);
+    db.rpc('deal_stats'),
+    db.rpc('share_counts').then(r => r, e => ({ error: e }))
+  ]).catch(e => [{ error: e }, { error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {}), loadTheme()]);
+  const [[d, a, s, p, i], [c, st, shq], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {}), loadTheme()]);
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
   dstats = {}; for (const r of (st.data || [])) dstats[r.deal_id] = r;
+  sharesOk = !!shq && !shq.error; for (const r of ((shq && shq.data) || [])) { (dstats[r.deal_id] = dstats[r.deal_id] || {}).shares = r.shares; }
+  statsSig = JSON.stringify(st.data || []) + JSON.stringify((shq && shq.data) || []);
   if (d.error) toast(humanError(d.error));
   deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
   if (['Codigazo', 'Ofertix'].includes(settings.site) && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'GerviOfertas' }).eq('id', 1); if (!u.error) settings.site = 'GerviOfertas'; }
@@ -442,6 +446,8 @@ function boot() {
     // Respaldo: si el aviso en vivo no llega, revisa al volver a la pestaña y cada 30 segundos.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadSoon(); });
     setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]') && !editing) reloadSoon(); }, 30000);
+    // Me gusta, comentarios, clics y compartidos: revisa cada 8 s (muy liviano) por si el aviso en vivo no llega.
+    setInterval(async () => { if (document.hidden) return; const [a, b] = await Promise.all([db.rpc('deal_stats'), sharesOk ? db.rpc('share_counts') : Promise.resolve({ data: [] })]); if (a.error) return; const g = JSON.stringify(a.data || []) + JSON.stringify((b && b.data) || []); if (statsSig && g !== statsSig) socialSoon(); }, 8000);
   }
 }
 
@@ -719,6 +725,7 @@ const PI = {
   clk: ['Clics', PSV('<path d="M9 9l11 4-5 2-2 5z"/><path d="M5 3v3M3 5h3M5.5 9.5l-2 2M9.5 5.5l2-2"/>')],
   like: ['Me gusta', PSV('<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>')],
   com: ['Comentarios', PSV('<path d="M4 5h16v11H9l-5 4z"/>')],
+  shr: ['Compartida', PSV('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/>')],
   copy: ['Copiar', PSV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>')]
 };
 const PRIMARY = { pend: ['ok', 'ed'], rej: ['back'], pub: ['igq', 'ed'], exp: ['ed'] };
@@ -739,7 +746,7 @@ const pcard = d => {
       (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
     '</div>' +
     '<div class="pc-foot">' +
-      '<div class="pc-stats" title="' + n('clicks') + ' clics · ' + n('likes') + ' me gusta · ' + n('comments') + ' comentarios"><span class="ps-c">' + PI.clk[1] + '<b>' + n('clicks') + '</b><em>clics</em></span><span class="ps-l">' + PI.like[1] + '<b>' + n('likes') + '</b><em>me gusta</em></span><span class="ps-m">' + PI.com[1] + '<b>' + n('comments') + '</b><em>coment.</em></span><i class="pc-heat"><i style="width:' + heat + '%"></i></i></div>' +
+      '<div class="pc-stats" title="' + n('clicks') + ' clics · ' + n('likes') + ' me gusta · ' + n('comments') + ' comentarios"><span class="ps-c">' + PI.clk[1] + '<b>' + n('clicks') + '</b><em>clics</em></span><span class="ps-l">' + PI.like[1] + '<b>' + n('likes') + '</b><em>me gusta</em></span><span class="ps-m">' + PI.com[1] + '<b>' + n('comments') + '</b><em>coment.</em></span>' + (sharesOk ? '<span class="ps-s" title="Veces compartida">' + PI.shr[1] + '<b>' + n('shares') + '</b><em>compartida</em></span>' : '') + '<i class="pc-heat"><i style="width:' + heat + '%"></i></i></div>' +
       '<div class="pc-act">' + prim.map((a, i) => pcBtn(d, a, i === 0 ? 'pcb pcb-1' : 'pcb')).join('') +
         '<div class="pc-mw"><button type="button" class="pcb pcb-i" data-pcmore aria-expanded="false" title="Más acciones">' + PI.more[1] + '</button>' +
         '<div class="pc-menu" role="menu">' + rest.map(a => pcBtn(d, a, 'pcm')).join('') + '<a class="pcm" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">' + PI.link[1] + '<span>Abrir link</span></a></div></div>' +
@@ -786,6 +793,7 @@ function renderAdmin() {
     if (settings.noCurrency) miss.push(['precios.sql', 'precios en pesos']);
     if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
     if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
+    if (!sharesOk) miss.push(['compartidos.sql', 'contar cuántas veces comparten cada promoción']);
     else if (deals.length && !('ship_cost' in deals[0])) miss.push(['envio-costo.sql', 'costo del envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
