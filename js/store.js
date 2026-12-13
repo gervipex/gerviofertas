@@ -335,6 +335,7 @@ function render() {
   $('grid').innerHTML = v.length ? PG.slice('shop', v).map(d => card(d, hot.has(d.id))).join('') + PG.html('shop', v.length) : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
     ? '<div class="empty catempty"><span class="ce-ico">' + icoOf(cat) + '</span><b>Todavía no hay promociones de ' + esc(label(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
     : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
+  fitChips();
   renderRecent();
 }
 
@@ -348,10 +349,18 @@ function priceHTML(d, p) {
 
 // "Nuevo" solo el mismo día de publicada, según la hora de Colombia.
 const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); } catch (e) { return new Date(t).toDateString(); } };
+// Si alguna etiqueta (envío, vencimiento) no cabe en una línea, todas las tarjetas pasan a dos líneas: así siguen parejas.
+function fitChips() {
+  const g = $('grid'); if (!g) return; g.classList.remove('m2x');
+  const over = m => { const r = m.getBoundingClientRect().right; return m.scrollWidth > m.clientWidth + 1 || [...m.children].some(c => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > r + 1); };
+  const chk = () => { if ([...g.querySelectorAll('.dc-m2')].some(over)) g.classList.add('m2x'); };
+  setTimeout(chk, 30); if (document.fonts && document.fonts.ready) document.fonts.ready.then(chk);
+}
+addEventListener('resize', () => { clearTimeout(fitChips.t); fitChips.t = setTimeout(fitChips, 150); });
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
+  const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
   const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
   const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
