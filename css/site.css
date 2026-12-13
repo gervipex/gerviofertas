@@ -2185,8 +2185,8 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .hw-sum .g{color:var(--ok);font-weight:700}.hw-sum .t{font-size:13px;font-weight:800;border-top:1px solid var(--line);padding-top:6px}
 .hw-sum .hw-ok{justify-content:flex-start}
 /* Publicar: campo «Cupón de Amazon» junto a los precios */
-@media(min-width:700px){#fa label.cupf{grid-column:span 2;order:5}#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now){grid-column:span 2!important}#fa #a-cop{grid-column:span 6}}
-@media(max-width:699px){#fa label.cupf{grid-column:span 1}}
+@media(min-width:700px){#fa .cupf{grid-column:span 2;order:5}#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now){grid-column:span 2!important}#fa #a-cop{grid-column:span 6}}
+@media(max-width:699px){#fa .cupf{grid-column:1/-1}}
 
 /* ---------- Apariencia: ejemplo de la opción tocada ---------- */
 .ap-side{display:grid;gap:12px;align-content:start;position:sticky;top:16px;align-self:start;min-width:0}
@@ -2215,3 +2215,25 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .ap-exb .igo-ex .igo-t{flex:1 1 150px;min-width:0}
 .ap-exb .igo-ex .igo-a{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ap-exb .igo-ex .igo-a .linkbtn{grid-column:1/-1}
+/* Cupón de Amazon en Publicar: «Sí» + monto opcional */
+.cupw{display:flex!important;gap:6px;align-items:center}
+.cupw input[type=number]{flex:1 1 60px;min-width:0}.cupw select{flex:0 0 58px;width:58px;padding-left:6px!important;padding-right:4px!important}
+.cupsw{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 9px;border-radius:10px;border:1.5px dashed var(--line);background:var(--card,#fff);cursor:pointer;font-weight:700;font-size:13.5px;color:var(--mute);user-select:none}
+.cupsw input{width:16px!important;height:16px!important;min-height:0!important;margin:0;padding:0;accent-color:var(--ok);cursor:pointer}
+.cupsw i{font-style:normal}
+.cupf.on .cupsw{border-style:solid;border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 9%,var(--card,#fff))}
+.cupf:not(.on) .cupw input[type=number],.cupf:not(.on) .cupw select{opacity:.55}
+/* Franja del banco: monto, compra mínima, tarjetas y pasos */
+.bk2 .bk-big{font-size:15px;font-weight:600}.bk2 .bk-big b{font-size:17px;color:var(--ok)}
+.bk-bar{display:grid;gap:5px}.bk-bar small{font-size:12.5px;color:var(--mute);line-height:1.4}.bk-bar small b{color:var(--ink)}
+.bk-bar.ok small{color:var(--ok);font-weight:600}.bk-bar.ok small b{color:var(--ok);font-size:14px}
+.bk-bar .tr{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+.bk-bar .tr i{display:block;height:100%;background:linear-gradient(90deg,var(--tm,#6d28d9),var(--ta,#f59e0b));border-radius:inherit}
+.bk-cards{display:flex;flex-wrap:wrap;gap:6px}.bk-cards span{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--card,#fff);border:1px solid var(--line)}
+.bk-how summary{cursor:pointer;font:700 13px Inter,sans-serif;color:var(--tt,var(--tm,#6d28d9));text-decoration:underline;text-underline-offset:3px;list-style:none}
+.bk-how summary::-webkit-details-marker{display:none}.bk-how summary::after{content:" ›"}.bk-how[open] summary::after{content:" ▴"}
+.bk-how[open]{flex-basis:100%}
+.bk-how ol{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink)}
+.bkp-cards{display:grid;gap:6px}.bkp-cl{font-size:13px;font-weight:700}.bkp-cl small{color:var(--mute);font-weight:500;margin-left:4px}
+.bkp-cards .bkp-banks button[aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card,#fff));font-weight:700}
+.bkp-g .pwrow select{flex:0 0 70px;width:70px}

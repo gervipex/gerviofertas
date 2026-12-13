@@ -15,15 +15,26 @@ const shipFmt = v => RATE ? cop(v, RATE) : money(v);
 const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span>';
 const bankOn = d => { const b = d && d.bank; return b && b.code && (!b.until || b.until >= window.CZ.todayStr()) ? b : null; };
 const bankDay = v => new Date(v + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '');
+// Franja del banco: nombre de la promo, cuánto ahorra (US$ fijo o %), compra mínima con barra, tarjetas, código y pasos.
+const bankAmt = (b, price) => !(Number(b.off) > 0) ? 0 : b.type === 'usd' ? Number(b.off) : price * Math.min(Number(b.off), 100) / 100;
+const bankTxt = b => !(Number(b.off) > 0) ? '' : b.type === 'usd' ? money(Number(b.off)).replace(/,00$/, '') : Math.min(Number(b.off), 100) + '%';
 function bankHTML(d) {
   const b = bankOn(d); if (!b) return '';
-  const nm = esc(b.name || 'tu banco'), off = Number(b.off) > 0 ? Math.min(Number(b.off), 100) : 0;
-  const hasP = d.price_now !== null && d.price_now !== undefined;
-  const fin = off && hasP ? d.price_now * (1 - off / 100) + (d._ship || 0) : null;
-  return '<div class="bk2"><div class="bk-t">' + BK_IC + '<span>Promo ' + nm + '</span>' + (b.until ? '<span class="bk-live"><i></i>Activa hasta el ' + esc(bankDay(b.until)) + '</span>' : '<span class="bk-live"><i></i>Activa</span>') + '</div>' +
-    '<p>' + (d.code ? 'Además del código de ' + esc(storeOf(d)) + ', suma' : 'Suma') + ' este código si pagas con tu tarjeta <b>' + nm + '</b>:</p>' +
+  const nm = esc(b.name || 'tu banco'), title = b.promo ? esc(b.promo) + (b.name ? ' · ' + nm : '') : 'Promo ' + nm;
+  const f = v => RATE ? cop(v, RATE) + ' COP' : money(v), usd = v => money(v).replace(/,00$/, '');
+  const hasP = d.price_now !== null && d.price_now !== undefined, price = hasP ? d.price_now + (d._ship || 0) : null;
+  const min = Number(b.min) > 0 ? Number(b.min) : 0, t = bankTxt(b);
+  const cards = Array.isArray(b.cards) && b.cards.length ? b.cards : [];
+  const big = t ? '<p class="bk-big">Ahorra <b>' + esc(t) + '</b>' + (min ? ' en compras desde <b>' + usd(min) + '</b>' : '') + '</p>' : min ? '<p class="bk-big">En compras desde <b>' + usd(min) + '</b></p>' : '';
+  let bar = '';
+  if (hasP && min && price < min) bar = '<div class="bk-bar"><small>Este producto cuesta <b>' + usd(price) + '</b>. Te faltan <b>' + usd(min - price) + '</b> para llegar a ' + usd(min) + '.</small><span class="tr"><i style="width:' + Math.max(4, Math.round(price / min * 100)) + '%"></i></span></div>';
+  else if (hasP && t) bar = '<div class="bk-bar ok"><small>' + (min ? '✓ Este producto ya llega a ' + usd(min) + '. ' : '') + 'Con ' + (d.code ? 'los dos códigos' : 'el código del banco') + ' te queda en <b>' + f(Math.max(0, price - bankAmt(b, d.price_now))) + '</b></small></div>';
+  const steps = [min ? 'Agrega productos por <b>' + usd(min) + ' o más</b>.' : 'Agrega el producto al carrito.', 'Al pagar, pega el código <b>' + esc(b.code) + '</b>' + (d.code ? ' (además del código de ' + esc(storeOf(d)) + ')' : '') + '.', 'Paga con ' + (cards.length ? cards.map(x => '<b>' + esc(x) + '</b>').join(' o ') : 'tu tarjeta <b>' + nm + '</b>') + '.'];
+  return '<div class="bk2"><div class="bk-t">' + BK_IC + '<span>' + title + '</span>' + (b.until ? '<span class="bk-live"><i></i>Activa hasta el ' + esc(bankDay(b.until)) + '</span>' : '<span class="bk-live"><i></i>Activa</span>') + '</div>' +
+    big + bar +
+    (cards.length ? '<div class="bk-cards">' + cards.map(x => '<span>💳 ' + esc(x) + '</span>').join('') + '</div>' : '<p>' + (d.code ? 'Además del código de ' + esc(storeOf(d)) + ', suma' : 'Suma') + ' este código si pagas con tu tarjeta <b>' + nm + '</b>:</p>') +
     '<div class="bk-r"><button type="button" class="cupon" data-copy="' + esc(b.code) + '" aria-label="Copiar código del banco ' + esc(b.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(b.code) + '</span></button>' +
-    (fin !== null ? '<span class="bk-tot">Con ' + (d.code ? 'los dos códigos' : 'el código del banco') + ': <b>' + (RATE ? cop(fin, RATE) + '</b> COP' : money(fin) + '</b>') + '</span>' : (off ? '<span class="bk-tot"><b>−' + off + '%</b> adicional</span>' : '')) + '</div></div>';
+    '<details class="bk-how"><summary>Cómo usarlo</summary><ol>' + steps.map(x => '<li>' + x + '</li>').join('') + '</ol></details></div></div>';
 }
 const shipBadge = d => d._ship ? '' : d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 ' + shipTxt('costo', d.ship_cost, shipFmt) + '</span>' : '');
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
@@ -250,7 +261,7 @@ function mini(d) {
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
       (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') +
-      (cupOf(d) ? '<span class="mcup">✂ Cupón −' + cupTxt(cupOf(d)) + '</span>' : '') +
+      (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + (price && p ? '<s class="mwas">' + (RATE ? cop(d.price_was, RATE) : money(d.price_was)) + '</s>' : '') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
       '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
@@ -376,6 +387,9 @@ function fitChips() {
   setTimeout(chk, 30); if (document.fonts && document.fonts.ready) document.fonts.ready.then(chk);
 }
 addEventListener('resize', () => { clearTimeout(fitChips.t); fitChips.t = setTimeout(fitChips, 150); });
+// Textos del cupón de Amazon: con monto («Cupón −20%») o sin monto («puede tener cupón»).
+function cupTag(c) { return c.off ? 'Cupón −' + cupTxt(c) : '+ Cupón'; }
+function cupChip(c, st) { return c.off ? '✂ Cupón −' + cupTxt(c) + ' en ' + st : '✂ Revisa el cupón en ' + st; }
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
@@ -386,12 +400,12 @@ function card(d, isHot) {
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
-    '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + (bankOn(d) ? '<span class="dc-bk" title="Código adicional pagando con ' + esc(bankOn(d).name || 'tu banco') + '">' + BK_IC + '+ ' + esc(bankOn(d).name || 'Banco') + '</span>' : '') + (d.code && cupOf(d) ? '<span class="dc-cup">✂ Cupón −' + cupTxt(cupOf(d)) + '</span>' : '') + '</span></div>' +
+    '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + (bankOn(d) ? '<span class="dc-bk" title="Código adicional pagando con ' + esc(bankOn(d).name || 'tu banco') + '">' + BK_IC + '+ ' + esc(bankOn(d).promo || bankOn(d).name || 'Banco') + '</span>' : '') + (d.code && cupOf(d) ? '<span class="dc-cup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</span></div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
       (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">✂ Cupón −' + cupTxt(cupOf(d)) + ' en ' + esc(storeOf(d)) + '<i aria-hidden="true">›</i></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
@@ -453,16 +467,16 @@ function howSteps(d, compact) {
 // Cupón de Amazon: 3 pasos con ilustraciones propias (abrir, marcar la casilla, ver el descuento al pagar).
 function cupSteps(d) {
   const c = cupOf(d), store = hEsc(storeOf(d)), base = d._pre != null ? d._pre : d.price_now, has = base != null;
-  const f = v => RATE ? cop(v, RATE) : money(v), amt = has ? (c.type === 'usd' ? c.off : base * c.off / 100) : 0;
+  const f = v => RATE ? cop(v, RATE) : money(v), amt = has && c.off ? (c.type === 'usd' ? c.off : base * c.off / 100) : 0;
   const ptr = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
-  const pr = has ? f(base) : '$19,99', ct = hEsc(cupTxt(c));
+  const pr = has ? f(base) : '$19,99', ct = c.off ? ' de ' + hEsc(cupTxt(c)) : '';
   const S = [
     ['Abre la oferta en ' + store, 'Toca el botón <b>«Abrir en ' + store + '»</b>. Se abre el producto con el precio de la promoción.',
       '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>' + pr + '</b></div></div><span class="hw-btn">Abrir en ' + store + ' ↗' + ptr + '</span></div>'],
-    ['Marca la casilla del cupón', 'Debajo del precio verás <b>«Aplicar cupón de ' + ct + '»</b>. Márcala antes de agregar al carrito.',
-      '<div class="hw-ill hw-cp"><div class="hw-page"><span class="hw-ph big"></span><div class="hw-lines"><i></i><i class="s"></i><b>' + pr + '</b><span class="hw-cpb"><span class="t">Cupón</span><span class="k">✓' + ptr + '</span>Aplicar cupón de ' + ct + '</span></div></div></div>'],
+    [c.off ? 'Marca la casilla del cupón' : 'Si hay cupón, marca la casilla', c.off ? 'Debajo del precio verás <b>«Aplicar cupón' + ct + '»</b>. Márcala antes de agregar al carrito.' : 'Mira debajo del precio. Si aparece <b>«Aplicar cupón»</b> con una casilla, márcala antes de agregar al carrito. Si no aparece, hoy no hay cupón.',
+      '<div class="hw-ill hw-cp"><div class="hw-page"><span class="hw-ph big"></span><div class="hw-lines"><i></i><i class="s"></i><b>' + pr + '</b><span class="hw-cpb"><span class="t">Cupón</span><span class="k">✓' + ptr + '</span>Aplicar cupón' + ct + '</span></div></div></div>'],
     ['Paga y revisa el descuento', 'En el resumen del pedido aparece el <b>cupón</b> restando. Ahí ves el precio final.',
-      '<div class="hw-ill hw-3"><div class="hw-pay hw-sum"><small>Resumen del pedido</small><div><span>Productos</span><span>' + pr + '</span></div><div class="g"><span>Cupón aplicado</span><span>−' + (has ? f(amt) : ct) + '</span></div>' + (has ? '<div class="t"><span>Total</span><span>' + f(Math.max(0, base - amt)) + '</span></div>' : '') + '<div class="hw-ok"><span>✓</span>Descuento del cupón aplicado</div></div></div>']
+      '<div class="hw-ill hw-3"><div class="hw-pay hw-sum"><small>Resumen del pedido</small><div><span>Productos</span><span>' + pr + '</span></div><div class="g"><span>Cupón aplicado</span><span>' + (amt ? '−' + f(amt) : '✓') + '</span></div>' + (amt ? '<div class="t"><span>Total</span><span>' + f(Math.max(0, base - amt)) + '</span></div>' : '') + '<div class="hw-ok"><span>✓</span>Descuento del cupón aplicado</div></div></div>']
   ];
   return '<ol class="hw-steps">' + S.map((x, i) => '<li class="hw-st" data-st="' + (i + 1) + '"><div class="hw-h"><span class="hw-n">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p></div></div>' + x[2] + '</li>').join('') + '</ol>' +
     '<p class="hw-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Consejo: el precio en la página de ' + store + ' no cambia al marcar la casilla. El cupón se descuenta al pagar' + (d.code ? ', junto con el código' : '') + '.</p>';
@@ -581,7 +595,7 @@ function detail(d) {
       (HOWV() === 'b' ? '<div class="howin" id="howin" hidden>' + howSteps(d, true) + '</div>' : '') + '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
       : '<div class="spacer"></div>') + bankHTML(d) +
-    (cupOf(d) ? '<div class="cpa"><button type="button" class="cpa-row" data-act="cuphow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Instrucciones:</b> activa el cupón <em>−' + cupTxt(cupOf(d)) + '</em> en ' + esc(storeOf(d)) + '</span><i class="cpa-chev" aria-hidden="true">›</i></button>' : '') +
+    (cupOf(d) ? '<div class="cpa"><button type="button" class="cpa-row" data-act="cuphow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Instrucciones:</b> ' + (cupOf(d).off ? 'activa el cupón <em>−' + cupTxt(cupOf(d)) + '</em> en ' + esc(storeOf(d)) : 'si ves la casilla <em>Aplicar cupón</em> en ' + esc(storeOf(d)) + ', márcala') + '</span><i class="cpa-chev" aria-hidden="true">›</i></button>' : '') +
     '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">' + (d.code || bankOn(d) || cupOf(d) ? 'Abrir en ' + esc(storeOf(d)) + ' ↗' : 'Ir a la promoción ↗') + '</a>' + (cupOf(d) ? '</div>' : '') +
     '<div class="social pd-social">' +
       (d._hsoc ? '' : '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +

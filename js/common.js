@@ -152,7 +152,7 @@
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     $(p + '-ship').value = d.shipping || ''; $(p + '-shipc').value = d.ship_cost ?? ''; shipSync(p);
     $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct';
-    if ($(p + '-cup')) { const c = cupOf(d); $(p + '-cup').value = c ? c.off : ''; $(p + '-cuptype').value = c ? c.type : 'pct'; }
+    if ($(p + '-cup')) { const c = cupOf(d); $(p + '-cup').value = c && c.off ? c.off : ''; $(p + '-cuptype').value = c ? c.type : 'pct'; if ($(p + '-cupon')) { $(p + '-cupon').checked = !!c; $(p + '-cupon').dispatchEvent(new Event('change')); } }
     calcBox(p);
     if ($(p + '-auto')) $(p + '-auto').hidden = true;
     const s = d.store || 'Amazon', known = STORES.includes(s);
@@ -266,13 +266,14 @@
     if (h.social) x._hsoc = true;
     return x;
   };
-  // Cupón de Amazon (el que se activa marcando la casilla en el producto): { off, type: 'pct' | 'usd' }.
-  const cupOf = d => { const c = d && d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : null; };
-  const cupTxt = c => c.type === 'usd' ? money(c.off) : c.off + '%';
+  // Cupón de Amazon (el que se activa marcando la casilla en el producto): { on: true, off, type: 'pct' | 'usd' }.
+  // Sin monto (off vacío) = «puede tener cupón»: solo se muestra la instrucción, sin cambiar el precio.
+  const cupOf = d => { const c = d && d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : c && c.on ? { off: 0, type: 'pct' } : null; };
+  const cupTxt = c => !c || !c.off ? '' : c.type === 'usd' ? money(c.off) : c.off + '%';
   // Precio final: el código y el cupón se calculan sobre el precio ahora y se restan los dos.
   const withCode = d => {
     if (!d || d.price_now === null || d.price_now === undefined || d.price_now === '') return d;
-    const now = Number(d.price_now), c = cupOf(d), hasCode = !!(d.code && Number(d.code_off) > 0);
+    const now = Number(d.price_now), c0 = cupOf(d), c = c0 && c0.off ? c0 : null, hasCode = !!(d.code && Number(d.code_off) > 0);
     if (!hasCode && !c) return d;
     const amt = (off, type) => type === 'usd' ? off : now * Math.min(off, 100) / 100;
     const fin = Math.max(0, Math.round((now - (hasCode ? amt(Number(d.code_off), d.code_type) : 0) - (c ? amt(c.off, c.type) : 0)) * 100) / 100);

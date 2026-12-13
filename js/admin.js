@@ -518,20 +518,27 @@ const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"
     '<label class="bkp-sw"><input type="checkbox" id="a-bank-on" aria-label="Activar código de banco"><span></span></label></div>' +
     '<div class="bkp-body" id="a-bank-b" hidden><div class="bkp-banks" role="radiogroup" aria-label="Banco">' + BANKS.map((b, i) => '<button type="button" role="radio" data-bank="' + b + '" aria-checked="' + (i ? 'false' : 'true') + '">' + b + '</button>').join('') + '<button type="button" role="radio" data-bank="" aria-checked="false">+ Otro banco</button></div>' +
     '<label id="a-bank-n-l" hidden>Nombre del banco<input id="a-bank-n" maxlength="30" placeholder="Ej. Banco de Bogotá"></label>' +
-    '<div class="bkp-g"><label>Código del banco<input id="a-bank-code" maxlength="40" placeholder="Ej. BANCO15" autocapitalize="characters"></label><label>Cuánto descuenta <small>%</small><input id="a-bank-off" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Ej. 15"></label><label>Vence el<input id="a-bank-until" type="date"></label></div>' +
+    '<div class="bkp-g"><label>Nombre de la promo <small>opcional</small><input id="a-bank-promo" maxlength="40" placeholder="Ej. BANCOLMARTES"></label><label>Código del banco<input id="a-bank-code" maxlength="40" placeholder="Ej. BANCOLMARTES" autocapitalize="characters"></label>' +
+    '<label>Descuento<span class="pwrow"><input id="a-bank-off" type="number" min="0" step="0.5" inputmode="decimal" placeholder="Ej. 10"><select id="a-bank-type" aria-label="Tipo de descuento del banco"><option value="usd">US$</option><option value="pct">%</option></select></span></label>' +
+    '<label>Compra mínima <small>US$, opcional</small><input id="a-bank-min" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 60"></label><label>Vence el<input id="a-bank-until" type="date"></label></div>' +
+    '<div class="bkp-cards"><span class="bkp-cl">Tarjetas que sirven <small>toca las que apliquen</small></span><div class="bkp-banks" id="a-bank-cards"></div><input id="a-bank-card2" maxlength="60" placeholder="Otra tarjeta (opcional), ej. Débito Bancolombia" aria-label="Otra tarjeta"></div>' +
     '<p class="bkp-sum" id="a-bank-sum"></p></div></div>';
   const row = $('a-coff').closest('.row');
   row.insertAdjacentHTML('afterend', html);
 })();
-let bankSel = BANKS[0];
+let bankSel = BANKS[0], bankCards = ['Tarjetas Bancolombia', 'Crédito Nequi'];
+const BANK_CARDS = { Bancolombia: ['Tarjetas Bancolombia', 'Crédito Nequi', 'Débito Nequi'], Davivienda: ['Tarjetas Davivienda', 'Daviplata'], Daviplata: ['Tarjeta Daviplata'] };
+const cardOpts = () => [...new Set((BANK_CARDS[bankSel] || []).concat(bankCards))];
 const bankName = () => bankSel || $('a-bank-n').value.trim() || 'tu banco';
 function bankUI() {
   const on = $('a-bank-on').checked;
   $('a-bank').dataset.on = on ? '1' : '0'; $('a-bank-b').hidden = !on;
   $('a-bank').querySelectorAll('[data-bank]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.bank === bankSel && !(bankSel === '' && b.dataset.bank !== ''))));
   $('a-bank-n-l').hidden = bankSel !== '';
+  $('a-bank-cards').innerHTML = cardOpts().map(c => '<button type="button" data-card="' + esc(c) + '" aria-pressed="' + bankCards.includes(c) + '">💳 ' + esc(c) + '</button>').join('');
   const c = $('a-bank-code').value.trim(), store = $('a-store').value === 'Otra tienda' ? ($('a-store2').value.trim() || 'la tienda') : $('a-store').value;
-  $('a-bank-sum').textContent = !c ? 'Escribe el código del banco.' : '✓ En la tienda saldrá: ' + ($('a-code').value.trim() ? 'código de ' + store + ' + ' : '') + 'código ' + bankName() + ($('a-bank-off').value ? ', con el precio final usando ' + ($('a-code').value.trim() ? 'los dos' : 'el del banco') : '') + '.' + ($('a-bank-until').value ? ' Se oculta solo después del vencimiento.' : '');
+  const o = bankOut(true), cards = o ? o.cards : [];
+  $('a-bank-sum').textContent = !c ? 'Escribe el código del banco.' : '✓ En la tienda saldrá: ' + (o.promo || 'Promo ' + bankName()) + (o.off ? ' · ahorra ' + (o.type === 'usd' ? 'US$' + o.off : o.off + '%') : '') + (o.min ? ' en compras desde US$' + o.min : '') + (cards.length ? ' · ' + cards.join(', ') : '') + ($('a-code').value.trim() ? ' · junto al código de ' + store : '') + '.' + ($('a-bank-until').value ? ' Se oculta solo después del vencimiento.' : '');
 }
 function bankSet(b) {
   b = b && b.code ? b : null;
@@ -539,21 +546,35 @@ function bankSet(b) {
   const n = b ? b.name || '' : BANKS[0];
   bankSel = BANKS.includes(n) ? n : ''; $('a-bank-n').value = BANKS.includes(n) ? '' : n;
   $('a-bank-code').value = b ? b.code : ''; $('a-bank-off').value = b && b.off ? b.off : ''; $('a-bank-until').value = b && b.until ? b.until : '';
+  $('a-bank-promo').value = b && b.promo ? b.promo : ''; $('a-bank-min').value = b && b.min ? b.min : ''; $('a-bank-type').value = b ? (b.type === 'usd' ? 'usd' : 'pct') : 'usd';
+  const bc = b && Array.isArray(b.cards) ? b.cards : null, known = [...new Set(Object.values(BANK_CARDS).flat())];
+  bankCards = bc ? bc.filter(x => known.includes(x)) : (BANK_CARDS[bankSel] || []).slice(0, 2); $('a-bank-card2').value = bc ? bc.filter(x => !known.includes(x)).join(', ') : '';
   bankUI();
 }
-const bankOut = () => {
+// bank = { name, promo, code, off, type: 'usd' | 'pct', min, cards: [...], until }
+const bankOut = any => {
   const c = $('a-bank-code').value.trim().toUpperCase().replace(/\s+/g, '');
-  if (!$('a-bank-on').checked || !c) return null;
-  const off = Number($('a-bank-off').value);
-  return { name: bankName() === 'tu banco' ? '' : bankName(), code: c, off: off > 0 ? Math.min(off, 100) : null, until: $('a-bank-until').value || null };
+  if (!any && (!$('a-bank-on').checked || !c)) return null;
+  const off = Number($('a-bank-off').value), type = $('a-bank-type').value === 'pct' ? 'pct' : 'usd', min = Number($('a-bank-min').value);
+  const cards = bankCards.filter(x => cardOpts().includes(x)).concat($('a-bank-card2').value.split(',').map(x => x.trim()).filter(Boolean)).slice(0, 6);
+  return { name: bankName() === 'tu banco' ? '' : bankName(), promo: $('a-bank-promo').value.trim().toUpperCase() || null, code: c, off: off > 0 ? (type === 'pct' ? Math.min(off, 100) : off) : null, type, min: min > 0 ? min : null, cards, until: $('a-bank-until').value || null };
 };
-$('a-bank').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; bankSel = b.dataset.bank; bankUI(); if (bankSel === '') $('a-bank-n').focus(); });
+$('a-bank').addEventListener('click', e => {
+  const k = e.target.closest('[data-card]'); if (k) { const v = k.dataset.card; bankCards = bankCards.includes(v) ? bankCards.filter(x => x !== v) : bankCards.concat(v); return bankUI(); }
+  const b = e.target.closest('[data-bank]'); if (!b) return; bankSel = b.dataset.bank; bankCards = (BANK_CARDS[bankSel] || []).slice(0, 2); bankUI(); if (bankSel === '') $('a-bank-n').focus();
+});
+$('a-bank-type').addEventListener('change', bankUI);
 $('a-bank-on').addEventListener('change', () => { bankUI(); if ($('a-bank-on').checked) $('a-bank-code').focus(); });
 $('fa').addEventListener('input', e => { if (e.target.closest('#a-bank') || /a-code|a-store/.test(e.target.id)) bankUI(); });
 bankUI();
 /* Cupón de Amazon: el que el cliente activa marcando la casilla en la página del producto. */
-$('a-now').closest('label').insertAdjacentHTML('afterend', '<label class="cupf">Cupón de Amazon <small>opcional · el que se activa marcando la casilla «Aplicar cupón» en el producto</small><span class="pwrow"><input id="a-cup" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="a-cuptype" aria-label="Tipo de cupón"><option value="pct">%</option><option value="usd">US$</option></select></span></label>');
-const cupOut = () => { const off = Number($('a-cup').value); return off > 0 ? { off: $('a-cuptype').value === 'usd' ? off : Math.min(off, 100), type: $('a-cuptype').value === 'usd' ? 'usd' : 'pct' } : null; };
+$('a-now').closest('label').insertAdjacentHTML('afterend', '<label class="cupf" for="a-cup">Cupón de Amazon <small>¿tiene casilla «Aplicar cupón»? El monto es opcional</small><span class="pwrow cupw"><span class="cupsw" title="Márcalo si el producto tiene (o puede tener) cupón en Amazon"><input type="checkbox" id="a-cupon" aria-label="Tiene cupón de Amazon"><i aria-hidden="true">✂</i><b>Sí</b></span><input id="a-cup" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Monto" aria-label="Cuánto descuenta el cupón (opcional)"><select id="a-cuptype" aria-label="Tipo de cupón"><option value="pct">%</option><option value="usd">US$</option></select></span></label>');
+// Basta con marcar «Sí»: si no sabes de cuánto es, la tienda solo explica cómo marcar la casilla en Amazon.
+const cupSync = () => { const on = $('a-cupon').checked; $('a-cup').closest('.cupf').classList.toggle('on', on); };
+$('a-cupon').addEventListener('change', () => { if (!$('a-cupon').checked) $('a-cup').value = ''; cupSync(); window.CZ.calcBox('a'); });
+$('a-cup').addEventListener('input', () => { if (Number($('a-cup').value) > 0 && !$('a-cupon').checked) { $('a-cupon').checked = true; cupSync(); } });
+$('a-cup').closest('.cupf').addEventListener('click', e => { if (e.target.closest('.cupsw') && e.target.id !== 'a-cupon') { e.preventDefault(); $('a-cupon').click(); } });
+const cupOut = () => { const off = Number($('a-cup').value), t = $('a-cuptype').value === 'usd' ? 'usd' : 'pct'; return off > 0 ? { on: true, off: t === 'usd' ? off : Math.min(off, 100), type: t } : $('a-cupon').checked ? { on: true, off: null, type: t } : null; };
 /* Título traducido del inglés: aviso debajo del título con opción de volver al original. */
 function trNote(t) {
   let n = $('a-tr'); if (!t) { if (n) n.remove(); return; }
@@ -635,6 +656,7 @@ async function importLink() {
   if (put('a-was', was)) filled.push('precio antes');
   if (put('a-now', now)) filled.push('precio ahora');
   if (r.code) { put('a-code', r.code); filled.push('código'); if (r.code_included) { $('a-coff').value = ''; } }
+  if (r.coupon && r.coupon.on) { $('a-cupon').checked = true; if (r.coupon.off > 0) { $('a-cup').value = r.coupon.off; $('a-cuptype').value = r.coupon.type === 'usd' ? 'usd' : 'pct'; } cupSync(); window.CZ.calcBox('a'); filled.push('cupón de Amazon'); }
   if (r.store) { const known = window.CZ.STORES.includes(r.store); $('a-store').value = known ? r.store : 'Otra tienda'; $('a-store2').value = known ? '' : r.store; $('a-store2-l').hidden = known; flash('a-store'); filled.push('tienda'); }
   if (r.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(r.expires_on) && put('a-exp', r.expires_on)) filled.push('vencimiento');
   if (r.shipping) { $('a-ship').value = r.shipping; flash('a-ship'); filled.push('envío'); }
@@ -692,7 +714,7 @@ const pubDone = t => {
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
   clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 12000);
 };
-const resetA = () => { $('fa').reset(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {

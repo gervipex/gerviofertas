@@ -45,18 +45,22 @@ for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost,bank,cou
 const bankOf = d => { const b = d.bank; return b && b.code && (!b.until || b.until >= today) ? b : null; };
 const bankBox = (d, f) => {
   const b = bankOf(d); if (!b) return '';
-  const nm = b.name || 'tu banco', off = Number(b.off) > 0 ? Math.min(Number(b.off), 100) : 0;
+  const nm = b.name || 'tu banco', off = Number(b.off) > 0 ? Number(b.off) : 0, usd = v => money(v).replace(/,00$/, '');
+  const t = !off ? '' : b.type === 'usd' ? usd(off) : Math.min(off, 100) + '%', min = Number(b.min) > 0 ? Number(b.min) : 0;
   const until = b.until ? new Date(b.until + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '') : '';
-  const fin = off && f.now !== null ? f.now * (1 - off / 100) : null;
-  return `<div class="bk"><b class="bk-t">🏦 Promo ${esc(nm)}${until ? `<span>Activa hasta el ${esc(until)}</span>` : ''}</b><p>${d.code ? 'Además del código de ' + esc(d.store || 'Amazon') + ', suma' : 'Suma'} este código si pagas con tu tarjeta <b>${esc(nm)}</b>:</p><button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(b.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(b.code)}'},2000)"><i class="cs">✂</i><span>${esc(b.code)}</span></button>${fin !== null ? `<small>Con ${d.code ? 'los dos códigos' : 'el código del banco'}: <b>${showCop ? cop(fin, rate) + ' COP' : money(fin)}</b></small>` : ''}</div>`;
+  const amt = !off || f.now === null ? 0 : b.type === 'usd' ? off : f.now * Math.min(off, 100) / 100;
+  const fin = amt && (!min || f.now >= min) ? Math.max(0, f.now - amt) : null;
+  const cards = Array.isArray(b.cards) ? b.cards : [];
+  const title = b.promo ? esc(b.promo) + (b.name ? ' · ' + esc(nm) : '') : 'Promo ' + esc(nm);
+  return `<div class="bk"><b class="bk-t">🏦 ${title}${until ? `<span>Activa hasta el ${esc(until)}</span>` : ''}</b>${t ? `<p><b>Ahorra ${esc(t)}</b>${min ? ` en compras desde <b>${usd(min)}</b>` : ''}</p>` : ''}<p>${d.code ? 'Además del código de ' + esc(d.store || 'Amazon') + ', suma' : 'Suma'} este código pagando con ${cards.length ? cards.map(x => '<b>' + esc(x) + '</b>').join(' o ') : 'tu tarjeta <b>' + esc(nm) + '</b>'}:</p><button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(b.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(b.code)}'},2000)"><i class="cs">✂</i><span>${esc(b.code)}</span></button>${fin !== null ? `<small>Con ${d.code ? 'los dos códigos' : 'el código del banco'}: <b>${showCop ? cop(fin, rate) + ' COP' : money(fin)}</b></small>` : ''}</div>`;
 };
 const deals = rows.filter(d => !d.expires_on || d.expires_on >= today);
 
 // Precio final si el código tiene descuento (igual que la tienda).
 // Cupón de Amazon (casilla «Aplicar cupón» en el producto).
-const cupOf = d => { const c = d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : null; };
+const cupOf = d => { const c = d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : c && c.on ? { off: 0, type: 'pct' } : null; };
 const final = d => {
-  const now = d.price_now === null ? null : Number(d.price_now), c = cupOf(d), hasCode = !!(d.code && Number(d.code_off) > 0);
+  const now = d.price_now === null ? null : Number(d.price_now), c0 = cupOf(d), c = c0 && c0.off ? c0 : null, hasCode = !!(d.code && Number(d.code_off) > 0);
   if (now === null || (!hasCode && !c)) return { now, was: d.price_was > now ? Number(d.price_was) : null, withCode: false, label: '' };
   const amt = (off, type) => type === 'usd' ? off : now * Math.min(off, 100) / 100;
   const fin = Math.max(0, Math.round((now - (hasCode ? amt(Number(d.code_off), d.code_type) : 0) - (c ? amt(c.off, c.type) : 0)) * 100) / 100);
@@ -65,8 +69,8 @@ const final = d => {
 };
 const cupBox = d => {
   const c = cupOf(d); if (!c) return '';
-  const t = c.type === 'usd' ? money(c.off) : c.off + '%', store = esc(d.store || 'Amazon');
-  return `<details class="how cupb"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Instrucciones: activa el cupón −${esc(t)} en ${store}</summary><ol><li><b>Abre la oferta en ${store}.</b></li><li><b>Marca la casilla «Aplicar cupón de ${esc(t)}»</b> debajo del precio, antes de agregar al carrito.</li><li><b>Paga:</b> el cupón se descuenta en el resumen del pedido.</li></ol></details>`;
+  const t = !c.off ? '' : c.type === 'usd' ? money(c.off) : c.off + '%', store = esc(d.store || 'Amazon');
+  return `<details class="how cupb"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>${t ? `Instrucciones: activa el cupón −${esc(t)} en ${store}` : `Instrucciones: si ves la casilla «Aplicar cupón» en ${store}, márcala`}</summary><ol><li><b>Abre la oferta en ${store}.</b></li><li><b>${t ? `Marca la casilla «Aplicar cupón de ${esc(t)}»` : 'Si ves la casilla «Aplicar cupón», márcala'}</b> debajo del precio, antes de agregar al carrito.</li><li><b>Paga:</b> el cupón se descuenta en el resumen del pedido.</li></ol></details>`;
 };
 
 const OUT = path.join(ROOT, 'p');

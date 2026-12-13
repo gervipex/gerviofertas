@@ -22,6 +22,7 @@ export type Info = {
   ok: boolean; source?: string; url?: string; error?: string;
   title?: string; title_orig?: string; translated?: boolean; image?: string; price_now?: number | null; price_was?: number | null; currency?: string;
   pct?: number | null; code?: string; code_included?: boolean; store?: string; shipping?: string; asin?: string; link?: string; expires_on?: string;
+  coupon?: { on: true; off: number | null; type: 'pct' | 'usd' } | null;
 };
 
 const ENT: Record<string, string> = { aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', ordm: 'º', deg: '°', reg: '®', trade: '™', copy: '©' };
@@ -122,7 +123,16 @@ export function parseAmazon(html: string, finalUrl: string): Info {
   const was = num(area.match(/class="a-price a-text-price"[^>]*data-a-strike="true"[\s\S]{0,300}?class="a-offscreen">([^<]+)</)?.[1]) ?? num(area.match(/basisPrice[\s\S]{0,400}?class="a-offscreen">([^<]+)</)?.[1]);
   const cur = (area.match(/class="a-offscreen">\s*(COP|US\$|\$)/)?.[1] || '').startsWith('COP') ? 'COP' : 'USD';
   const asin = (finalUrl.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i)?.[1] || pick(/name="ASIN" value="([A-Z0-9]{10})"/)).toUpperCase();
-  return { ok: !!(title || image || now), source: 'amazon', title: title.slice(0, 200), image, price_now: now, price_was: was && now && was > now ? was : null, currency: cur, store: 'Amazon', asin };
+  return { ok: !!(title || image || now), source: 'amazon', title: title.slice(0, 200), image, price_now: now, price_was: was && now && was > now ? was : null, currency: cur, store: 'Amazon', asin, coupon: amazonCoupon(html) };
+}
+// Cupón de Amazon (casilla «Aplicar cupón» / «Apply ... coupon»). Si hay cupón pero no se entiende el monto, off = null.
+export function amazonCoupon(html: string): Info['coupon'] {
+  const box = html.match(/id="(?:promoPriceBlockMessage_feature_div|couponBadge[^"]*|vpcButton[^"]*|unclippedCoupon[^"]*|couponText[^"]*)"[\s\S]{0,3000}/)?.[0] || '';
+  const t = box.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  if (!/coupon|cup[oó]n/i.test(t)) return null;
+  const m = t.match(/(?:Apply|Aplicar(?: el)? cup[oó]n de|Save an extra|Ahorra(?: un)? adicional de)\s*(US\$|\$|COP)?\s*([\d][\d.,]*)\s*(%)?/i);
+  const n = m ? Number(m[2].replace(/,(?=\d{2}$)/, '.').replace(/,/g, '')) : NaN;
+  return n > 0 ? { on: true, off: m![3] ? Math.min(n, 100) : n, type: m![3] ? 'pct' : 'usd' } : { on: true, off: null, type: 'pct' };
 }
 
 // ---------- Cualquier página: metadatos estándar ----------
