@@ -1749,3 +1749,8 @@ dialog.igb .igb-top{position:static}
 #s-pro .tools{grid-template-columns:minmax(0,1fr) minmax(0,240px) auto}
 #s-pro #pcat.on{border-color:var(--tm,#6d28d9);color:var(--tm,#6d28d9);font-weight:600;background:color-mix(in srgb,var(--tm,#6d28d9) 6%,var(--card))}
 @media(max-width:700px){#s-pro .tools{grid-template-columns:minmax(0,1fr) auto}#s-pro .tools #pq{grid-column:1/-1}}
+.a-done{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;font-size:13.5px;background:color-mix(in srgb,var(--ok) 10%,var(--card));border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);animation:adone .3s ease}
+.a-done[hidden]{display:none}.a-done span{flex:1;min-width:200px}
+.a-done .linkbtn{font-weight:700;color:var(--tm,#6d28d9)}
+.a-done-x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:4px}
+@keyframes adone{from{opacity:0;transform:translateY(-4px)}}

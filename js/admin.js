@@ -584,6 +584,12 @@ const copHint = async () => {
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
+const pubDone = t => {
+  let b = $('a-done'); if (!b) { b = document.createElement('div'); b.id = 'a-done'; b.className = 'a-done'; $('fa').prepend(b); }
+  b.innerHTML = '<span>✅ <b>' + esc(t.length > 60 ? t.slice(0, 60) + '…' : t) + '</b> quedó publicada. Ya puedes montar la siguiente.</span><button type="button" class="linkbtn" data-go="pro">Ver en Promociones</button><button type="button" class="a-done-x" aria-label="Cerrar">✕</button>';
+  b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
+  clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 15000);
+};
 const resetA = () => { $('fa').reset(); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
@@ -686,8 +692,10 @@ $('fa').addEventListener('submit', async e => {
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
     notifyDeals();
-    const newId = !editing && r.data && r.data[0] && r.data[0].id;
-    resetA(); await loadAll(); go('pro');
+    const newId = !editing && r.data && r.data[0] && r.data[0].id, wasEdit = !!editing, ttl = d.title;
+    resetA(); await loadAll();
+    // Nueva: te quedas en Publicar con el formulario limpio para montar la siguiente. Al editar sí vuelves a Promociones.
+    if (wasEdit) go('pro'); else { pubDone(ttl); renderAdmin(); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => { const t = $('a-title') || $('a-link'); if (t) t.focus({ preventScroll: true }); }, 400); }
     if (newId) igOffer(newId);
   } catch (er) { $('a-err').textContent = humanError(er); }
   finally { $('a-save').disabled = false; }
