@@ -1346,7 +1346,7 @@ textarea.ttl-in{resize:none;overflow:hidden;line-height:1.35;min-height:38px;fon
 #grid.m2xs:not(.listv) .mc{padding:0 4px;font-size:9px}
 /* ===== Promociones en celular y tablet ===== */
 .pchips{display:none}
-@media(max-width:1099px){
+@media all{
  #s-pro .tools #pst{display:none}
  #s-pro .tools{display:grid;grid-template-columns:1fr auto;gap:10px}
  .pchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none;scroll-snap-type:x proximity}
@@ -1468,3 +1468,6 @@ dialog.igb::backdrop{background:#0b0614cc;backdrop-filter:blur(4px)}
 .igb .igb-dock{gap:10px;padding:9px 11px;margin-top:2px}
 .igb .igd-q{gap:7px;padding:5px 3px}
 @media(max-width:520px){.igb .igb-in{padding:12px 11px 16px;gap:11px}#igb-body{gap:9px}.igb .igk{gap:8px}.igb .igk-t{padding:10px}.igk-i{width:26px;height:26px;font-size:13px;right:9px;top:9px}.igb .igg{gap:8px}}
+
+/* Promociones en PC: mismas tarjetas, un poco más grandes */
+@media(min-width:1100px){.pc-grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}.pc-top{grid-template-columns:110px minmax(0,1fr)}.pc-pic{width:110px;height:110px}.pc{padding:14px}.pc:hover{transform:translateY(-2px);box-shadow:0 12px 28px #0000001f}}
