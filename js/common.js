@@ -310,7 +310,7 @@
     if (!info) { note.hidden = true; return; }
     const got = [], set = (id, v) => { const el = $(p + '-' + id); if (el && v !== undefined && v !== null && v !== '' && el.value === '') { el.value = v; got.push(id); return true; } return false; };
     if ($(p + '-store') && $(p + '-store').value !== 'Amazon') { $(p + '-store').value = 'Amazon'; $(p + '-store2-l').hidden = true; }
-    if (info.clean !== link) li.value = info.clean;
+    if (info.clean !== link && p !== 'a') li.value = info.clean; // en el panel, el link del dueño no se toca
     set('title', info.title);
     note.hidden = false; note.textContent = '🔎 Buscando datos del producto…';
     // 1) Función opcional en Supabase (lee título, foto y precios de la página de Amazon).
@@ -326,7 +326,7 @@
       if (srv.title && (got.includes('title') || $(p + '-title').value === '')) { $(p + '-title').value = srv.title.slice(0, 200); fitTitle(p); if (!got.includes('title')) got.push('title'); }
       if (srv.price_now) set('now', srv.price_now); if (srv.price_was) set('was', srv.price_was);
       if (srv.image) set('imgurl', srv.image);
-      if (srv.url && srv.url !== link) { const c = amazonParse(srv.url); if (c && c.asin) li.value = c.clean; }
+      if (srv.url && srv.url !== link && p !== 'a') { const c = amazonParse(srv.url); if (c && c.asin) li.value = c.clean; }
     }
     // 2) Sin la función: intentar la foto por el código del producto (ASIN).
     const asin = info.asin || (srv && srv.asin);

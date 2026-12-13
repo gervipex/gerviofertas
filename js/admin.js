@@ -529,7 +529,7 @@ async function importLink() {
   if (r.shipping) { $('a-ship').value = r.shipping; flash('a-ship'); filled.push('envío'); }
   const amzSrc = r.link && /amazon\./i.test(r.link) ? r.link : (r.url || url);
   const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(amzSrc).hostname; } catch (e) { return ''; } })());
-  if (isAmz) { const c = window.CZ.amazonParse(amzSrc); put('a-link', c && c.asin ? c.clean : amzSrc); }
+  // El link de la promoción lo pone el dueño (con su propio link de afiliado): no se toca.
   copHint(); window.CZ.calcBox('a');
   const pct = r.price_was && r.price_now ? Math.round((1 - r.price_now / r.price_was) * 100) : (r.pct ? Math.round(r.pct) : 0);
   const fmtCop = v => '$' + Math.round(v).toLocaleString('es-CO');
@@ -541,10 +541,9 @@ async function importLink() {
     '<div class="imp-info"><b class="imp-t">' + esc(r.title || 'Sin título') + '</b>' +
     '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (r.translated ? '<span class="c-tr" title="Original: ' + esc(r.title_orig || '') + '">🌐 Traducido</span>' : '') + (priceTxt ? '<span class="c-pr">' + priceTxt + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
     (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-msg bad">Precios en ' + esc(cur) + ': escríbelos en dólares.</p>'
-      : isAmz && !r.title ? '<p class="imp-msg warn">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '. ✍️ Falta el título.</p>'
-      : isAmz ? '<p class="imp-msg ok">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '.</p>'
+      : !r.title ? '<p class="imp-msg warn">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '. ✍️ Falta el título y tu link.</p>'
       : '<p class="imp-msg warn">👉 Pega tu link de Amazon con tu ID en <b>Link de la promoción</b>.</p>') + '</div></div>';
-  if (!isAmz) { flash('a-link'); $('a-link').classList.add('need'); }
+  if (!$('a-link').value.trim()) { flash('a-link'); $('a-link').classList.add('need'); }
 }
 // Limpiar: vacía el link y lo que se llenó, para meter otra oferta sin recargar.
 function clearImport(keepFocus) {
