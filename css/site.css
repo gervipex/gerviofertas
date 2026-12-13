@@ -1720,3 +1720,24 @@ dialog.igb.v-oscuro{--card:#1e1b24;--ink:#f5f3f8;--mute:#aaa3b6;--line:#2e2a36;-
 dialog.igb .igb-top{position:static}
 .vis-l.v-b{align-content:flex-start;align-items:center}
 .vis{align-self:start}
+.pc-stats em{display:none}.pc-stats b{font-weight:700}
+/* ===== Estadísticas de la tarjeta: tres casillas compactas, en la misma fila de los botones ===== */
+.pc-stats{gap:4px;flex:1 1 auto;min-width:0}
+.pc-stats span{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:32px;min-width:44px;padding:0 7px;border-radius:8px;background:var(--soft);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-sizing:border-box;font-size:12.5px}
+.pc-stats span svg{width:14px;height:14px}
+.pc-stats .ps-c svg{color:var(--tm,#6d28d9)}.pc-stats .ps-l svg{color:#e8293f}.pc-stats .ps-m svg{color:#2563eb}
+.pc-stats .pc-heat{display:none}
+@media(max-width:400px){.pc-stats span{min-width:0;padding:0 5px;gap:3px}.pc .pc-act .pcb{padding:0 8px}}
+.pc-stats span{flex:none}
+@media(max-width:440px){.pc .pc-act .pcb:not(.pcb-1):not(.pcb-i) span{display:none}.pc .pc-act .pcb:not(.pcb-1):not(.pcb-i){width:32px;padding:0;justify-content:center}}
+/* Las casillas ocupan el espacio libre: sin hueco entre ellas y los botones */
+.pc-foot{gap:6px}
+.pc-stats span{flex:1 1 0;min-width:40px}
+/* Casillas aún más compactas */
+.pc-stats{gap:3px}
+.pc-stats span{height:28px;padding:0 4px;gap:3px;border-radius:7px;font-size:12px;min-width:34px}
+.pc-stats span svg{width:12px;height:12px}
+.pc-foot{padding-top:8px;gap:5px}
+.pc .pc-act{gap:5px}
+.pc .pc-act .pcb{height:30px;font-size:12.5px}
+.pc .pc-act .pcb-i{width:30px}
