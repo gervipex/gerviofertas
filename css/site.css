@@ -1825,3 +1825,46 @@ dialog.igb .igb-top{position:static}
  #fa #a-err:empty{display:none}
  #fa .acts .btn{width:100%;min-height:44px}
 }
+/* ===== Aviso después de publicar (compartir en Instagram) ===== */
+.igoffer{--igo-p:1;position:fixed;z-index:30;display:flex;align-items:center;gap:12px;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px -12px #0f172a40,0 2px 6px #0f172a14;padding:12px 12px 14px 14px;overflow:hidden;animation:igoIn .28s cubic-bezier(.2,.9,.3,1.2);flex-wrap:nowrap;max-width:calc(100% - 24px)}
+.igoffer.igo-out{animation:igoOut .25s ease forwards}
+@keyframes igoIn{from{opacity:0;transform:translate(var(--igo-x,0),14px) scale(.97)}to{opacity:1;transform:translate(var(--igo-x,0),0)}}
+@keyframes igoOut{to{opacity:0;transform:translate(var(--igo-x,0),10px)}}
+.igoffer .igo-t{display:grid;gap:1px;min-width:0;flex:1}
+.igoffer .igo-t b{font-size:14px;display:flex;align-items:center;gap:6px}
+.igoffer .igo-t small{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igoffer .igo-ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--tm,#6d28d9),var(--ta,#f59e0b));box-shadow:0 6px 14px -4px color-mix(in srgb,var(--tm,#6d28d9) 60%,transparent)}
+.igoffer .igo-ok{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;background:var(--ok,#16a34a);color:#fff}.igoffer .igo-ok svg{width:11px;height:11px}
+.igoffer .igo-img{flex:none;width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--soft);border:1px solid var(--line)}
+.igoffer .igo-ni{display:grid;place-items:center;color:var(--mute)}
+.igoffer .igo-pr{font-size:13px;font-weight:800;color:var(--tt,var(--tm,#6d28d9))}
+.igoffer .igo-a{display:flex;gap:6px;align-items:center;flex:none}
+.igoffer .igo-a .btn{min-height:36px!important;padding:0 12px;font-size:13px;gap:6px;display:inline-flex;align-items:center;white-space:nowrap;border-radius:10px}
+.igoffer .igo-a .btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.igoffer .igo-a .btn.alt:hover{border-color:var(--tm,#6d28d9);color:var(--tt,var(--tm,#6d28d9))}
+.igoffer .x{flex:none;background:none;border:0;color:var(--mute);cursor:pointer;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;padding:0}
+.igoffer .x:hover{background:var(--soft);color:var(--ink)}
+.igoffer .igo-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;transform:scaleX(var(--igo-p));background:linear-gradient(90deg,var(--tm,#6d28d9),var(--ta,#f59e0b))}
+.igoffer .linkbtn{font-weight:700;font-size:13px;color:var(--tt,var(--tm,#6d28d9));white-space:nowrap}
+/* A: aviso limpio centrado abajo */
+.igoffer.igv-a{--igo-x:-50%;left:50%;bottom:24px;transform:translateX(-50%);width:620px}
+/* B: tarjeta con producto, esquina inferior derecha */
+.igoffer.igv-b{right:24px;bottom:24px;width:360px;flex-wrap:wrap;padding:14px 14px 16px}
+.igoffer.igv-b .igo-t{flex:1 1 200px}
+.igoffer.igv-b .igo-a{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}
+.igoffer.igv-b .x{position:absolute;top:8px;right:8px}
+.igoffer.igv-b .igo-t{padding-right:26px}
+.igoffer.igv-b .igo-bar{top:0;bottom:auto}
+/* C: dentro del formulario, arriba */
+.igoffer.igv-c{position:relative;inset:auto!important;transform:none;margin:0 0 14px;max-width:none;width:auto;box-shadow:none;border-color:color-mix(in srgb,var(--tm,#6d28d9) 30%,var(--line));background:color-mix(in srgb,var(--tm,#6d28d9) 6%,var(--card,#fff));animation:igoInC .3s ease}
+@keyframes igoInC{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
+.igoffer.igv-c .igo-img{width:46px;height:46px}
+@media(max-width:899px){
+ .igoffer.igv-a,.igoffer.igv-b{--igo-x:0;left:12px;right:12px;width:auto;transform:none;max-width:none;flex-wrap:wrap;bottom:calc(96px + env(safe-area-inset-bottom))}
+ .igoffer.igv-a .igo-t{flex:1 1 0;padding-right:0}
+ .igoffer.igv-a .igo-a,.igoffer.igv-c .igo-a{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr}
+ .igoffer.igv-a .x{position:absolute;top:8px;right:8px}.igoffer.igv-a .igo-t{padding-right:28px}
+ .igoffer.igv-c{flex-wrap:wrap}.igoffer.igv-c .x{position:absolute;top:8px;right:8px}.igoffer.igv-c .igo-t{padding-right:28px}
+ .igoffer.igv-c .linkbtn{grid-column:1/-1;justify-self:center}
+}
+@media(min-width:1100px){.igoffer.igv-a{left:calc(50% + 125px)}}

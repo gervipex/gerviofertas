@@ -30,7 +30,7 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner);
+  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice);
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
@@ -419,6 +419,8 @@ function mobileNavSync() {
   for (const b of nav.querySelectorAll('[data-ms]')) b.setAttribute('aria-current', b.dataset.ms === sec || (b.dataset.ms === 'more' && !MAIN.includes(sec)));
 }
 
+
+
 function boot() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   if (location.hash === '#crear') history.replaceState(null, '', location.pathname);
@@ -585,6 +587,7 @@ const copHint = async () => {
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
 const pubDone = t => {
+  if (igoV() !== 'c') return;
   let b = $('a-done'); if (!b) { b = document.createElement('div'); b.id = 'a-done'; b.className = 'a-done'; $('fa').prepend(b); }
   b.innerHTML = '<span>✅ <b>' + esc(t.length > 60 ? t.slice(0, 60) + '…' : t) + '</b> quedó publicada. Ya puedes montar la siguiente.</span><button type="button" class="linkbtn" data-go="pro">Ver en Promociones</button><button type="button" class="a-done-x" aria-label="Cerrar">✕</button>';
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
@@ -687,7 +690,7 @@ $('fa').addEventListener('submit', async e => {
     if (f) d.image_url = await uploadImage(f);
     let r;
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
-    else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error) toast('Promoción publicada'); }
+    else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error && !(r.data && r.data[0])) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
@@ -884,16 +887,36 @@ async function igMigrate() {
   const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
 }
 $('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
-const igOffer = id => {
-  const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
+// Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
+const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
+const IGI = {
+  ok: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
+  shr: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg>',
+  x: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+const igOffer = (id, vv, demo) => {
+  const d = deals.find(x => x.id === id); if (!d) return;
   let o = $('igoffer'); if (o) o.remove();
-  o = document.createElement('div'); o.id = 'igoffer'; o.className = 'igoffer'; o.setAttribute('role', 'status');
-  o.innerHTML = '<span>✅ Publicada. ¿La compartes en Instagram?</span><button class="btn" type="button">📤 Compartir en Instagram</button><button class="btn alt" type="button">📸 Diseño</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
-  const bs = o.querySelectorAll('.btn');
-  bs[0].onclick = () => { o.remove(); window.IG.quick(d, settings); };
-  bs[1].onclick = () => { o.remove(); window.IG.open(d, settings); };
+  const v = vv || igoV(), t = d.title || 'Promoción';
+  o = document.createElement('div'); o.id = 'igoffer'; o.className = 'igoffer igv-' + v; o.setAttribute('role', 'status');
+  const img = d.image_url ? '<img class="igo-img" src="' + esc(d.image_url) + '" alt="" loading="lazy">' : '<span class="igo-img igo-ni">' + IGI.pen + '</span>';
+  const price = d.price_now != null && d.price_now !== '' ? '<span class="igo-pr">US$' + esc(String(d.price_now)) + '</span>' : '';
+  const ig = window.IG ? '<button class="btn igo-sh" type="button">' + IGI.shr + '<span>Compartir historia</span></button><button class="btn alt igo-ds" type="button">' + IGI.pen + '<span>Diseñar</span></button>' : '';
+  o.innerHTML = (v === 'a' ? '<span class="igo-ic">' + IGI.ok + '</span>' : img) +
+    '<div class="igo-t"><b>' + (v === 'a' ? 'Promoción publicada' : '<span class="igo-ok">' + IGI.ok + '</span>Publicada') + '</b><small>' + esc(t.length > 70 ? t.slice(0, 70) + '…' : t) + '</small>' + (v !== 'a' ? price : '') + '</div>' +
+    '<div class="igo-a">' + ig + (v === 'c' ? '<button type="button" class="linkbtn igo-go" data-go="pro">Ver en Promociones</button>' : '') + '</div>' +
+    '<button class="x" type="button" aria-label="Cerrar">' + IGI.x + '</button><i class="igo-bar"></i>';
+  const sh = o.querySelector('.igo-sh'), ds = o.querySelector('.igo-ds');
+  if (sh) sh.onclick = () => { o.remove(); window.IG.quick(d, settings); };
+  if (ds) ds.onclick = () => { o.remove(); window.IG.open(d, settings); };
   o.querySelector('.x').onclick = () => o.remove();
-  document.body.appendChild(o); setTimeout(() => o.isConnected && o.remove(), 15000);
+  if (v === 'c' && !demo) { const b = $('a-done'); if (b) b.hidden = true; $('s-new').prepend(o); }
+  else if (v === 'c') { o.classList.add('igo-demo'); $('ap').prepend(o); }
+  else document.body.appendChild(o);
+  let left = 15000, last = Date.now(), tm;
+  const tick = () => { if (!o.isConnected) return; const n = Date.now(); if (!o.matches(':hover')) left -= n - last; last = n; o.style.setProperty('--igo-p', Math.max(0, left / 15000)); if (left <= 0) { o.classList.add('igo-out'); setTimeout(() => o.remove(), 250); return; } tm = requestAnimationFrame(tick); };
+  tm = requestAnimationFrame(tick);
 };
 const confirmBox = (t, m) => new Promise(ok => { const d = $('dlg-del'); $('del-t').textContent = t; $('del-m').textContent = m; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
 const run = async (p, okMsg) => { const { error } = await p; if (error) { toast(humanError(error)); return false; } if (okMsg) toast(okMsg); notifyDeals(); await loadAll(); renderAdmin(); return true; };
@@ -1040,6 +1063,7 @@ $('ap').addEventListener('click', e => {
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
   else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
+  else if (b.closest('#ap-ntc')) { t.notice = b.dataset.v; const d = deals.filter(x => x.status === 'pub').sort((x, y) => String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0]; if (d) igOffer(d.id, t.notice, true); }
   else return;
   apRender();
 });
