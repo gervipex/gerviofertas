@@ -2289,3 +2289,6 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .prof.busy .prof-av .mav{opacity:.5}
 .prof .err:empty{display:none}
 @media(max-width:700px){.prof-row{grid-template-columns:auto minmax(0,1fr)}.prof-act{grid-column:1/-1}.prof-act .btn{flex:1}}
+
+/* Etiquetas sobre la foto: texto centrado de arriba a abajo («Nuevo», «Destacada», %, banco, cupón) */
+.dc-tags>span{display:inline-flex;align-items:center;justify-content:center;line-height:1}
