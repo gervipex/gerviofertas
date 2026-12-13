@@ -579,12 +579,31 @@ $('sh-copy').addEventListener('click', async e => {
 // Detalle de la promoción: una capa que sube sobre el fondo difuminado.
 let detId = null;
 const bgUrl = d => d.image_url && /^https:\/\/[^\s'"()\\]+$/.test(d.image_url) ? d.image_url : '';
+// Galería en la ficha: se desliza con el dedo; en PC con flechas. Puntitos y contador abajo.
+function galOf(d) { const a = Array.isArray(d.images) ? d.images.filter(u => /^https:\/\/[^\s'"()\\]+$/.test(u)) : []; const m = bgUrl(d); return [...new Set([m, ...a].filter(Boolean))].slice(0, 12); }
+function galHTML(d) {
+  const g = galOf(d);
+  return '<div class="pd-card pd-gal" data-n="' + g.length + '"><div class="pg-track" tabindex="0" aria-label="Fotos del producto">' + g.map((u, i) => '<div class="pg-sl"><img src="' + esc(u) + '" alt="Foto ' + (i + 1) + ' de ' + g.length + '"' + (i ? ' loading="lazy"' : '') + '></div>').join('') + '</div>' +
+    '<button type="button" class="pg-nav pg-prev" data-pg="-1" aria-label="Foto anterior" hidden>‹</button><button type="button" class="pg-nav pg-next" data-pg="1" aria-label="Foto siguiente">›</button>' +
+    '<div class="pg-dots" aria-hidden="true">' + g.map((u, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div><span class="pg-n">1/' + g.length + '</span></div>';
+}
+function galSync(t) {
+  const w = t.clientWidth || 1, i = Math.round(t.scrollLeft / w), box = t.closest('.pd-gal'), n = +box.dataset.n;
+  box.querySelectorAll('.pg-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+  box.querySelector('.pg-n').textContent = (i + 1) + '/' + n;
+  box.querySelector('.pg-prev').hidden = i <= 0; box.querySelector('.pg-next').hidden = i >= n - 1;
+  const bg = box.closest('.pd-pic') && box.closest('.pd-pic').querySelector('.pd-bg'), im = t.children[i] && t.children[i].querySelector('img');
+  if (bg && im) bg.style.backgroundImage = 'url("' + im.src + '")';
+}
+document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pg-track')) { clearTimeout(t._gs); t._gs = setTimeout(() => galSync(t), 60); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest('.pg-nav'); if (!b) return; e.preventDefault(); e.stopPropagation(); const t = b.closest('.pd-gal').querySelector('.pg-track'); t.scrollBy({ left: +b.dataset.pg * t.clientWidth, behavior: 'smooth' }); }, true);
+document.addEventListener('keydown', e => { const t = e.target; if (!t.classList || !t.classList.contains('pg-track') || !/Arrow(Left|Right)/.test(e.key)) return; e.preventDefault(); t.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * t.clientWidth, behavior: 'smooth' }); });
 function detail(d) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;
   const price = d.price_now !== null && d.price_now !== undefined ? priceHTML(d, p) : '';
   return '<div class="pd" data-id="' + esc(d.id) + '">' +
     '<div class="pd-pic' + (bgUrl(d) ? '' : ' noimg') + '">' + (bgUrl(d) ? '<div class="pd-bg" aria-hidden="true" style="background-image:url(\'' + esc(bgUrl(d)) + '\')"></div>' : '') +
-      '<div class="pd-card">' + pic(d) + '</div>' +
+      (galOf(d).length > 1 ? galHTML(d) : '<div class="pd-card">' + pic(d) + '</div>') +
       (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
       (d._hmeta ? '' : '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span>') + '</div>' +
     '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : catName(d.category)) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
@@ -607,7 +626,7 @@ function detail(d) {
 // Descripción: 5 líneas y "Ver más".
 // La tarjeta toma la forma de la foto y la foto la llena (sin bordes, sin deformarse).
 function fitPic() {
-  const im = document.querySelector('.pd-card img'); if (!im) return;
+  const im = document.querySelector('.pd-card:not(.pd-gal) img'); if (!im) return;
   const set = () => { if (im.naturalWidth && im.naturalHeight) { const c = im.closest('.pd-card'); c.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(4)); c.classList.add('fit'); } };
   if (im.complete) set(); else im.addEventListener('load', set, { once: true });
 }
@@ -725,7 +744,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon,images', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   window.CZ.theme.get().then(r => { window._thRaw = r.theme; window.CZ.theme.apply(r.theme, 'store'); }, () => {});

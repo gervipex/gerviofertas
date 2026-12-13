@@ -20,7 +20,7 @@ const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Te
 
 export type Info = {
   ok: boolean; source?: string; url?: string; error?: string;
-  title?: string; title_orig?: string; translated?: boolean; image?: string; price_now?: number | null; price_was?: number | null; currency?: string;
+  title?: string; title_orig?: string; translated?: boolean; image?: string; images?: string[]; price_now?: number | null; price_was?: number | null; currency?: string;
   pct?: number | null; code?: string; code_included?: boolean; store?: string; shipping?: string; asin?: string; link?: string; expires_on?: string;
   coupon?: { on: true; off: number | null; type: 'pct' | 'usd' } | null;
 };
@@ -84,7 +84,7 @@ export function parseOfertu(html: string): Info {
   const code = (text.match(/\b([A-Z0-9]{4,20})\s+Click para copiar/i) || text.match(/c[óo]digo[:\s]+([A-Z0-9]{4,20})\b/) || [])[1] || '';
   const st = (text.match(/Disponible en\s+([^\n]{2,40})/i) || [])[1] || '';
   return {
-    ok: !!(title || now), source: 'ofertu', title: title.slice(0, 200), image: /^https:/.test(image) ? image : '',
+    ok: !!(title || now), source: 'ofertu', title: title.slice(0, 200), image: /^https:/.test(image) ? image : '', images: gallery(html, '', image),
     price_now: now, price_was: was && now && was > now ? was : null, currency: 'COP',
     pct: pm ? Number(pm[1].replace(',', '.')) : null, code: code.toUpperCase(), code_included: !!code,
     store: storeName(st) || (st ? 'Amazon' : ''), shipping: /env[íi]o gratis/i.test(zone + ' ' + text.slice(0, 6000)) ? 'gratis' : '',
@@ -123,7 +123,36 @@ export function parseAmazon(html: string, finalUrl: string): Info {
   const was = num(area.match(/class="a-price a-text-price"[^>]*data-a-strike="true"[\s\S]{0,300}?class="a-offscreen">([^<]+)</)?.[1]) ?? num(area.match(/basisPrice[\s\S]{0,400}?class="a-offscreen">([^<]+)</)?.[1]);
   const cur = (area.match(/class="a-offscreen">\s*(COP|US\$|\$)/)?.[1] || '').startsWith('COP') ? 'COP' : 'USD';
   const asin = (finalUrl.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i)?.[1] || pick(/name="ASIN" value="([A-Z0-9]{10})"/)).toUpperCase();
-  return { ok: !!(title || image || now), source: 'amazon', title: title.slice(0, 200), image, price_now: now, price_was: was && now && was > now ? was : null, currency: cur, store: 'Amazon', asin, coupon: amazonCoupon(html) };
+  return { ok: !!(title || image || now), source: 'amazon', title: title.slice(0, 200), image, images: amazonImages(html, image), price_now: now, price_was: was && now && was > now ? was : null, currency: cur, store: 'Amazon', asin, coupon: amazonCoupon(html) };
+}
+// Galería de Amazon: todas las fotos del producto (la primera es la principal), en alta calidad, sin repetir.
+export function amazonImages(html: string, main = ''): string[] {
+  const zone = html.match(/'colorImages'\s*:\s*\{\s*'initial'\s*:\s*(\[[\s\S]*?\])\s*\}/)?.[1] || html.match(/"colorImages"\s*:\s*\{\s*"initial"\s*:\s*(\[[\s\S]*?\])\s*\}/)?.[1] || '';
+  const out: string[] = [];
+  for (const b of zone.split(/\{\s*"hiRes"/).slice(1)) {
+    const u = (b.match(/^\s*:\s*"(https:[^"]+)"/) || b.match(/"large"\s*:\s*"(https:[^"]+)"/) || [])[1];
+    if (u) out.push(u);
+  }
+  if (!out.length) for (const m of html.matchAll(/data-old-hires="(https:[^"]+)"/g)) out.push(m[1]);
+  return uniqImgs([main, ...out]);
+}
+// Otras páginas: JSON-LD image (lista) y todas las og:image.
+function gallery(html: string, base: string, main = ''): string[] {
+  const out: string[] = [];
+  for (const m of html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { const j = JSON.parse(m[1].trim()); const all = Array.isArray(j) ? j : j['@graph'] || [j]; for (const o of all) { const im = o && o.image; for (const x of Array.isArray(im) ? im : [im]) { const u = typeof x === 'string' ? x : x && x.url; if (typeof u === 'string') out.push(base ? absUrl(u, base) : u); } } } catch { /* sigue */ }
+  }
+  for (const m of html.matchAll(/<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]+content=["']([^"']+)["']/gi)) out.push(base ? absUrl(dec(m[1]), base) : dec(m[1]));
+  return uniqImgs([main, ...out]);
+}
+function uniqImgs(list: string[]): string[] {
+  const seen = new Set<string>(), out: string[] = [];
+  for (const u of list) {
+    if (!u || !/^https:\/\/\S+$/.test(u)) continue;
+    const k = u.replace(/\._[^/]*_\./, '.').replace(/\?.*$/, ''); // misma foto en otro tamaño
+    if (seen.has(k)) continue; seen.add(k); out.push(u);
+  }
+  return out.slice(0, 12);
 }
 // Cupón de Amazon (casilla «Aplicar cupón» / «Apply ... coupon»). Si hay cupón pero no se entiende el monto, off = null.
 export function amazonCoupon(html: string): Info['coupon'] {
@@ -169,6 +198,7 @@ export function parseGeneric(html: string, url: string): Info {
   }
   out.title ||= meta(html, 'og:title') || meta(html, 'twitter:title') || dec((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '');
   out.image ||= absUrl(meta(html, 'og:image') || meta(html, 'og:image:secure_url') || meta(html, 'twitter:image'), url);
+  out.images = gallery(html, url, out.image || '');
   out.price_now ??= num(meta(html, 'product:price:amount') || meta(html, 'og:price:amount') || meta(html, 'price'));
   out.currency ||= (meta(html, 'product:price:currency') || meta(html, 'og:price:currency') || meta(html, 'priceCurrency')).toUpperCase();
   out.title = (out.title || '').slice(0, 200);
@@ -306,8 +336,8 @@ Deno.serve(async (req) => {
     const hash = parseDealHash(url) || parseDealHash(page.url);
     let meta = parseGeneric(page.html, page.url);
     if (meta.title) meta.title = meta.title.replace(/\s*[|–-]\s*dealseek.*$/i, '');
-    if (hash && (!meta.title || !meta.image)) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); } catch { /* sigue */ } }
-    info = hash ? { ...hash, title: meta.title || '', image: meta.image || '', ok: true } : meta;
+    if (hash && (!meta.title || !meta.image || (meta.images || []).length < 2)) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); if ((am.images || []).length > (meta.images || []).length) meta.images = am.images; } catch { /* sigue */ } }
+    info = hash ? { ...hash, title: meta.title || '', image: meta.image || '', images: meta.images || [], ok: true } : meta;
   } else if (AMZ.test(host)) info = parseAmazon(page.html, page.url);
   else if (OFZ.test(host)) info = parseOfertu(page.html);
   else info = parseGeneric(page.html, page.url);

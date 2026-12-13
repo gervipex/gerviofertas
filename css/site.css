@@ -2292,3 +2292,34 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 
 /* Etiquetas sobre la foto: texto centrado de arriba a abajo («Nuevo», «Destacada», %, banco, cupón) */
 .dc-tags>span{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+
+/* ---------- Ficha: galería de varias fotos ---------- */
+.pd-card.pd-gal{padding:0;overflow:hidden;display:block}
+.pg-track{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:inherit;outline:none}
+.pg-track::-webkit-scrollbar{display:none}
+.pg-sl{flex:0 0 100%;height:100%;scroll-snap-align:center;display:grid;place-items:center;padding:14px;box-sizing:border-box}
+.pd-card.pd-gal .pg-sl img{width:100%;height:100%;object-fit:contain}
+.pg-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#fffffff0;color:#1f1530;font:700 22px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 2px 8px #0003;cursor:pointer;z-index:2}
+.pg-nav[hidden]{display:none}.pg-prev{left:8px}.pg-next{right:8px}
+.pg-nav:hover{background:#fff;color:var(--tm,#6d28d9)}
+.pg-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;pointer-events:none;z-index:2}
+.pg-dots i{width:6px;height:6px;border-radius:3px;background:#0003;transition:width .2s,background .2s}
+.pg-dots i.on{width:16px;background:var(--tm,#6d28d9)}
+.pg-n{position:absolute;top:8px;right:8px;z-index:2;font:700 11px/1 Inter,system-ui,sans-serif;color:#fff;background:#0008;padding:4px 7px;border-radius:999px}
+@media(hover:none){.pg-nav{display:none}}
+
+/* ---------- Publicar: fotos del producto ---------- */
+.galx{display:grid;gap:6px;margin-top:10px}
+.galx-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.galx-h b{font-size:13.5px}.galx-h small{color:var(--mute);font-size:12px}
+.galx-row{display:flex;gap:10px;overflow-x:auto;padding:8px 8px 6px 2px;scrollbar-width:thin}
+.galx-it{position:relative;flex:none}
+.galx-pick{display:block;width:64px;height:64px;padding:3px;border-radius:10px;border:2px solid var(--line,#e5e7eb);background:#fff;cursor:pointer;position:relative;overflow:hidden}
+.galx-pick img{width:100%;height:100%;object-fit:contain;display:block}
+.galx-it.main .galx-pick{border-color:var(--tm,#6d28d9);box-shadow:0 0 0 2px color-mix(in srgb,var(--tm,#6d28d9) 25%,transparent)}
+.galx-pick span{position:absolute;left:0;right:0;bottom:0;background:var(--tm,#6d28d9);color:#fff;font:700 9.5px/1 Inter,sans-serif;padding:3px 0;text-align:center}
+.galx-x{position:absolute;top:-5px;right:-5px;width:20px;height:20px;border-radius:50%;border:0;background:#1f1530;color:#fff;font:700 13px/1 system-ui;display:grid;place-items:center;padding:0 0 1px;cursor:pointer;box-shadow:0 1px 4px #0004}
+.galx-x:hover{background:#e11d48}
+.galx-add{flex:none;width:64px;height:64px;border-radius:10px;border:2px dashed var(--line,#d1d5db);display:grid;place-content:center;justify-items:center;cursor:pointer;color:var(--mute);margin:0}
+.galx-add span{font-size:20px;line-height:1}.galx-add small{font-size:10.5px}
+.galx-add:hover{border-color:var(--tm,#6d28d9);color:var(--tm,#6d28d9)}
+.galx.busy{opacity:.6;pointer-events:none}

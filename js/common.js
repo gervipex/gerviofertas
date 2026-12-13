@@ -149,6 +149,7 @@
     setTimeout(() => fitTitle(p), 0);
     if ($(p + '-img')) $(p + '-img').value = '';
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
+    document.dispatchEvent(new CustomEvent('cz-images', { detail: { p, images: Array.isArray(d.images) ? d.images : [], fill: true } }));
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     $(p + '-ship').value = d.shipping || ''; $(p + '-shipc').value = d.ship_cost ?? ''; shipSync(p);
     $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct';
@@ -186,7 +187,7 @@
   const shipSync = p => { const s = $(p + '-ship'), c = $(p + '-shipc'); if (!s || !c) return; const on = s.value === 'costo'; c.disabled = !on; if (!on) c.value = ''; };
   document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ship$/); if (m) { shipSync(m[1]); if (e.target.value === 'costo') $(m[1] + '-shipc').focus(); } });
   document.addEventListener('reset', e => { const f = e.target; setTimeout(() => f.querySelectorAll('[id$="-ship"]').forEach(s => shipSync(s.id.slice(0, -5))), 0); }, true);
-  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned|bank|coupon/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned|bank|coupon|images/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   // Título: crece con el texto (hasta 200 letras) y no acepta saltos de línea.
   const fitTitle = p => { const t = typeof p === 'string' ? $(p + '-title') : p; if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   document.addEventListener('input', e => { const t = e.target; if (t.classList && t.classList.contains('ttl-in')) { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); fitTitle(t); } });
@@ -198,7 +199,7 @@
     const dropped = [];
     // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
     if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
-    const opt = ['coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
+    const opt = ['images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
     for (let i = 0; i < opt.length; i++) { if (!(r.error && noStoreCol(r.error))) break; const m = r.error.message || ''; const k = opt.find(k => k in x && new RegExp('\\b' + k + '\\b').test(m)) || opt.find(k => k in x); if (!k) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
@@ -341,6 +342,7 @@
       if (srv.title && (got.includes('title') || $(p + '-title').value === '')) { $(p + '-title').value = srv.title.slice(0, 200); fitTitle(p); if (!got.includes('title')) got.push('title'); }
       if (srv.price_now) set('now', srv.price_now); if (srv.price_was) set('was', srv.price_was);
       if (srv.image) set('imgurl', srv.image);
+      if (Array.isArray(srv.images) && srv.images.length) document.dispatchEvent(new CustomEvent('cz-images', { detail: { p, images: srv.images } }));
       if (srv.url && srv.url !== link && p !== 'a') { const c = amazonParse(srv.url); if (c && c.asin) li.value = c.clean; }
     }
     // 2) Sin la función: intentar la foto por el código del producto (ASIN).

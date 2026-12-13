@@ -660,6 +660,7 @@ async function importLink() {
   if (put('a-title', (r.title || '').slice(0, 200))) { filled.push('título'); window.CZ.fitTitle('a'); }
   trNote(r.translated && r.title_orig ? { tr: (r.title || '').slice(0, 200), orig: r.title_orig.slice(0, 200) } : null);
   if (r.image && put('a-imgurl', r.image)) { window.CZ.imgPreview('a'); flash('a-prev'); filled.push('foto'); }
+  if (Array.isArray(r.images) && r.images.length > 1) { gal = r.images.filter(u => /^https:\/\//.test(u)); galRender(); filled.push(galAll().length + ' fotos'); }
   if (put('a-was', was)) filled.push('precio antes');
   if (put('a-now', now)) filled.push('precio ahora');
   if (r.code) { put('a-code', r.code); filled.push('código'); if (r.code_included) { $('a-coff').value = ''; } }
@@ -721,7 +722,7 @@ const pubDone = t => {
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
   clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 12000);
 };
-const resetA = () => { $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); gal = []; galRender(); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -735,6 +736,36 @@ async function uploadImage(file) {
   if (error) throw error;
   return db.storage.from('deal-images').getPublicUrl(path).data.publicUrl;
 }
+
+/* ---------- Publicar: varias fotos (galería). La principal es la del recuadro grande ---------- */
+let gal = [];
+const galMain = () => { const u = $('a-imgurl').value.trim(); return /^https:\/\/\S+$/i.test(u) ? u : ''; };
+const galAll = () => [...new Set([galMain(), ...gal].filter(Boolean))].slice(0, 12);
+const galOut = () => { const a = galAll(); return a.length > 1 ? a : null; };
+function galRender() {
+  let box = $('a-gal');
+  if (!box) { box = document.createElement('div'); box.id = 'a-gal'; box.className = 'galx'; $('a-prev').closest('.imgrow').after(box); }
+  const all = galAll(), main = galMain();
+  box.innerHTML = '<div class="galx-h"><b>Fotos del producto</b><small>' + (all.length > 1 ? all.length + ' fotos · toca una para hacerla la principal' : 'agrega más fotos para que salgan en la ficha') + '</small></div>' +
+    '<div class="galx-row">' + all.map((u, i) => '<div class="galx-it' + (u === main ? ' main' : '') + '"><button type="button" class="galx-pick" data-gal="' + i + '" title="' + (u === main ? 'Foto principal' : 'Hacer principal') + '"><img src="' + esc(u) + '" alt="" loading="lazy">' + (u === main ? '<span>Principal</span>' : '') + '</button><button type="button" class="galx-x" data-galx="' + i + '" aria-label="Quitar foto">×</button></div>').join('') +
+    (all.length < 12 ? '<label class="galx-add" title="Agregar foto"><input type="file" accept="image/*" multiple hidden id="a-galf"><span>＋</span><small>Agregar</small></label>' : '') + '</div>';
+}
+document.addEventListener('cz-images', e => { if (e.detail.p !== 'a') return; gal = (e.detail.images || []).filter(u => /^https:\/\//.test(u)); if (!e.detail.fill && !galMain() && gal[0]) { $('a-imgurl').value = gal[0]; window.CZ.imgPreview('a'); } galRender(); visPreview && setTimeout(visPreview, 60); });
+$('fa').addEventListener('click', e => {
+  const pk = e.target.closest('[data-gal]'), x = e.target.closest('[data-galx]');
+  if (pk) { const u = galAll()[+pk.dataset.gal]; if (u) { const m = galMain(); gal = [...new Set([u, m, ...gal].filter(Boolean))]; if ($('a-img')) $('a-img').value = ''; $('a-imgurl').value = u; window.CZ.imgPreview('a'); galRender(); setTimeout(visPreview, 60); } }
+  if (x) { const all = galAll(), u = all[+x.dataset.galx]; gal = all.filter(v => v !== u); if (u === galMain()) { $('a-imgurl').value = gal[0] || ''; window.CZ.imgPreview('a'); } galRender(); setTimeout(visPreview, 60); }
+});
+$('fa').addEventListener('change', async e => {
+  if (e.target.id !== 'a-galf') return;
+  const files = [...e.target.files].slice(0, 12); if (!files.length) return;
+  const box = $('a-gal'); box.classList.add('busy');
+  try { for (const f of files) { const u = await uploadImage(f); if (!galMain()) { $('a-imgurl').value = u; window.CZ.imgPreview('a'); } else gal.push(u); } }
+  catch (er) { toast('No se pudo subir la foto: ' + humanError(er)); }
+  finally { box.classList.remove('busy'); galRender(); setTimeout(visPreview, 60); }
+});
+$('fa').addEventListener('input', e => { if (e.target.id === 'a-imgurl') galRender(); });
+galRender();
 
 /* ---------- Mi perfil: nombre de usuario y foto (se guardan en la cuenta, sin tablas nuevas) ---------- */
 const meta = () => (me && me.user_metadata) || {};
@@ -865,17 +896,18 @@ const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
   d.hide = visHideOut();
-  d.bank = bankOut(); d.coupon = cupOut();
+  d.bank = bankOut(); d.coupon = cupOut(); d.images = galOut();
   if ($('a-bank-on').checked && !d.bank) { $('a-err').textContent = 'Escribe el código del banco o apaga «Código de banco».'; $('a-bank-code').focus(); return; }
   $('a-save').disabled = true;
   try {
     const f = $('a-img').files[0];
-    if (f) d.image_url = await uploadImage(f);
+    if (f) { d.image_url = await uploadImage(f); if (d.images) d.images = [...new Set([d.image_url, ...d.images])].slice(0, 12); }
     let r;
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error && !(r.data && r.data[0])) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
+    if (r.dropped && r.dropped.includes('images') && d.images) setTimeout(() => toast('⚠️ Se publicó con una sola foto: corre supabase/fotos.sql en Supabase › SQL Editor para guardar varias'), 2300);
     if (r.dropped && r.dropped.includes('coupon') && d.coupon) setTimeout(() => toast('⚠️ Se publicó, pero el cupón de Amazon no se guardó: corre supabase/cupon.sql en Supabase › SQL Editor'), 2600);
     if (r.dropped && r.dropped.includes('bank') && d.bank) setTimeout(() => toast('⚠️ Se publicó, pero el código de banco no se guardó: corre supabase/banco.sql en Supabase › SQL Editor'), 2000);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
