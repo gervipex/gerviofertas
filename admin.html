@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/site.css?v=20261213dq">
+<link rel="stylesheet" href="css/login.css?v=20261213b">
 </head>
 <body class="adm">
 
@@ -28,27 +29,34 @@
 })();
 </script>
 
-<div class="lockpage" id="login" hidden>
- <div class="panel">
-  <div class="lock"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="#ffe14d"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#ffe14d" stroke-width="2.5" fill="none"/></svg></div>
-  <form id="fl" novalidate>
-   <h2 id="ltitle">Entrar al panel</h2>
-   <p class="meta" id="lhelp" style="margin:0"></p>
-   <label data-m="up">Tu nombre<input id="l-name" autocomplete="name" maxlength="40"></label>
-   <label data-m="in up forgot">Correo<input id="l-email" type="email" autocomplete="email" autocapitalize="none"></label>
-   <label data-m="in up recover">Contraseña<input id="l-pass" type="password" autocomplete="current-password"></label>
-   <label data-m="up recover">Repite la contraseña<input id="l-pass2" type="password" autocomplete="new-password"></label>
-   <label data-m="mfa">Código de 6 dígitos de tu app autenticadora<input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></label>
+<div class="lockpage lp" id="login" hidden>
+ <section class="lp-art">
+  <div class="lp-brand"><svg class="lp-logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="lpLt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset=".5" stop-color="#e8293f"/><stop offset="1" stop-color="#a5103a"/></linearGradient><linearGradient id="lpLf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d2e"/><stop offset=".55" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffe14d"/></linearGradient></defs><g transform="rotate(-14 55 50)"><path d="M25 34a8 8 0 0 1 8-8h34a8 8 0 0 1 6 2.8l17 21.5a6 6 0 0 1 0 7.4L73 79.2A8 8 0 0 1 67 82H33a8 8 0 0 1-8-8z" fill="#6e0b2a"/><path d="M22 30a8 8 0 0 1 8-8h34a8 8 0 0 1 6 2.8l17 21.5a6 6 0 0 1 0 7.4L70 75.2A8 8 0 0 1 64 78H30a8 8 0 0 1-8-8z" fill="url(#lpLt)"/><circle cx="74" cy="50" r="5" fill="#1a0f28" stroke="#ffd3da" stroke-width="1.5"/><path d="M54.5 41.5A12.5 12.5 0 1 0 57 55H46.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M26 2C33 10 40 15 38 26c-1 7-6 10-12 10-7 0-12-5-12-11 0-7 5-10 6-16 3 4 5 7 6 10 2-5 1-11 0-17z" fill="url(#lpLf)"/><path d="M26 18c3 4 6 6 5 11-.5 3-3 5-5.5 5S20 32 20 29c0-3 2-4 3-7 1 2 2 3 2.5 4 .8-2 .8-5 .5-8z" fill="#fff6c8"/></svg><span class="lp-name">Gervi<b>Ofertas</b></span></div>
+  <div class="lp-hero"><h1>Las mejores ofertas, <em>publicadas por ti.</em></h1><p>Desde aquí el equipo publica promociones, revisa códigos y ve cómo le va a la tienda.</p></div>
+  <div class="lp-stats" id="lp-stats" hidden></div>
+  <span class="lp-tag lp-t1" aria-hidden="true">-45%</span><span class="lp-tag lp-t2" aria-hidden="true">-20%</span><span class="lp-code" aria-hidden="true">GERVI10</span>
+ </section>
+ <section class="lp-side">
+  <a class="lp-back" href="./"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Ver la tienda</a>
+  <form id="fl" class="lp-box" novalidate>
+   <div><h2 id="ltitle">Entrar al panel</h2>
+   <p class="lp-help" id="lhelp"></p></div>
+   <label data-m="up">Tu nombre<span class="lp-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><input id="l-name" autocomplete="name" maxlength="40"></span></label>
+   <label data-m="in up forgot">Correo<span class="lp-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="l-email" type="email" autocomplete="email" autocapitalize="none"></span></label>
+   <label data-m="in up recover">Contraseña<span class="lp-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="l-pass" type="password" autocomplete="current-password"><button type="button" class="lp-eye" data-eye="l-pass" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+   <label data-m="up recover">Repite la contraseña<span class="lp-in"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="l-pass2" type="password" autocomplete="new-password"><button type="button" class="lp-eye" data-eye="l-pass2" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+   <p class="lp-caps" id="lp-caps" hidden>Tienes activadas las mayúsculas (Bloq Mayús).</p>
+   <label data-m="mfa">Código de 6 dígitos de tu app autenticadora<span class="lp-in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg><input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"></span></label>
+   <div class="lp-row" data-m="in"><label class="lp-chk"><input type="checkbox" id="l-remember" checked>Recordar mi correo</label><button class="linkbtn" type="button" data-to="forgot">¿Olvidaste tu contraseña?</button></div>
    <p class="err" id="lerr" role="alert"></p>
-   <button class="btn" type="submit" id="lbtn">Entrar</button>
-   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-    <button class="linkbtn" type="button" data-to="forgot" data-m="in">Olvidé mi contraseña</button>
+   <button class="btn lp-go" type="submit" id="lbtn"><span id="lbtn-t">Entrar</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+   <div class="lp-links">
     <button class="linkbtn" type="button" data-to="in" data-m="up forgot">Ya tengo cuenta: entrar</button>
     <button class="linkbtn" type="button" id="l-out" data-m="mfa noaccess">Cerrar sesión</button>
    </div>
-   <p class="secure">Solo entra el equipo. Las contraseñas las guarda el servidor cifradas y cada acción queda registrada.</p>
+   <p class="lp-sec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Conexión segura. Solo entra el equipo, las contraseñas se guardan cifradas y cada acción queda registrada.</p>
   </form>
- </div>
+ </section>
 </div>
 
 <div id="app" hidden>
@@ -265,6 +273,6 @@
 <script src="js/common.js?v=20261213dq"></script>
 <script src="js/flyers.js?v=20261213dq"></script>
 <script src="js/ig.js?v=20261213dq"></script>
-<script src="js/admin.js?v=20261213dq"></script>
+<script src="js/admin.js?v=20261213dq-lp"></script>
 </body>
 </html>

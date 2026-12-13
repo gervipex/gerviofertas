@@ -1,0 +1,81 @@
+/* Pantalla de entrada al panel (diseño A: pantalla dividida).
+   Toma los colores del tema de Apariencia: --tm (principal) y --ta (acento). Sin tema usa los de GerviOfertas. */
+.lp{--lm:var(--tm,#5b2a86);--la:var(--ta,#ffe14d);display:grid;grid-template-columns:1.1fr 1fr;place-items:stretch;min-height:100vh;min-height:100dvh;padding:0;background:var(--card,#fff);color:var(--ink)}
+.lp-art{position:relative;overflow:hidden;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;
+ background:radial-gradient(circle at 20% 15%,color-mix(in srgb,var(--lm) 85%,#fff 15%) 0,transparent 48%),radial-gradient(circle at 85% 92%,color-mix(in srgb,var(--la) 30%,transparent) 0,transparent 45%),color-mix(in srgb,var(--lm) 42%,#0b0910)}
+.lp-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:1}
+.lp-logo{width:54px;height:54px;flex:none}
+.lp-name{font-family:"Baloo 2",system-ui,sans-serif;font-weight:800;font-size:30px;letter-spacing:-.5px;line-height:1}
+.lp-name b{color:var(--la);font-weight:inherit}
+.lp-hero{position:relative;z-index:1}
+.lp-hero h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(32px,3.6vw,46px);line-height:1.05;margin:0;max-width:480px;letter-spacing:-.5px}
+.lp-hero h1 em{font-style:normal;color:var(--la)}
+.lp-hero p{color:#ffffffc4;font-size:17px;max-width:430px;line-height:1.5;margin:14px 0 0}
+.lp-stats{display:flex;gap:14px;flex-wrap:wrap;position:relative;z-index:1}
+.lp-stats div{background:#ffffff14;border:1px solid #ffffff22;border-radius:16px;padding:14px 18px;min-width:130px}
+.lp-stats b{display:block;font:700 26px "Space Grotesk",Inter,sans-serif}
+.lp-stats span{font-size:13px;color:#ffffffb8}
+.lp-tag{position:absolute;font:800 22px "Baloo 2",system-ui,sans-serif;color:color-mix(in srgb,var(--la) 25%,#2a0a14);background:linear-gradient(135deg,var(--la),color-mix(in srgb,var(--la) 72%,#c2410c));padding:6px 24px 4px 16px;border-radius:10px;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%);box-shadow:0 10px 30px #0004;pointer-events:none}
+.lp-t1{top:110px;right:40px;transform:rotate(12deg)}
+.lp-t2{top:330px;right:64px;transform:rotate(-8deg);font-size:18px}
+.lp-code{position:absolute;top:210px;right:30px;transform:rotate(4deg);font:700 15px "Space Grotesk",Inter,sans-serif;color:var(--la);border:2px dashed color-mix(in srgb,var(--la) 55%,transparent);border-radius:10px;padding:8px 14px;background:#ffffff0d;letter-spacing:1px;pointer-events:none}
+
+.lp-side{position:relative;display:grid;place-items:center;padding:40px}
+.lp-back{position:absolute;top:22px;right:28px;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:none}
+.lp-back:hover{color:var(--ink)}
+.lp .lp-box{width:min(400px,100%);display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.lp-box h2{font-family:"Space Grotesk",Inter,sans-serif;font-size:30px;margin:0;letter-spacing:-.3px}
+.lp-help{color:var(--mute);margin:6px 0 0;font-size:15px}
+.lp-box>label{min-width:0;font-size:14px}
+.lp-in{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:0 6px 0 12px;min-height:50px;background:var(--card);transition:border-color .15s,box-shadow .15s}
+.lp-in:focus-within{border-color:var(--tmx,#6d28d9);box-shadow:0 0 0 4px color-mix(in srgb,var(--tmx,#6d28d9) 16%,transparent)}
+.lp-in>svg{flex:none;width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2}
+.adm .lp-in input{border:0;background:transparent;box-shadow:none;padding:0;min-height:46px;font-size:16px;flex:1;min-width:0;width:100%}
+.adm .lp-in input:focus{box-shadow:none}
+.lp-eye{flex:none;border:0;background:none;padding:8px;border-radius:8px;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.lp-eye svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.lp-eye[aria-pressed=true]{color:var(--tmx,#6d28d9)}
+.lp-caps{margin:-8px 0 0;font-size:13px;color:#b45309;font-weight:600}
+.lp-row{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.lp .lp-chk{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;cursor:pointer}
+.adm .lp-chk input{width:20px;height:20px;margin:0;accent-color:var(--tmx,#6d28d9)}
+.lp-row .linkbtn{min-height:36px;padding:4px 0;font-size:14px}
+.lp .err:empty{display:none}
+.adm .lp .lp-go{min-height:52px;font-size:16px;border-radius:12px;width:100%;gap:8px;box-shadow:0 8px 20px color-mix(in srgb,var(--tm,#e8293f) 30%,transparent)}
+.lp-links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lp-links:not(:has(>:not([hidden]))){display:none}
+.lp-sec{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mute);margin:0;line-height:1.45}
+.lp-sec svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;margin-top:1px}
+
+@media(max-width:820px){
+ .lp{grid-template-columns:minmax(0,1fr);align-content:start;background:var(--bg)}
+ .lp-art{padding:26px 22px 70px;gap:20px}
+ .lp-hero p,.lp-stats,.lp-tag,.lp-code{display:none}
+ .lp-logo{width:44px;height:44px}.lp-name{font-size:26px}
+ .lp-hero h1{font-size:28px}
+ .lp-side{padding:0 16px 28px;margin-top:-46px;place-items:start center}
+ .lp .lp-box{background:var(--card);border-radius:22px;padding:24px 20px;box-shadow:0 20px 40px #0000001f}
+ .lp-back{position:static;order:2;margin-top:14px;justify-self:center}
+ .lp-side{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+ .lp-box h2{font-size:26px}
+}
+@media(prefers-reduced-motion:no-preference){.lp-tag,.lp-code{animation:lpfloat 6s ease-in-out infinite}.lp-t2{animation-delay:-2s}.lp-code{animation-delay:-4s}}
+@keyframes lpfloat{50%{translate:0 -8px}}
+
+/* La parte de color reacciona al mouse: una luz sigue el puntero y las etiquetas se mueven un poco (efecto de profundidad). */
+.lp-art{--mx:30%;--my:30%;--px:0;--py:0}
+.lp-art::before,.lp-art::after{content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .4s}
+.lp-art::before{background:radial-gradient(360px circle at var(--mx) var(--my),color-mix(in srgb,var(--la) 55%,transparent),color-mix(in srgb,var(--lm) 60%,transparent) 38%,transparent 72%);mix-blend-mode:screen}
+.lp-art::after{background-image:radial-gradient(#ffffff4d 1.3px,transparent 1.6px);background-size:22px 22px;-webkit-mask:radial-gradient(300px circle at var(--mx) var(--my),#000,transparent 75%);mask:radial-gradient(300px circle at var(--mx) var(--my),#000,transparent 75%)}
+.lp-t1{translate:calc(var(--px) * -26px) calc(var(--py) * -26px)}
+.lp-t2{translate:calc(var(--px) * -40px) calc(var(--py) * -40px)}
+.lp-code{translate:calc(var(--px) * 18px) calc(var(--py) * 18px)}
+.lp-hero{translate:calc(var(--px) * 6px) calc(var(--py) * 6px)}
+.lp-tag,.lp-code,.lp-hero{transition:translate .25s ease-out}
+.lp-tag,.lp-code{animation:none!important}
+/* Sin mouse (celular) la luz se pasea sola, despacio. */
+@media(hover:none),(max-width:820px){.lp-art::before,.lp-art::after{animation:lpwander 9s ease-in-out infinite alternate}}
+@keyframes lpwander{0%{--mx:15%;--my:20%}50%{--mx:80%;--my:45%}100%{--mx:40%;--my:85%}}
+@property --mx{syntax:"<percentage>";inherits:true;initial-value:30%}
+@property --my{syntax:"<percentage>";inherits:true;initial-value:30%}
+@media(prefers-reduced-motion:reduce){.lp-art::before,.lp-art::after{animation:none!important}.lp-tag,.lp-code,.lp-hero{translate:none}}
