@@ -14,13 +14,14 @@ const CORS = {
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const AMZ = /(^|\.)amazon\.[a-z.]+$|(^|\.)amzn\.(to|eu|asia)$|^a\.co$/i;
 const OFZ = /(^|\.)ofertu\.co$/i;
+const DLS = /(^|\.)dealseek\.com$/i;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay'];
 
 export type Info = {
   ok: boolean; source?: string; url?: string; error?: string;
-  title?: string; image?: string; price_now?: number | null; price_was?: number | null; currency?: string;
-  pct?: number | null; code?: string; code_included?: boolean; store?: string; shipping?: string; asin?: string;
+  title?: string; title_orig?: string; translated?: boolean; image?: string; price_now?: number | null; price_was?: number | null; currency?: string;
+  pct?: number | null; code?: string; code_included?: boolean; store?: string; shipping?: string; asin?: string; link?: string; expires_on?: string;
 };
 
 const ENT: Record<string, string> = { aacute: 'á', eacute: 'é', iacute: 'í', oacute: 'ó', uacute: 'ú', ntilde: 'ñ', Aacute: 'Á', Eacute: 'É', Iacute: 'Í', Oacute: 'Ó', Uacute: 'Ú', Ntilde: 'Ñ', uuml: 'ü', ordm: 'º', deg: '°', reg: '®', trade: '™', copy: '©' };
@@ -68,6 +69,27 @@ export function parseOfertu(html: string): Info {
 }
 
 // ---------- Amazon ----------
+// dealseek.com: el parámetro dealHash trae ASIN, precios, código y vencimiento (base64).
+export function parseDealHash(u: string): Info | null {
+  let raw = '';
+  try { raw = new URL(u.replace(/&amp;/g, '&')).searchParams.get('dealHash') || ''; } catch { return null; }
+  let txt = ''; try { txt = atob(raw.replace(/-/g, '+').replace(/_/g, '/')); } catch { return null; }
+  const f = txt.split('-'), asin = (f[0] || '').toUpperCase();
+  if (!/^[A-Z0-9]{10}$/.test(asin)) return null;
+  const n = (v: string) => /^\d+(\.\d+)?$/.test(v || '') ? Number(v) : null;
+  const was = n(f[2]), now = n(f[3]);
+  const fin = f.map(x => /^=\d+(\.\d+)?$/.test(x) ? Number(x.slice(1)) : null).find(x => x !== null) ?? null;
+  const code = f.slice(4).find(x => /^[A-Z0-9]{4,20}$/.test(x) && !/^\d+$/.test(x)) || '';
+  const ts = f.map(x => /^\d{10}$/.test(x) ? Number(x) : 0).find(x => x > 1.6e9) || 0;
+  const price = fin && fin > 0 ? fin : now;
+  const top = Math.max(was || 0, now || 0);
+  return {
+    ok: true, source: 'dealseek', asin, store: 'Amazon', currency: 'USD', link: 'https://www.amazon.com/dp/' + asin,
+    price_now: price, price_was: top && price && top > price ? top : null,
+    code, code_included: !!(code && fin && now && fin <= now),
+    expires_on: ts ? new Date(ts * 1000 - 5 * 3600e3).toISOString().slice(0, 10) : undefined,
+  };
+}
 export function parseAmazon(html: string, finalUrl: string): Info {
   const pick = (re: RegExp) => { const m = html.match(re); return m ? dec(m[1]) : ''; };
   const title = pick(/id="productTitle"[^>]*>([\s\S]*?)<\/span>/) || meta(html, 'title') || pick(/<title>([\s\S]*?)<\/title>/).replace(/^Amazon\.[a-z.]+\s*:\s*/i, '').replace(/\s*:\s*[^:]*$/, '');
@@ -182,6 +204,39 @@ const merge = (a: Info, b: Info | null): Info => {
   return o;
 };
 
+// ---------- Títulos en inglés → español ----------
+const EN = /\b(the|with|for|and|of|to|in|pack|set|wireless|portable|women|womens|men|mens|kids|black|white|inch|pcs|count|size|compatible|rechargeable|stainless|steel|kitchen|bag|case|cover|holder|light|lights|home|baby|dog|cat|large|small|mini|new|pro|edition|smart|speaker|fryer|air|headphones|earbuds|charger|cable|bottle|water|shoes|shirt|watch|lamp|table|chair|toy|toys|gift|men's|women's)\b/gi;
+const ES = /\b(de|del|con|para|y|el|la|los|las|por|sin|unidades|pulgadas|mujer|hombre|niños|negro|blanco|juego|paquete)\b|[ñáéíóú¿¡]/gi;
+export function looksEnglish(t: string): boolean {
+  const en = (t.match(EN) || []).length, es = (t.match(ES) || []).length;
+  const words = t.split(/\s+/).filter(w => /[a-z]/i.test(w)).length;
+  return es === 0 ? en >= 2 || (en >= 1 && words >= 4) : en >= 3 && en > es * 2;
+}
+async function translateTitle(t: string): Promise<string> {
+  const key = Deno.env.get('ANTHROPIC_API_KEY');
+  if (key) {
+    try {
+      const client = new Anthropic({ apiKey: key });
+      const res = await client.messages.create({
+        model: 'claude-haiku-5-5', max_tokens: 400, output_config: { effort: 'low' },
+        messages: [{ role: 'user', content: 'Traduce al español (Colombia) este título de producto para una página de ofertas. Que suene natural y corto. ' +
+          'Deja igual las marcas, modelos, números, medidas y siglas (USB-C, LED, 4K…). No agregues nada ni uses comillas. Responde solo con el título traducido.\n\n' + t }],
+      });
+      const b = res.stop_reason === 'refusal' ? null : res.content.find(x => x.type === 'text');
+      const out = b && b.type === 'text' ? b.text.trim().replace(/^["'«]|["'»]$/g, '') : '';
+      if (out) return out;
+    } catch (e) { console.error('traducir', e); }
+  }
+  // Sin llave de Claude: traductor gratuito (calidad aceptable).
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|es&q=' + encodeURIComponent(t.slice(0, 450)));
+    const j = await r.json();
+    const s = String(j?.responseData?.translatedText || '');
+    if (s && Number(j?.responseStatus) === 200 && !/MYMEMORY|QUERY LENGTH/i.test(s)) return dec(s);
+  } catch (e) { console.error('mymemory', e); }
+  return '';
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
@@ -203,19 +258,30 @@ Deno.serve(async (req) => {
   if (target.protocol !== 'https:' || privateHost(target.hostname)) return json({ ok: false, error: 'url' }, 400);
 
   let page;
-  try { page = await getPage(target); } catch { return json({ ok: false, error: 'fetch' }); }
+  try { page = await getPage(target); } catch { if (!DLS.test(target.hostname)) return json({ ok: false, error: 'fetch' }); page = { html: '', url: target.href, status: 0 }; }
   let host = target.hostname; try { host = new URL(page.url).hostname; } catch { /* igual */ }
   if (privateHost(host)) return json({ ok: false, error: 'url' }, 400);
   const blocked = page.status === 403 || page.status === 429 || page.status === 503 || /captcha|robot check|access denied|are you a human|cf-chl|just a moment/i.test(page.html.slice(0, 30000));
 
   let info: Info;
-  if (AMZ.test(host)) info = parseAmazon(page.html, page.url);
+  if (DLS.test(target.hostname) || DLS.test(host)) {
+    // dealseek: los datos del enlace mandan; título y foto de la página o, si no, de Amazon.
+    const hash = parseDealHash(url) || parseDealHash(page.url);
+    let meta = parseGeneric(page.html, page.url);
+    if (meta.title) meta.title = meta.title.replace(/\s*[|–-]\s*dealseek.*$/i, '');
+    if (hash && (!meta.title || !meta.image)) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); } catch { /* sigue */ } }
+    info = hash ? { ...hash, title: meta.title || '', image: meta.image || '', ok: true } : meta;
+  } else if (AMZ.test(host)) info = parseAmazon(page.html, page.url);
   else if (OFZ.test(host)) info = parseOfertu(page.html);
   else info = parseGeneric(page.html, page.url);
   if (blocked && !info.title && !info.price_now) return json({ ok: false, error: 'blocked', url: page.url });
 
   if (!info.price_now || !info.title) {
     try { info = merge(info, await askClaude(page.html, page.url, info)); } catch (e) { console.error('claude', e); }
+  }
+  if (info.title && looksEnglish(info.title)) {
+    const tr = (await translateTitle(info.title)).slice(0, 200);
+    if (tr && tr.toLowerCase() !== info.title.toLowerCase()) { info.title_orig = info.title; info.title = tr; info.translated = true; }
   }
   info.url = page.url;
   if (!info.ok) info.error = blocked ? 'blocked' : 'parse';

@@ -24,3 +24,5 @@ La llave queda solo en Supabase; nunca la pegues en el código ni en el panel.
 - **Amazon**: título, foto y precios (Amazon a veces bloquea a los servidores; si pasa, llena a mano).
 - **ofertu.co**: título, foto, precio antes y de oferta en pesos, código, tienda y envío.
 - **Otras páginas**: primero los datos estándar (og:, JSON-LD); si falta el precio y configuraste la llave, Claude lee el texto.
+- **dealseek.com**: precios, código, vencimiento y link de Amazon salen del propio enlace; el título y la foto, de la página o de Amazon.
+- **Títulos en inglés**: se traducen al español (con Claude si configuraste la llave; si no, con un traductor gratuito). En el panel puedes volver al original.

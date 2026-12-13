@@ -257,7 +257,7 @@
   const doneSet = () => { const s = new Set(localDone()); if (B.opts && B.opts.shared) for (const id of B.opts.shared) s.add(id); return s; };
   const markDone = id => { if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
   const unmark = id => { if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
-  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5 };
+  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5, flt: 'all', q: '', sel: null };
   // Puntaje "candente": descuento, ahorro en dólares, clics, me gusta, código, envío, novedad y urgencia.
   const SORTS = [['hot', '🔥 Más candentes'], ['off', '💸 Mayor descuento'], ['save', '💰 Más ahorro'], ['clicks', '👆 Más clics'], ['new', '🆕 Más recientes']];
   const hotInfo = d => {
@@ -267,7 +267,7 @@
     const age = d.created_at ? (Date.now() - new Date(d.created_at)) / 864e5 : 99, left = CZ.daysLeft(d.expires_on);
     const parts = [
       [p * 1.2, p ? '-' + p + '%' : ''],
-      [Math.min(save, 200) / 4, save >= 10 ? 'Ahorras ' + CZ.money(save) : ''],
+      [Math.min(save, 200) / 4, save >= 10 ? 'Ahorras ' + pfmt(save) : ''],
       [Math.log2(1 + clicks) * 8, clicks ? clicks + (clicks === 1 ? ' clic' : ' clics') : ''],
       [Math.log2(1 + love) * 6, love ? '♥ ' + love : ''],
       [d.code ? 6 + (ok > ko ? 4 : 0) : 0, d.code ? '🎟️ Código' : ''],
@@ -286,46 +286,99 @@
     dl.innerHTML = '<div class="igb-in"><div class="igb-top"><h2 id="igb-h">📚 Historias en lote</h2><form method="dialog"><button class="x" aria-label="Cerrar">✕</button></form></div><div id="igb-body"></div></div>';
     document.body.appendChild(dl);
     dl.addEventListener('click', e => {
+      const card = e.target.closest('[data-sel]');
+      if (card && !e.target.closest('[data-b]')) { togglePick(card.dataset.sel); return; }
       const b = e.target.closest('[data-b]'); if (!b) return; const a = b.dataset.b;
-      if (a === 'all' || a === 'none') dl.querySelectorAll('.igb-pick input').forEach(x => { x.checked = a === 'all'; });
-      if (a === 'start') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); B.list = B.all.filter(d => ids.includes(d.id)); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
+      if (a === 'all') { visibleRows().forEach(d => B.sel.add(d.id)); selPaint(); }
+      if (a === 'none') { B.sel.clear(); selPaint(); }
+      if (a === 'start') { B.list = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
       if (a === 'share') bShare();
       if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
       if (a === 'done1') { markDone(B.list[B.i].id); const ok = dl.querySelector('.igb-side'); toast('Marcada como ya subida ✓'); if (ok) b.remove(); }
-      if (a === 'markpick') { const ids = [...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value); if (!ids.length) return toast('Elige al menos una'); ids.forEach(markDone); toast(ids.length + (ids.length === 1 ? ' marcada' : ' marcadas') + ' como ya subidas ✓'); pickList(); }
+      if (a === 'markpick') { const ids = [...B.sel]; if (!ids.length) return toast('Elige al menos una'); ids.forEach(markDone); B.sel.clear(); toast(ids.length + (ids.length === 1 ? ' marcada' : ' marcadas') + ' como ya subidas ✓'); pickList(true); }
       if (a === 'next') { if (B.tapped === B.list[B.i].id) markDone(B.tapped); B.tapped = null; if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
       if (a === 'prev' && B.i > 0) { B.i--; step(); }
-      if (a === 'pick') pickList();
+      if (a === 'pick') pickList(true);
       if (a === 'best') { pickBest(); toast('Elegimos las ' + B.top + ' más candentes 🔥'); }
-      if (a === 'toggle') { B.showAll = !B.showAll; pickList(); }
-      if (a === 'unmark') { unmark(b.dataset.id); pickList(); }
+      if (a === 'toggle') { B.showAll = !B.showAll; pickList(true); }
+      if (a === 'unmark') { unmark(b.dataset.id); pickList(true); }
+      if (a === 'flt') { B.flt = b.dataset.f; gridPaint(); }
+      if (a === 'rm') { B.sel.delete(b.dataset.id); selPaint(); }
     });
+    dl.addEventListener('keydown', e => { const c = e.target.closest && e.target.closest('[data-sel]'); if (c && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); togglePick(c.dataset.sel); } });
     dl.addEventListener('change', e => {
-      if (e.target.id === 'igb-sort') { B.sort = e.target.value; const keep = new Set([...dl.querySelectorAll('.igb-pick input:checked')].map(x => x.value)); pickList(keep); }
+      if (e.target.id === 'igb-sort') { B.sort = e.target.value; gridPaint(); }
       if (e.target.id === 'igb-top') { B.top = +e.target.value; pickBest(); }
-      if (e.target.closest('.igb-pick')) { const n = dl.querySelectorAll('.igb-pick input:checked').length, sb = dl.querySelector('[data-b=start]'); if (sb) sb.textContent = 'Empezar con ' + n + (n === 1 ? ' historia' : ' historias') + ' ▶'; }
     });
+    dl.addEventListener('input', e => { if (e.target.id === 'igb-q') { B.q = e.target.value; clearTimeout(B.qt); B.qt = setTimeout(gridPaint, 150); } });
     return dl;
   }
-  // Marca solo las N mejores (por puntaje candente) de las que se ven en la lista.
+  /* ---------- Lista para elegir: tableros, filtros y tarjetas ---------- */
+  const FLT = [['all', 'Todas', () => true], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
+  const pfmt = v => { const r = B.sets && B.sets.currency !== 'usd' ? (rate || Number(B.sets.cop_rate) || 0) : 0; return r ? CZ.cop(v, r) : CZ.money(v); };
+  const pool = () => { const done = doneSet(); return B.showAll ? B.all : B.all.filter(d => !done.has(d.id)); };
+  const visibleRows = () => {
+    const f = (FLT.find(x => x[0] === B.flt) || FLT[0])[2], q = (B.q || '').trim().toLowerCase();
+    return pool().filter(d => f(d, B.H.get(d.id)) && (!q || (d.title || '').toLowerCase().includes(q) || (d.code || '').toLowerCase().includes(q))).sort((a, b) => sortKey(B.sort, B.H.get(b.id)) - sortKey(B.sort, B.H.get(a.id)));
+  };
+  function togglePick(id) { B.sel.has(id) ? B.sel.delete(id) : B.sel.add(id); selPaint(); }
+  // Marca solo las N mejores (por puntaje candente).
   function pickBest() {
-    const done = doneSet(), rows = (B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).map(d => [d, hotInfo(d).score]).sort((a, b) => b[1] - a[1]).slice(0, B.top);
-    pickList(new Set(rows.map(x => x[0].id)));
+    const rows = pool().slice().sort((a, b) => B.H.get(b.id).score - B.H.get(a.id).score).slice(0, B.top);
+    B.sel = new Set(rows.map(d => d.id)); B.flt = 'all'; pickList(true);
   }
-  function pickList(keep) {
+  function pickList(keepSel) {
     const done = doneSet(); $('igb-h').textContent = '📚 Historias en lote';
-    const nDone = B.all.filter(d => done.has(d.id)).length;
-    const H = new Map(B.all.map(d => [d.id, hotInfo(d)]));
-    const rows = (B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).slice().sort((a, b) => sortKey(B.sort, H.get(b.id)) - sortKey(B.sort, H.get(a.id)));
-    const hotRank = new Map((B.showAll ? B.all : B.all.filter(d => !done.has(d.id))).slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score).map((d, i) => [d.id, i + 1]));
-    if (!keep) keep = new Set([...hotRank].filter(x => x[1] <= B.top).map(x => x[0]));
-    const nSel = rows.filter(d => keep.has(d.id)).length;
-    $('igb-body').innerHTML = '<p class="meta">' + (B.showAll ? 'Todas las promociones activas.' : 'Solo las que <b>todavía no has compartido</b>.') + ' Vas una por una: tocas <b>Compartir</b>, eliges Instagram → Historia, pegas el link en el sticker de Enlace y vuelves para la siguiente.</p>' +
-      (rows.length > 1 ? '<div class="igb-best"><div class="igb-best-h"><span>🔥</span><div><b>Te elegimos las más candentes</b><small>Por descuento, ahorro, clics, me gusta, código y si se acaba pronto.</small></div></div><div class="igb-best-c"><label>Cuántas<select id="igb-top">' + [3, 5, 8, 10, 15].map(n => '<option' + (n === B.top ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label>Ordenar por<select id="igb-sort">' + SORTS.map(x => '<option value="' + x[0] + '"' + (x[0] === B.sort ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><button type="button" class="btn" data-b="best">🔥 Elegir las mejores</button></div></div>' : '') +
-      '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar todas</button><button type="button" class="btn alt" data-b="none">Ninguna</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
-      (rows.length ? '<div class="igb-pick">' + rows.map(d => '<label class="' + (hotRank.get(d.id) <= B.top ? 'is-hot' : '') + '"><input type="checkbox" value="' + CZ.esc(d.id) + '"' + (keep.has(d.id) ? ' checked' : '') + '><span class="thumb">' + CZ.pic(d) + '</span><span><b>' + (hotRank.get(d.id) <= B.top ? '<em class="igb-rank">🔥 #' + hotRank.get(d.id) + '</em> ' : '') + CZ.esc(d.title) + '</b><span class="igb-why">' + H.get(d.id).why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span><small>' + CZ.esc(d.store || 'Amazon') + (done.has(d.id) ? ' · <span class="igb-ok">✓ Ya compartida</span> <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button>' : '') + '</small></span></label>').join('') + '</div>' +
-        '<button type="button" class="btn igb-big" data-b="start">Empezar con ' + nSel + (nSel === 1 ? ' historia' : ' historias') + ' ▶</button><button type="button" class="btn alt" data-b="markpick" style="width:100%">✓ Marcar las elegidas como ya subidas</button>'
+    B.H = new Map(B.all.map(d => [d.id, hotInfo(d)]));
+    const P = pool(), ranked = P.slice().sort((a, b) => B.H.get(b.id).score - B.H.get(a.id).score);
+    B.rank = new Map(ranked.map((d, i) => [d.id, i + 1])); B.max = Math.max(1, ...ranked.map(d => B.H.get(d.id).score));
+    if (!keepSel || !B.sel) B.sel = new Set(ranked.slice(0, B.top).map(d => d.id));
+    for (const id of [...B.sel]) if (!P.some(d => d.id === id)) B.sel.delete(id);
+    const nAll = B.all.length, nDone = B.all.filter(d => done.has(d.id)).length, pctDone = nAll ? Math.round(nDone / nAll * 100) : 0;
+    // Historias compartidas por día (últimos 7 días)
+    const hist = (B.opts && B.opts.history) || [], days = [], DN = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+    for (let i = 6; i >= 0; i--) { const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() - i); days.push({ t: +t, d: DN[t.getDay()], n: 0 }); }
+    for (const r of hist) { if (!r.shared_at) continue; const t = new Date(r.shared_at); t.setHours(0, 0, 0, 0); const k = days.find(x => x.t === +t); if (k) k.n++; }
+    const n7 = days.reduce((a, x) => a + x.n, 0), mx = Math.max(1, ...days.map(x => x.n));
+    $('igb-body').innerHTML =
+      '<div class="igk">' +
+        '<div class="igk-t"><span class="igk-l">Activas</span><b>' + nAll + '</b><small>promociones vigentes</small></div>' +
+        '<div class="igk-t igk-ring"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="r0"/><circle cx="18" cy="18" r="15.9" class="r1" stroke-dasharray="' + pctDone + ' 100"/></svg><div><span class="igk-l">Ya compartidas</span><b>' + nDone + '<small> / ' + nAll + '</small></b><small>' + (nAll - nDone) + ' por compartir</small></div></div>' +
+        '<div class="igk-t"><span class="igk-l">Últimos 7 días</span><b>' + n7 + '<small> historias</small></b><div class="igk-bars">' + days.map(x => '<span title="' + x.n + ' el ' + new Date(x.t).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric' }) + '"><i style="height:' + Math.max(6, Math.round(x.n / mx * 100)) + '%" class="' + (x.n ? 'on' : '') + '"></i><em>' + x.d + '</em></span>').join('') + '</div></div>' +
+        '<div class="igk-t igk-sel"><span class="igk-l">Tu tanda</span><b id="igk-n">0</b><small id="igk-s"></small></div>' +
+      '</div>' +
+      (P.length > 1 ? '<div class="igb-best"><div class="igb-best-h"><span>🔥</span><div><b>Te elegimos las más candentes</b><small>Por descuento, ahorro, clics, me gusta, código y si se acaba pronto. Toca una tarjeta para quitarla o agregarla.</small></div></div><div class="igb-best-c"><label>Cuántas<select id="igb-top">' + [3, 5, 8, 10, 15].map(n => '<option' + (n === B.top ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label>Ordenar por<select id="igb-sort">' + SORTS.map(x => '<option value="' + x[0] + '"' + (x[0] === B.sort ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><label class="igb-ql">Buscar<input id="igb-q" type="search" placeholder="Título o código" value="' + CZ.esc(B.q || '') + '"></label><button type="button" class="btn" data-b="best">🔥 Elegir las mejores</button></div></div>' : '') +
+      '<div class="igb-fl" id="igb-fl"></div>' +
+      '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar las que se ven</button><button type="button" class="btn alt" data-b="none">Ninguna</button><button type="button" class="btn alt" data-b="markpick" title="Si ya las subiste por tu cuenta">✓ Marcar elegidas como ya subidas</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
+      (P.length ? '<div class="igg" id="igg"></div>' +
+        '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button></div></div>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
+    if (P.length) gridPaint();
+  }
+  function gridPaint() {
+    const g = $('igg'); if (!g) return; const done = doneSet(), P = pool();
+    $('igb-fl').innerHTML = FLT.map(f => { const n = P.filter(d => f[2](d, B.H.get(d.id))).length; return n || f[0] === 'all' ? '<button type="button" class="igf' + (B.flt === f[0] ? ' on' : '') + '" data-b="flt" data-f="' + f[0] + '">' + f[1] + ' <i>' + n + '</i></button>' : ''; }).join('');
+    const rows = visibleRows();
+    g.innerHTML = rows.length ? rows.map(d => {
+      const h = B.H.get(d.id), r = B.rank.get(d.id), heat = Math.round(h.score / B.max * 100), hot = r <= B.top;
+      return '<div class="igc' + (hot ? ' hot' : '') + '" data-sel="' + CZ.esc(d.id) + '" role="button" tabindex="0">' +
+        '<span class="igc-ck" aria-hidden="true">✓</span>' +
+        '<div class="igc-pic">' + CZ.pic(d) + (hot ? '<em class="igb-rank">🔥 #' + r + '</em>' : '<em class="igc-r">#' + r + '</em>') + '</div>' +
+        '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
+        '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
+        '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
+        '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
+    }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
+    selPaint();
+  }
+  function selPaint() {
+    const dl = $('dlg-igb'); if (!dl) return;
+    dl.querySelectorAll('[data-sel]').forEach(c => { const on = B.sel.has(c.dataset.sel); c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on); });
+    const L = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean), n = L.length;
+    const save = L.reduce((a, d) => a + (B.H.get(d.id).save || 0), 0);
+    if ($('igk-n')) { $('igk-n').innerHTML = n + '<small> historias</small>'; $('igk-s').textContent = n ? '≈ ' + Math.max(1, Math.round(n * 0.75)) + ' min · ahorro ' + pfmt(save) : 'Toca las tarjetas para elegir'; }
+    if ($('igd-q')) $('igd-q').innerHTML = n ? L.slice(0, 10).map((d, i) => '<span class="igd-t" title="' + CZ.esc(d.title) + '">' + CZ.pic(d) + '<em>' + (i + 1) + '</em><button type="button" data-b="rm" data-id="' + CZ.esc(d.id) + '" aria-label="Quitar">✕</button></span>').join('') + (n > 10 ? '<span class="igd-more">+' + (n - 10) + '</span>' : '') : '<span class="meta">Aún no eliges ninguna.</span>';
+    const go = $('igd-go'); if (go) { go.textContent = n ? 'Empezar con ' + n + (n === 1 ? ' historia' : ' historias') + ' ▶' : 'Elige al menos una'; go.disabled = !n; }
   }
   async function step() {
     const d = B.list[B.i], n = B.list.length, link = CZ.withTag(d.link, B.sets.affiliate_tag), done = doneSet().has(d.id);
@@ -358,7 +411,7 @@
   }
   function config(opts) { B.opts = Object.assign({}, B.opts || {}, opts); }
   function batch(all, settings, opts) {
-    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); B.showAll = false;
+    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); B.showAll = false; B.flt = 'all'; B.q = '';
     const dl = batchUI(); pickList(); if (!dl.open) dl.showModal();
   }
 

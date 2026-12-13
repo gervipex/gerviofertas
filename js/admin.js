@@ -443,12 +443,39 @@ function boot() {
 
 /* ---------- Publicar / editar ---------- */
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
+/* Título traducido del inglés: aviso debajo del título con opción de volver al original. */
+function trNote(t) {
+  let n = $('a-tr'); if (!t) { if (n) n.remove(); return; }
+  if (!n) { $('a-title').insertAdjacentHTML('afterend', '<span class="tr-note" id="a-tr"></span>'); n = $('a-tr'); }
+  n.dataset.tr = t.tr; n.dataset.orig = t.orig; n.dataset.on = 'tr';
+  n.innerHTML = '🌐 Traducido del inglés <button type="button" class="linkbtn" id="a-tr-b">Usar el original</button>';
+  n.title = 'Original: ' + t.orig;
+}
+document.addEventListener('click', e => {
+  if (e.target.id !== 'a-tr-b') return; e.preventDefault();
+  const n = $('a-tr'), useOrig = n.dataset.on === 'tr';
+  $('a-title').value = useOrig ? n.dataset.orig : n.dataset.tr; n.dataset.on = useOrig ? 'orig' : 'tr';
+  e.target.textContent = useOrig ? 'Usar la traducción' : 'Usar el original'; flash('a-title'); if (typeof visPreview === 'function') visPreview();
+});
 /* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
 $('fa').querySelector('h2').insertAdjacentHTML('afterend', '<div class="imp" id="imp"><div class="imp-h"><span class="imp-bolt" aria-hidden="true">⚡</span><div><b>Importar desde un enlace</b><small>Pega el link de compartir de ofertu u otra página de ofertas y llenamos el formulario.</small></div></div>' +
   '<div class="imp-row"><input id="imp-url" type="url" inputmode="url" placeholder="https://www.ofertu.co/ofertas/..." aria-label="Enlace de la oferta"><button type="button" class="btn" id="imp-go">Traer datos</button><button type="button" class="btn alt" id="imp-clr" title="Vaciar el link y el formulario" aria-label="Limpiar">🧹 <span>Limpiar</span></button></div><div id="imp-out" aria-live="polite"></div></div>');
 const IMP_STEPS = ['Abriendo la página…', 'Buscando título y foto…', 'Leyendo precios y código…', 'Convirtiendo pesos a dólares…'];
 let impT = null, impBusy = false;
 const flash = id => { const el = $(id); if (!el) return; el.classList.remove('filled'); void el.offsetWidth; el.classList.add('filled'); };
+// dealseek.com: el link trae en "dealHash" el ASIN, los precios, el código y el vencimiento.
+function dealseekParse(u) {
+  let raw = ''; try { const x = new URL(u.replace(/&amp;/g, '&')); if (!/(^|\.)dealseek\.com$/i.test(x.hostname)) return null; raw = x.searchParams.get('dealHash') || ''; } catch (e) { return null; }
+  let txt = ''; try { txt = atob(raw.replace(/-/g, '+').replace(/_/g, '/')); } catch (e) { return null; }
+  const f = txt.split('-'), asin = (f[0] || '').toUpperCase(); if (!/^[A-Z0-9]{10}$/.test(asin)) return null;
+  const n = v => /^\d+(\.\d+)?$/.test(v || '') ? Number(v) : null, was = n(f[2]), now = n(f[3]);
+  const fin = f.map(x => /^=\d+(\.\d+)?$/.test(x) ? Number(x.slice(1)) : null).find(x => x !== null) ?? null;
+  const code = f.slice(4).find(x => /^[A-Z0-9]{4,20}$/.test(x) && !/^\d+$/.test(x)) || '';
+  const ts = f.map(x => /^\d{10}$/.test(x) ? Number(x) : 0).find(x => x > 1.6e9) || 0;
+  const price = fin && fin > 0 ? fin : now, top = Math.max(was || 0, now || 0);
+  return { ok: true, asin, store: 'Amazon', currency: 'USD', link: 'https://www.amazon.com/dp/' + asin, price_now: price, price_was: top && price && top > price ? top : null,
+    code, code_included: !!(code && fin && now && fin <= now), expires_on: ts ? new Date(ts * 1000 - 5 * 3600e3).toISOString().slice(0, 10) : '' };
+}
 async function importLink() {
   const url = $('imp-url').value.trim(), out = $('imp-out');
   if (!/^https:\/\/\S+\.\S+/i.test(url)) { out.innerHTML = '<p class="imp-msg bad">Pega un link completo que empiece por https://</p>'; $('imp-url').focus(); return; }
@@ -467,6 +494,9 @@ async function importLink() {
   } catch (e) { err = 'nofn'; }
   clearInterval(impT); impBusy = false; $('imp-go').disabled = false; $('imp').classList.remove('busy');
   if (!err && (!r || !r.ok)) err = (r && r.error) || 'parse';
+  // dealseek: aunque el lector falle o no lo conozca, los datos del enlace sirven.
+  const ds = dealseekParse(url);
+  if (ds) { const keep = r && r.ok ? r : {}; r = Object.assign({}, keep, ds, { title: keep.title || '', image: keep.image || '', title_orig: keep.title_orig, translated: keep.translated }); err = ''; }
   if (err) {
     const M = {
       nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
@@ -489,14 +519,17 @@ async function importLink() {
   const put = (id, v) => { if (v === null || v === undefined || v === '') return false; $(id).value = v; flash(id); return true; };
   const filled = [];
   if (put('a-title', (r.title || '').slice(0, 120))) filled.push('título');
+  trNote(r.translated && r.title_orig ? { tr: (r.title || '').slice(0, 120), orig: r.title_orig.slice(0, 120) } : null);
   if (r.image && put('a-imgurl', r.image)) { window.CZ.imgPreview('a'); flash('a-prev'); filled.push('foto'); }
   if (put('a-was', was)) filled.push('precio antes');
   if (put('a-now', now)) filled.push('precio ahora');
   if (r.code) { put('a-code', r.code); filled.push('código'); if (r.code_included) { $('a-coff').value = ''; } }
   if (r.store) { const known = window.CZ.STORES.includes(r.store); $('a-store').value = known ? r.store : 'Otra tienda'; $('a-store2').value = known ? '' : r.store; $('a-store2-l').hidden = known; flash('a-store'); filled.push('tienda'); }
+  if (r.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(r.expires_on) && put('a-exp', r.expires_on)) filled.push('vencimiento');
   if (r.shipping) { $('a-ship').value = r.shipping; flash('a-ship'); filled.push('envío'); }
-  const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(r.url || url).hostname; } catch (e) { return ''; } })());
-  if (isAmz) { const c = window.CZ.amazonParse(r.url || url); put('a-link', c && c.asin ? c.clean : (r.url || url)); }
+  const amzSrc = r.link && /amazon\./i.test(r.link) ? r.link : (r.url || url);
+  const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(amzSrc).hostname; } catch (e) { return ''; } })());
+  if (isAmz) { const c = window.CZ.amazonParse(amzSrc); put('a-link', c && c.asin ? c.clean : amzSrc); }
   copHint(); window.CZ.calcBox('a');
   const pct = r.price_was && r.price_now ? Math.round((1 - r.price_now / r.price_was) * 100) : (r.pct ? Math.round(r.pct) : 0);
   const fmtCop = v => '$' + Math.round(v).toLocaleString('es-CO');
@@ -506,15 +539,16 @@ async function importLink() {
   // Resultado compacto y de alto fijo: así el formulario no salta al importar.
   out.innerHTML = '<div class="imp-mini"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (r.image ? '<img src="' + esc(r.image) + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'imp-noimg\',textContent:\'📦\'}))">' : '<span class="imp-noimg">📦</span>') +
     '<div class="imp-info"><b class="imp-t">' + esc(r.title || 'Sin título') + '</b>' +
-    '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (priceTxt ? '<span class="c-pr">' + priceTxt + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
+    '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (r.translated ? '<span class="c-tr" title="Original: ' + esc(r.title_orig || '') + '">🌐 Traducido</span>' : '') + (priceTxt ? '<span class="c-pr">' + priceTxt + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
     (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-msg bad">Precios en ' + esc(cur) + ': escríbelos en dólares.</p>'
+      : isAmz && !r.title ? '<p class="imp-msg warn">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '. ✍️ Falta el título.</p>'
       : isAmz ? '<p class="imp-msg ok">✅ Llenamos: ' + (filled.join(', ') || 'nada') + '.</p>'
       : '<p class="imp-msg warn">👉 Pega tu link de Amazon con tu ID en <b>Link de la promoción</b>.</p>') + '</div></div>';
   if (!isAmz) { flash('a-link'); $('a-link').classList.add('need'); }
 }
 // Limpiar: vacía el link y lo que se llenó, para meter otra oferta sin recargar.
 function clearImport(keepFocus) {
-  impBusy = false; clearInterval(impT);
+  impBusy = false; clearInterval(impT); trNote(null);
   if (!editing) resetA();
   else {
     for (const id of ['a-title', 'a-link', 'a-code', 'a-coff', 'a-was', 'a-now', 'a-imgurl', 'a-desc']) if ($(id)) $(id).value = '';
@@ -541,7 +575,7 @@ const copHint = async () => {
   $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n, adminRate) : '') + ' COP';
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
-const resetA = () => { $('fa').reset(); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -743,7 +777,7 @@ async function igMigrate() {
   if (!ids.length) return;
   const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
 }
-$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats }, igMarks)); });
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
 const igOffer = id => {
   const d = deals.find(x => x.id === id); if (!d || !window.IG) return;
   let o = $('igoffer'); if (o) o.remove();
