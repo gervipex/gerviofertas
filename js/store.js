@@ -260,10 +260,9 @@ function mini(d) {
     '<div class="mpic">' + pic(d) +
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
-      (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') +
-      (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') +
+      '<div class="mtags">' + (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') + (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</div>' +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + (price && p ? '<s class="mwas">' + (RATE ? cop(d.price_was, RATE) : money(d.price_was)) + '</s>' : '') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
-      '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
+      '</div></div><a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow" aria-label="Ver oferta" title="Ver oferta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a></article>';
 }
 function renderFlyers() {
   slides = flyers.slice();

@@ -2237,3 +2237,25 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .bkp-cards{display:grid;gap:6px}.bkp-cl{font-size:13px;font-weight:700}.bkp-cl small{color:var(--mute);font-weight:500;margin-left:4px}
 .bkp-cards .bkp-banks button[aria-pressed=true]{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card,#fff));font-weight:700}
 .bkp-g .pwrow select{flex:0 0 70px;width:70px}
+
+/* ---------- Carrusel de la portada (B): horizontal, título en 2 líneas y flecha siempre en el mismo lugar ---------- */
+#v-pub>.rails .mwrap{padding:0 36px}
+#v-pub>.rails .mnav{top:50%;width:30px;height:30px;font-size:20px;border:1px solid var(--line);box-shadow:0 1px 4px #0002}
+#v-pub>.rails .mnav.prev{left:0}#v-pub>.rails .mnav.next{right:0}
+#v-pub>.rails .mdeal{flex:0 0 clamp(280px,22vw,320px);display:grid;grid-template-columns:92px minmax(0,1fr) 46px;align-items:stretch;position:relative}
+#v-pub>.rails .mpic{width:auto;aspect-ratio:auto}
+#v-pub>.rails .mbody{padding:8px 0 8px 10px;display:grid;grid-template-rows:2.6em 22px auto;gap:4px;align-content:center}
+#v-pub>.rails .mt{font-size:13px;line-height:1.3;height:2.6em;-webkit-line-clamp:2}
+#v-pub>.rails .mtags{display:flex;gap:5px;align-items:center;min-width:0;overflow:hidden}
+#v-pub>.rails .mtags .mcode,#v-pub>.rails .mtags .mcup{flex:none;white-space:nowrap}
+#v-pub>.rails .mfoot{min-height:0;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin:0}
+#v-pub>.rails .mprice{display:grid;line-height:1.1}
+#v-pub>.rails .mpct{font-size:12px;background:color-mix(in srgb,#1e6fd9 12%,var(--card,#fff));border-radius:6px;padding:2px 6px;white-space:nowrap}
+#v-pub>.rails .mdeal>.mgo{position:static;opacity:1;align-self:center;justify-self:center;width:34px;height:34px;min-height:0;padding:0;margin:0;border-radius:50%;display:grid;place-items:center;background:var(--hot);color:#fff;flex:none;transition:transform .15s,box-shadow .15s}
+#v-pub>.rails .mdeal>.mgo svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#v-pub>.rails .mdeal>.mgo:hover{transform:scale(1.08);box-shadow:0 4px 12px color-mix(in srgb,var(--hot) 45%,transparent)}
+@media(max-width:760px){#v-pub>.rails .mwrap{padding:0}#v-pub>.rails .mdeal{flex-basis:min(300px,84vw);grid-template-columns:84px minmax(0,1fr) 44px}}
+@media(hover:none){#v-pub>.rails .mwrap{padding:0}}
+#v-pub>.rails .mdeal>.mgo{align-self:end;margin:0 0 9px;width:32px;height:32px}
+#v-pub>.rails .mfoot{justify-content:flex-start;gap:7px}
+#v-pub>.rails .mpct{align-self:center;margin:0}
