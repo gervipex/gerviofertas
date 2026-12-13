@@ -675,6 +675,29 @@ const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
   return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
 };
+/* Promociones en celular y tablet: tarjetas con foto, chips y acciones a la mano. */
+const MQ_PC = matchMedia('(max-width: 1099px)');
+MQ_PC.addEventListener('change', () => { if (sec === 'pro') renderAdmin(); });
+const PRIMARY = { ok: 1, ed: 1, igq: 1, back: 1 };
+const pcard = d => {
+  const s = stOf(d), [et, ec] = expTxt(d.expires_on), x = dstats[d.id] || {}, p = window.CZ.pct(d);
+  const btns = actions(d).match(/<button[\s\S]*?<\/button>/g) || [];
+  const main = btns.filter(b => PRIMARY[(b.match(/data-a="(\w+)"/) || [])[1]]), more = btns.filter(b => !main.includes(b));
+  const n = k => Number(x[k] || 0);
+  for (let i = 0; i < main.length; i++) main[i] = main[i].replace('>📤 Compartir en IG<', '>📤 Historia<');
+  return '<article class="pc pc-' + s + '"><div class="pc-top"><div class="pc-pic">' + pic(d) + '<span class="pc-st ' + s + '">' + PILL[s] + '</span>' + (p ? '<span class="pc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
+    '<div class="pc-info"><b class="pc-t">' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b>' +
+    '<div class="pc-chips">' + (d.price_now !== null && d.price_now !== undefined ? '<span class="pcc pcc-pr">' + money(d.price_now) + '</span>' : '') + (d.code ? '<span class="pcc pcc-code">🎟️ ' + esc(d.code) + '</span>' : '') + '<span class="pcc pcc-exp ' + (ec || '') + '">⏰ ' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span>' + (d.store ? '<span class="pcc">🛒 ' + esc(d.store) + '</span>' : '') + '</div>' +
+    '<div class="pc-stats"><span title="Me gusta">♥ ' + n('likes') + '</span><span title="Comentarios">💬 ' + n('comments') + '</span><span title="Clics a la tienda">👆 ' + n('clicks') + '</span>' + (n('ok') || n('ko') ? '<span title="Votos del código">👍 ' + n('ok') + ' 👎 ' + n('ko') + '</span>' : '') + '</div>' +
+    (d.submitted_by ? '<small class="pc-by">Enviada por ' + esc(d.submitted_by) + '</small>' : '') + (d.reject_reason ? '<small class="pc-by">Motivo: ' + esc(d.reject_reason) + '</small>' : '') + '</div></div>' +
+    '<div class="pc-act">' + main.join('') + '<button type="button" class="pc-mb" data-pcmore aria-expanded="false">⋯ Más</button></div>' +
+    '<div class="pc-more">' + more.join('') + '<a class="pc-lnk" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">🔗 Abrir link</a></div></article>';
+};
+const proChips = () => {
+  const f = $('pst').value, c = { all: deals.length }; for (const d of deals) { const k = stOf(d); c[k] = (c[k] || 0) + 1; }
+  return [['all', 'Todas'], ['pub', '✅ Publicadas'], ['pend', '⏳ Por revisar'], ['exp', '⌛ Vencidas'], ['rej', '⛔ Rechazadas']].filter(o => o[0] === 'all' || c[o[0]]).map(o => '<button type="button" class="pch' + (f === o[0] ? ' on' : '') + '" data-pst="' + o[0] + '">' + o[1] + ' <i>' + (c[o[0]] || 0) + '</i></button>').join('');
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-pcmore]'); if (!b) return; const c = b.closest('.pc'), on = !c.classList.contains('open'); document.querySelectorAll('.pc.open').forEach(x => { x.classList.remove('open'); x.querySelector('[data-pcmore]').setAttribute('aria-expanded', 'false'); }); if (on) { c.classList.add('open'); b.setAttribute('aria-expanded', 'true'); } });
 const socLine = d => { const x = dstats[d.id]; return x && (+x.likes || +x.comments || +x.clicks || +x.ok || +x.ko) ? '<span class="meta">♥ ' + x.likes + ' · 💬 ' + x.comments + ' · ' + x.clicks + ' clics' + (+x.ok || +x.ko ? ' · Código: 👍 ' + x.ok + ' 👎 ' + x.ko : '') + '</span>' : ''; };
 const emptyBox = t => '<div class="empty">' + t + '</div>';
 const ago = t => { if (!t) return 'Nunca'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return 'Ahora'; if (m < 60) return 'Hace ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'Hace ' + h + ' h'; return new Date(t).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }); };
@@ -718,7 +741,7 @@ function renderAdmin() {
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), PG.slice('rev', pend).map(d => item(d)).join('') + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? PG.slice('pro', v).map(d => item(d, 1)).join('') + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? (MQ_PC.matches ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' : PG.slice('pro', v).map(d => item(d, 1)).join('')) + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;
