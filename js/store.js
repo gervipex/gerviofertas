@@ -351,9 +351,11 @@ function priceHTML(d, p) {
 const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }); } catch (e) { return new Date(t).toDateString(); } };
 // Si alguna etiqueta (envío, vencimiento) no cabe en una línea, todas las tarjetas pasan a dos líneas: así siguen parejas.
 function fitChips() {
-  const g = $('grid'); if (!g) return; g.classList.remove('m2x');
+  const g = $('grid'); if (!g) return; g.classList.remove('m2s', 'm2xs');
   const over = m => { const r = m.getBoundingClientRect().right; return m.scrollWidth > m.clientWidth + 1 || [...m.children].some(c => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > r + 1); };
-  const chk = () => { if ([...g.querySelectorAll('.dc-m2')].some(over)) g.classList.add('m2x'); };
+  // Paso 1: "Vence en 3 días" → "3 días". Paso 2: sin íconos y letra un poco menor. Siempre en una sola línea.
+  const anyOver = () => [...g.querySelectorAll('.dc-m2')].some(over);
+  const chk = () => { g.classList.remove('m2s', 'm2xs'); if (anyOver()) { g.classList.add('m2s'); if (anyOver()) g.classList.add('m2xs'); } };
   setTimeout(chk, 30); if (document.fonts && document.fonts.ready) document.fonts.ready.then(chk);
 }
 addEventListener('resize', () => { clearTimeout(fitChips.t); fitChips.t = setTimeout(fitChips, 150); });
@@ -362,7 +364,7 @@ function card(d, isHot) {
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
   const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
-  const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
+  const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '"><i class="ce">' + ship.slice(0, ship.indexOf(' ') + 1) + '</i>' + ship.slice(ship.indexOf(' ') + 1) + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '"><i class="ce">⏰ </i><span class="xl">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span><span class="xs">' + (n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : n + ' días') + '</span></span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;

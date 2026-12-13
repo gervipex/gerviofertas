@@ -1339,7 +1339,8 @@ label:has(> .tr-note){position:relative}
 /* Título que crece con el texto */
 textarea.ttl-in{resize:none;overflow:hidden;line-height:1.35;min-height:38px;font:inherit;display:block}
 #fa label:has(#a-link),#fa label:has(#a-title){align-self:start}
-/* Etiquetas en dos líneas cuando alguna no cabe (todas las tarjetas igual) */
-#grid.m2x .deal.dc .dc-meta{grid-template-rows:auto 50px}
-#grid.m2x .dc-m2{flex-wrap:wrap;height:50px;align-content:flex-start;row-gap:4px}
-@media(max-width:700px){#grid.m2x:not(.listv) .dc-meta{grid-template-rows:auto 40px}#grid.m2x:not(.listv) .dc-m2{height:40px;row-gap:2px}}
+/* Etiquetas siempre en una línea: si no caben, se acortan */
+.mc .ce{font-style:normal}.mc .xs{display:none}
+#grid.m2s .mc .xl{display:none}#grid.m2s .mc .xs{display:inline}
+#grid.m2xs .mc .ce{display:none}#grid.m2xs .mc{padding:0 5px;letter-spacing:-.1px}
+#grid.m2xs:not(.listv) .mc{padding:0 4px;font-size:9px}
