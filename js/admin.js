@@ -268,13 +268,37 @@ const MODES = {
 };
 function setMode(m, msg) {
   mode = m; const [t, h, b] = MODES[m];
-  $('ltitle').textContent = t; $('lhelp').textContent = h; $('lbtn').textContent = b; $('lbtn').hidden = !b;
+  $('ltitle').textContent = m === 'in' ? greet() : t; $('lhelp').textContent = m === 'in' ? 'Entra con tu correo del equipo.' : h; $('lbtn-t').textContent = b; $('lbtn').hidden = !b;
   $('lerr').textContent = msg || '';
   for (const el of document.querySelectorAll('#fl [data-m]')) el.hidden = !el.dataset.m.split(' ').includes(m);
   $('l-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
   $('boot').hidden = true; $('login').hidden = false; $('app').hidden = true;
-  const f = document.querySelector('#fl label:not([hidden]) input'); if (f) f.focus();
+  if (m === 'in' && !$('l-email').value) { try { $('l-email').value = localStorage.getItem('ofx-login-email') || ''; } catch (e) {} }
+  const f = document.querySelector('#fl label:not([hidden]) input' + (m === 'in' && $('l-email').value ? ':not(#l-email)' : '')); if (f) f.focus();
+  loginExtras();
 }
+// Detalles de la pantalla de entrada: saludo según la hora, colores de Apariencia y cifras de la tienda.
+function greet() { const h = new Date().getHours(); return (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ' 👋'; }
+let lpDone = false;
+function loginExtras() {
+  if (lpDone || !db) return; lpDone = true;
+  loadTheme().catch(() => {});
+  const since = new Date(Date.now() - 7 * 864e5).toISOString();
+  const n = q => q.then(r => (r.error ? null : r.count), () => null);
+  const base = () => db.from('deals').select('id', { count: 'exact', head: true }).eq('status', 'pub');
+  Promise.all([n(base()), n(base().neq('code', '').not('code', 'is', null)), n(base().gte('published_at', since))]).then(([a, c, w]) => {
+    const fmt = x => x >= 1000 ? (x / 1000).toFixed(1).replace('.0', '').replace('.', ',') + ' mil' : String(x);
+    const items = [[a, 'promociones activas'], [c, 'con código de descuento'], [w, 'nuevas esta semana']].filter(x => x[0] != null);
+    if (!items.length) return;
+    $('lp-stats').innerHTML = items.map(x => '<div><b>' + fmt(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
+    $('lp-stats').hidden = false;
+  });
+}
+document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
+  const i = $(b.dataset.eye), show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña'); i.focus();
+}));
+for (const id of ['l-pass', 'l-pass2']) for (const ev of ['keydown', 'keyup']) $(id).addEventListener(ev, e => { if (e.getModifierState) $('lp-caps').hidden = !e.getModifierState('CapsLock'); });
 document.querySelectorAll('[data-to]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.to)));
 $('l-out').addEventListener('click', () => logout());
 
@@ -287,6 +311,7 @@ $('fl').addEventListener('submit', async e => {
     if (mode === 'in') {
       const { error } = await db.auth.signInWithPassword({ email, password: p });
       if (error) return err(humanError(error));
+      try { $('l-remember').checked ? localStorage.setItem('ofx-login-email', email) : localStorage.removeItem('ofx-login-email'); } catch (e) {}
       await afterSignIn();
     } else if (mode === 'up') {
       if (!email) return err('Escribe tu correo.');
@@ -314,7 +339,7 @@ $('fl').addEventListener('submit', async e => {
       if (error) return err('Código incorrecto o vencido. Intenta con el siguiente.');
       $('l-code').value = ''; await afterSignIn();
     }
-  } finally { $('lbtn').disabled = false; $('l-pass').value = ''; $('l-pass2').value = ''; }
+  } finally { $('lbtn').disabled = false; $('l-pass').value = ''; $('l-pass2').value = ''; $('lp-caps').hidden = true; for (const id of ['l-pass', 'l-pass2']) $(id).type = 'password'; }
 });
 
 async function afterSignIn() {
