@@ -294,6 +294,18 @@ function loginExtras() {
     $('lp-stats').hidden = false;
   });
 }
+// La parte de color sigue al mouse (luz y etiquetas que se mueven un poco).
+{
+  const art = document.querySelector('.lp-art'); let raf = 0, ev = null;
+  if (art && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    art.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; ev = e; if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0; const r = art.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+      art.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); art.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      art.style.setProperty('--px', (x - .5).toFixed(3)); art.style.setProperty('--py', (y - .5).toFixed(3));
+    }); });
+    art.addEventListener('pointerleave', () => { art.style.setProperty('--px', 0); art.style.setProperty('--py', 0); });
+  }
+}
 document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click', () => {
   const i = $(b.dataset.eye), show = i.type === 'password';
   i.type = show ? 'text' : 'password'; b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña'); i.focus();
