@@ -158,6 +158,15 @@
   <div id="s-act" class="sec"><div class="cardx"><ul class="logl" id="act-log"></ul></div></div>
 
   <div id="s-me" class="sec">
+   <form class="cardx prof" id="fprof" novalidate>
+    <h2>Mi perfil</h2>
+    <div class="prof-row">
+     <label class="prof-av" title="Cambiar foto"><span class="mav" id="pf-av"></span><input type="file" id="pf-file" accept="image/*" hidden><i aria-hidden="true">📷</i></label>
+     <label class="prof-u">Nombre de usuario <small>es lo que se ve en el panel, en vez de tu nombre o tu correo</small><input id="pf-user" maxlength="24" autocomplete="nickname" autocapitalize="none" placeholder="ej. gervi"></label>
+     <div class="prof-act"><button class="btn" type="submit">Guardar perfil</button><button class="btn alt" type="button" id="pf-del" hidden>Quitar foto</button></div>
+    </div>
+    <p class="err" id="pf-err" role="alert"></p>
+   </form>
    <div class="cols">
     <form class="cardx" id="fp" novalidate style="display:grid;gap:13px">
      <h2>Cambiar mi contraseña</h2>

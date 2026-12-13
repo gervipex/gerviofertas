@@ -389,7 +389,7 @@ function newDealsCheck() {
 
 /* ---------- Navegación ---------- */
 const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu perfil, tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
 function go(s) {
   { const io = $('igoffer'); if (io) io.remove(); const ad = $('a-done'); if (ad) ad.hidden = true; }
   if (s !== 'cfg') menuStyle();
@@ -440,7 +440,7 @@ function openDrawer() {
   const dr = $('mdrawer');
   $('m-grid').innerHTML = SECS.filter(x => !MAIN.includes(x[0]) && (!x[3] || isAdmin())).map(x => '<button type="button" data-s="' + x[0] + '"' + (x[0] === sec ? ' aria-current="true"' : '') + '><span class="mi">' + '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + '</svg></span><b>' + x[1] + '</b><small>' + x[2] + '</small></button>').join('');
   $('m-name').textContent = $('me-name').textContent; $('m-role').textContent = $('me-role').textContent;
-  $('m-av').textContent = ($('me-name').textContent || '?').trim().charAt(0).toUpperCase();
+  paintAv($('m-av'));
   dr.hidden = false; requestAnimationFrame(() => dr.classList.add('on')); document.body.classList.add('mlock');
 }
 function closeDrawer() {
@@ -462,7 +462,7 @@ function menuStyle(v) {
   B.classList.add('mv', 'mv-' + v);
   const me = document.querySelector('.side .me');
   if (me && !me.querySelector('.mav')) { const av = document.createElement('span'); av.className = 'mav'; me.prepend(av); }
-  const av = me && me.querySelector('.mav'); if (av) av.textContent = ($('me-name').textContent || 'G').trim().charAt(0).toUpperCase();
+  const av = me && me.querySelector('.mav'); if (av) paintAv(av);
   if (v === '2' && !$('nav-q')) {
     const w = document.createElement('label'); w.className = 'nav-q';
     w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nav-q" type="search" placeholder="Buscar en el menú" aria-label="Buscar en el menú"><kbd>/</kbd>';
@@ -736,6 +736,59 @@ async function uploadImage(file) {
   return db.storage.from('deal-images').getPublicUrl(path).data.publicUrl;
 }
 
+/* ---------- Mi perfil: nombre de usuario y foto (se guardan en la cuenta, sin tablas nuevas) ---------- */
+const meta = () => (me && me.user_metadata) || {};
+function meName(mine) { const u = (meta().username || '').trim(); return u ? '@' + u : ((mine && mine.name) || meta().name || 'Mi cuenta'); }
+function paintAv(el, src, name) {
+  if (!el) return; const a = src !== undefined ? src : meta().avatar;
+  const n = (name || meta().username || $('me-name').textContent || 'G').replace(/^@/, '').trim();
+  el.classList.toggle('img', !!a);
+  if (a) { el.textContent = ''; const im = document.createElement('img'); im.src = a; im.alt = ''; el.appendChild(im); }
+  else el.textContent = n.charAt(0).toUpperCase();
+}
+let pfAv; // foto elegida y aún sin guardar: undefined = sin cambio, '' = quitarla
+function renderProf() {
+  if (!$('fprof') || $('fprof').dataset.dirty) return;
+  pfAv = undefined; $('pf-user').value = meta().username || ''; $('pf-err').textContent = '';
+  paintAv($('pf-av')); $('pf-del').hidden = !meta().avatar;
+}
+async function uploadAvatar(file) {
+  const img = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = r.result; }; r.onerror = no; r.readAsDataURL(file); });
+  const s = Math.min(img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  cv.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256);
+  const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.86));
+  const path = 'avatar-' + crypto.randomUUID() + '.jpg';
+  const { error } = await db.storage.from('deal-images').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return db.storage.from('deal-images').getPublicUrl(path).data.publicUrl;
+}
+if ($('fprof')) {
+  const f = $('fprof'), dirty = () => { f.dataset.dirty = '1'; };
+  $('pf-user').addEventListener('input', () => { const v = $('pf-user').value, c = v.replace(/^@/, '').replace(/\s+/g, '_').replace(/[^\w.áéíóúñü-]/gi, ''); if (c !== v) $('pf-user').value = c; dirty(); });
+  $('pf-file').addEventListener('change', async () => {
+    const file = $('pf-file').files[0]; $('pf-file').value = ''; if (!file) return;
+    if (!/^image\//.test(file.type)) return ($('pf-err').textContent = 'Elige una imagen (JPG, PNG o WEBP).');
+    $('pf-err').textContent = ''; f.classList.add('busy');
+    try { pfAv = await uploadAvatar(file); paintAv($('pf-av'), pfAv, $('pf-user').value); $('pf-del').hidden = false; dirty(); }
+    catch (e) { $('pf-err').textContent = 'No se pudo subir la foto: ' + humanError(e); }
+    finally { f.classList.remove('busy'); }
+  });
+  $('pf-del').addEventListener('click', () => { pfAv = ''; paintAv($('pf-av'), '', $('pf-user').value); $('pf-del').hidden = true; dirty(); });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = $('pf-user').value.trim().replace(/^@/, '');
+    if (u && u.length < 3) return ($('pf-err').textContent = 'Usa al menos 3 letras para el nombre de usuario.');
+    const data = { username: u }; if (pfAv !== undefined) data.avatar = pfAv;
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    try {
+      const { data: r, error } = await db.auth.updateUser({ data });
+      if (error) return ($('pf-err').textContent = humanError(error));
+      if (r && r.user) me = r.user; else me.user_metadata = Object.assign({}, meta(), data);
+      delete f.dataset.dirty; toast('Perfil guardado'); renderAdmin();
+    } finally { btn.disabled = false; }
+  });
+}
+
 /* ---------- Publicar: qué se muestra y vista previa ---------- */
 let visHide = Object.assign({}, window.CZ.HIDE_NEW);
 const VIS_IC = { heart: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>', chat: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>', share: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/></svg>' };
@@ -935,7 +988,10 @@ function renderAdmin() {
   const nb = $('nb'); if (nb) { nb.textContent = pend.length; nb.hidden = !pend.length; }
   const nb2 = $('nb2'); if (nb2) { nb2.textContent = pend.length; nb2.hidden = !pend.length; }
   const mine = profiles.find(p => p.id === me.id);
-  $('me-name').textContent = (mine && mine.name) || me.email; $('me-role').textContent = ROLE[role] + ' · ' + me.email;
+  $('me-name').textContent = meName(mine); $('me-role').textContent = ROLE[role];
+  const sm = document.querySelector('.side .me');
+  if (sm && !sm.querySelector('.mav')) { const a = document.createElement('span'); a.className = 'mav'; sm.prepend(a); }
+  for (const av of document.querySelectorAll('.side .me .mav, #m-av')) paintAv(av);
   $('undo').hidden = !undo;
   if (sec === 'res') {
     // Avisa qué archivos SQL faltan por correr en Supabase.
@@ -982,7 +1038,7 @@ function renderAdmin() {
     $('c-rate-hint').textContent = settings.noCurrency ? 'falta activar: corre supabase/precios.sql en Supabase › SQL Editor' : 'se usa si apagas la automática o si no se puede consultar';
     window.CZ.fetchRate().then(r => { if (r && !settings.noCurrency) $('c-rate-hint').textContent = 'tasa de hoy: 1 USD = $' + Math.round(r).toLocaleString('es-CO') + ' COP. La fija se usa si apagas la automática'; });
   }
-  if (sec === 'me') renderMfa();
+  if (sec === 'me') { renderMfa(); renderProf(); }
 }
 $('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin); $('pcat').addEventListener('change', renderAdmin);
 $('cst').addEventListener('change', renderAdmin);
