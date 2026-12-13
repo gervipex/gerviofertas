@@ -113,6 +113,8 @@ h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.15}
 .more{display:block;text-align:center;color:inherit;border:1px solid var(--line);padding:12px;border-radius:999px;text-decoration:none;font-weight:600}
 .desc{white-space:pre-line;border-top:1px solid var(--line);padding-top:12px}
 small.note{color:var(--mute)}
+.how{border:1px solid var(--line);border-radius:14px;padding:4px 14px}.how summary{cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 0;font-weight:700;color:#6d28d9;list-style:none}.how summary::-webkit-details-marker{display:none}.how summary svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.how[open] summary{border-bottom:1px solid var(--line)}
+.how ol{margin:10px 0 6px;padding-left:20px;display:grid;gap:8px;font-size:15px}.how small{display:block;color:var(--mute);font-size:13px;padding-bottom:10px}
 @media(max-width:760px){.card{grid-template-columns:1fr}.pic{min-height:0;padding:18px}.pic img{max-height:260px}}
 </style>
 </head>
@@ -127,7 +129,8 @@ ${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? '<span class="tag">con el código</span>' : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
 ${d.shipping === 'costo' && Number(d.ship_cost) > 0 ? `<span class="tag">📦 Envío ${showCop ? cop(Number(d.ship_cost), rate) + ' COP' : money(Number(d.ship_cost))}</span>` : SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.code ? `<button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(d.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(d.code)}'},2000)"><i class="cs">✂</i><span>${esc(d.code)}</span></button>` : ''}
-<a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>
+${d.code ? `<details class="how"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar el código</summary><ol><li><b>Copia el código y abre ${esc(store)}.</b> Toca el botón «Copiar código y abrir ${esc(store)}».</li><li><b>Agrega el producto al carrito</b> y toca «Proceder al pago». Si ves un cupón con casilla, márcalo: se suma al código.</li><li><b>Pega el código</b> en «Código de regalo o promocional» y toca «Aplicar». Revisa que el descuento salga en el total.</li></ol><small>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</small></details>` : ''}
+<a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow"${d.code ? ` onclick="try{navigator.clipboard.writeText('${esc(d.code)}')}catch(e){}"` : ''}>${d.code ? 'Copiar código y abrir ' + esc(store) + ' ↗' : 'Ir a la promoción ↗'}</a>
 <a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>
 ${d.description ? `<div class="desc"><b>Descripción</b>\n${esc(d.description)}</div>` : ''}
 <small class="note">Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.</small>

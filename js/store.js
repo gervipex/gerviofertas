@@ -376,8 +376,8 @@ function card(d, isHot) {
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
       (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
-    '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
+    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+    '<div class="dc-act"><a class="dc-go" data-go' + (d.code ? ' data-cc="' + esc(d.code) + '"' : '') + ' href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">' + (d.code ? 'Copiar código e ir →' : 'Ir a la oferta →') + '</a>' +
     '</div><div class="dc-bar">' +
       (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
       '<button type="button" data-act="com" aria-label="Comentar">' + IC.chat + '<span>' + (x.comments || 0) + '</span></button>') +
@@ -406,7 +406,7 @@ async function dealClick(e) {
   if (b.dataset.copy) return copyCode(b);
   const act = b.dataset.act;
   if (act === 'det') return openDetail(id);
-  if (act === 'howto') return howTo(d, b);
+  if (act === 'howto') { if (HOWV() === 'b' && !art.classList.contains('pd')) { openDetail(id); return setTimeout(() => { const h = document.querySelector('#pd-body .howto'); if (h) howTo(d, h); }, 350); } return howTo(d, b); }
   if (act === 'com') { if ($('pdlg').open) closeDetail(true); return openComments(id); }
   if (act === 'share') return share(d);
   react(id, act, b);

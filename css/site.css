@@ -2108,3 +2108,9 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .hw-2{grid-template-columns:minmax(0,auto) auto;padding:0 10px}
 .hw-2 .hw-lines i{width:70px}.hw-2 .hw-ph.big{width:60px;height:60px}.hw-chk{max-width:120px}
 @media(max-width:600px){.hv-c .hw-foot{gap:6px}.hv-c .hw-foot .hw-go{flex:1 1 0;min-width:0;padding:0 10px;font-size:13.5px!important}.hv-c .hw-foot .btn{padding:0 14px}}
+/* Tarjeta: botón "Cómo aplicar" junto al código */
+.dc-cl:has(.howq){display:flex!important;align-items:center;justify-content:center;gap:6px}
+.dc-cl:has(.howq) .cupon{flex:1 1 auto;min-width:0}
+.howq{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);color:var(--tt,var(--tm,#6d28d9));display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .15s}
+.howq svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.howq:hover{background:color-mix(in srgb,var(--tm,#6d28d9) 10%,var(--card,#fff));transform:scale(1.06)}
