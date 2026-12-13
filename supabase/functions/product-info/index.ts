@@ -127,7 +127,11 @@ export function parseAmazon(html: string, finalUrl: string): Info {
 }
 // Galería de Amazon: todas las fotos del producto (la primera es la principal), en alta calidad, sin repetir.
 export function amazonImages(html: string, main = ''): string[] {
-  const zone = html.match(/'colorImages'\s*:\s*\{\s*'initial'\s*:\s*(\[[\s\S]*?\])\s*\}/)?.[1] || html.match(/"colorImages"\s*:\s*\{\s*"initial"\s*:\s*(\[[\s\S]*?\])\s*\}/)?.[1] || '';
+  // El bloque va desde 'colorImages' hasta 'colorToAsin'. No se corta en el primer «]}» porque cada foto trae
+  // un objeto «main» con tamaños ([300,300]) que lo cerraría antes de tiempo y dejaría solo la primera foto.
+  const at = html.search(/['"]colorImages['"]\s*:/);
+  let zone = at < 0 ? '' : html.slice(at, at + 300000);
+  const end = zone.search(/['"]colorToAsin['"]|['"]heroImage['"]|['"]holderRatio['"]/); if (end > 0) zone = zone.slice(0, end);
   const out: string[] = [];
   for (const b of zone.split(/\{\s*"hiRes"/).slice(1)) {
     const u = (b.match(/^\s*:\s*"(https:[^"]+)"/) || b.match(/"large"\s*:\s*"(https:[^"]+)"/) || [])[1];
@@ -336,7 +340,9 @@ Deno.serve(async (req) => {
     const hash = parseDealHash(url) || parseDealHash(page.url);
     let meta = parseGeneric(page.html, page.url);
     if (meta.title) meta.title = meta.title.replace(/\s*[|–-]\s*dealseek.*$/i, '');
-    if (hash && (!meta.title || !meta.image || (meta.images || []).length < 2)) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); if ((am.images || []).length > (meta.images || []).length) meta.images = am.images; } catch { /* sigue */ } }
+    // Las fotos salen siempre de Amazon (la galería completa del producto). Las de la página de dealseek
+    // son banners de la promoción; solo se usan si Amazon no responde.
+    if (hash) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); if ((am.images || []).length) { meta.images = am.images; if (am.image) meta.image = am.image; } } catch { /* sigue */ } }
     info = hash ? { ...hash, title: meta.title || '', image: meta.image || '', images: meta.images || [], ok: true } : meta;
   } else if (AMZ.test(host)) info = parseAmazon(page.html, page.url);
   else if (OFZ.test(host)) info = parseOfertu(page.html);
