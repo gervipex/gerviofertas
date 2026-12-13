@@ -398,18 +398,61 @@ function renderRecent() {
 async function dealClick(e) {
   const art = e.target.closest('.deal,.mdeal,.pd'); if (!art) return;
   const id = art.dataset.id, d = deals.find(x => x.id === id);
-  if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => livePing('click')); return; }
+  const gg = e.target.closest('[data-go]'); if (gg && gg.dataset.cc) { const c = gg.dataset.cc; try { navigator.clipboard.writeText(c); toast('Código ' + c + ' copiado. Pégalo al pagar.'); } catch (x) {} }
+  if (gg) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => livePing('click')); return; }
   const b = e.target.closest('[data-copy],[data-act]');
   // Tocar la tarjeta (fuera de los botones) abre el detalle.
   if (!b) { if (!art.classList.contains('pd') && !e.target.closest('a,button,code')) openDetail(id); return; }
   if (b.dataset.copy) return copyCode(b);
   const act = b.dataset.act;
   if (act === 'det') return openDetail(id);
+  if (act === 'howto') return howTo(d, b);
   if (act === 'com') { if ($('pdlg').open) closeDetail(true); return openComments(id); }
   if (act === 'share') return share(d);
   react(id, act, b);
 }
 $('grid').addEventListener('click', dealClick);
+
+/* ---------- Guía "Cómo aplicar" el código ---------- */
+// Estilo de la guía: se elige en Apariencia (a, b o c).
+const HOWV = () => { const sp = window.CZ.theme.split(window._thRaw || window.CZ.theme.cached()); const v = (sp.panel && sp.panel.howto) || (sp.store && sp.store.howto) || 'a'; return ['a', 'b', 'c'].includes(v) ? v : 'a'; };
+const hEsc = s => esc(String(s == null ? '' : s));
+function howIll(n, d) {
+  const code = hEsc(d.code), store = hEsc(storeOf(d));
+  const ptr = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
+  if (n === 1) return '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>US$' + hEsc(d.price_now != null ? d.price_now : '19,99') + '</b></div></div><span class="hw-chip">✂ ' + code + '</span><span class="hw-btn">Copiar código y abrir ' + store + ' ↗' + ptr + '</span></div>';
+  if (n === 2) return '<div class="hw-ill hw-2"><div class="hw-page"><span class="hw-ph big"></span><div class="hw-lines"><i></i><i></i><i class="s"></i><label class="hw-chk"><span>✓</span>Cupón extra: márcalo si aparece</label></div></div><div class="hw-buy"><span class="hw-b1">Agregar al carrito' + ptr + '</span><span class="hw-b2">Proceder al pago</span></div></div>';
+  return '<div class="hw-ill hw-3"><div class="hw-pay"><small>Código de regalo o promocional</small><div class="hw-field"><span class="hw-in">' + code + '<i class="hw-caret"></i></span><span class="hw-ap">Aplicar' + ptr + '</span></div><div class="hw-ok"><span>✓</span>Descuento aplicado a tu pedido</div></div></div>';
+}
+function howSteps(d, compact) {
+  const store = hEsc(storeOf(d));
+  const S = [
+    ['Copia el código y abre ' + store, 'Toca el botón <b>«Copiar código y abrir ' + store + '»</b>. El código queda copiado y se abre el producto.'],
+    ['Agrega el producto al carrito', 'En ' + store + ' elige talla o color si hace falta, toca <b>Agregar al carrito</b> y luego <b>Proceder al pago</b>. Si ves un cupón con casilla, márcalo: se suma al código.'],
+    ['Pega el código al pagar', 'Busca el campo <b>«Código de regalo o promocional»</b>, mantén presionado para pegar y toca <b>Aplicar</b>. Revisa que el descuento salga en el total.']
+  ];
+  return '<ol class="hw-steps' + (compact ? ' cmp' : '') + '">' + S.map((x, i) => '<li class="hw-st" data-st="' + (i + 1) + '"><div class="hw-h"><span class="hw-n">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p></div></div>' + (compact ? '' : howIll(i + 1, d)) + '</li>').join('') + '</ol>' +
+    '<p class="hw-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</p>';
+}
+function howTo(d, btn) {
+  const v = HOWV();
+  if (v === 'b') { const w = $('howin'); if (!w) return; w.hidden = !w.hidden; btn.setAttribute('aria-expanded', String(!w.hidden)); if (!w.hidden) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  let dl = $('howdlg');
+  if (!dl) { dl = document.createElement('dialog'); dl.id = 'howdlg'; dl.className = 'howdlg'; document.body.appendChild(dl); dl.addEventListener('click', e => { if (e.target === dl || e.target.closest('[data-hclose]')) dl.close(); }); }
+  const go = '<a class="go hw-go" data-hclose href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" data-cc="' + hEsc(d.code) + '" target="_blank" rel="noopener sponsored nofollow">Copiar código y abrir ' + hEsc(storeOf(d)) + ' ↗</a>';
+  dl.className = 'howdlg hv-' + v;
+  dl.innerHTML = '<div class="hw-top"><div><h2>Cómo usar el código</h2><p>3 pasos para que el descuento te salga en ' + hEsc(storeOf(d)) + '.</p></div><button type="button" class="x" data-hclose aria-label="Cerrar">✕</button></div>' +
+    '<div class="hw-body">' + howSteps(d, false) + '</div>' +
+    '<div class="hw-foot">' + (v === 'c' ? '<div class="hw-dots"><i class="on"></i><i></i><i></i></div><button type="button" class="btn alt hw-prev" disabled>Atrás</button><button type="button" class="btn hw-next">Siguiente</button>' + go.replace('class="go hw-go"', 'class="go hw-go" hidden') : '<button type="button" class="btn alt" data-hclose>Entendido</button>' + go) + '</div>';
+  const cc = dl.querySelector('.hw-go'); cc.addEventListener('click', () => { try { navigator.clipboard.writeText(d.code); toast('Código ' + d.code + ' copiado. Pégalo al pagar.'); } catch (x) {} st(d.id).clicks++; if (db) db.rpc('add_click', { did: d.id }).then(() => livePing('click'), () => {}); });
+  if (v === 'c') {
+    let i = 0; const L = dl.querySelectorAll('.hw-st'), D = dl.querySelectorAll('.hw-dots i'), P = dl.querySelector('.hw-prev'), N = dl.querySelector('.hw-next');
+    const show = () => { L.forEach((x, k) => x.classList.toggle('on', k === i)); D.forEach((x, k) => x.classList.toggle('on', k === i)); P.disabled = i === 0; N.hidden = i === L.length - 1; cc.hidden = i !== L.length - 1; };
+    P.onclick = () => { if (i > 0) { i--; show(); } }; N.onclick = () => { if (i < L.length - 1) { i++; show(); } };
+    D.forEach((x, k) => x.onclick = () => { i = k; show(); }); show();
+  }
+  dl.showModal();
+}
 
 async function copyCode(b) {
   if (b.classList.contains('cupon')) {
@@ -501,11 +544,11 @@ function detail(d) {
     '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : catName(d.category)) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
     (d._hexp ? '' : '<span class="exp ' + ec + '">' + et + '</span>') + shipBadge(d) +
-    (d.code ? '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
-      '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
+    (d.code ? '<div class="pd-cuph"><span>Código de descuento</span><button type="button" class="howto" data-act="howto" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar</button></div>' + '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
+      (HOWV() === 'b' ? '<div class="howin" id="howin" hidden>' + howSteps(d, true) + '</div>' : '') + '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
       : '<div class="spacer"></div>') +
-    '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la promoción ↗</a>' +
+    '<a class="go big" data-go' + (d.code ? ' data-cc="' + esc(d.code) + '"' : '') + ' href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">' + (d.code ? 'Copiar código y abrir ' + esc(storeOf(d)) + ' ↗' : 'Ir a la promoción ↗') + '</a>' +
     '<div class="social pd-social">' +
       (d._hsoc ? '' : '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
       '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>') +
@@ -631,7 +674,7 @@ async function load() {
       for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
-  window.CZ.theme.get().then(r => window.CZ.theme.apply(r.theme, 'store'), () => {});
+  window.CZ.theme.get().then(r => { window._thRaw = r.theme; window.CZ.theme.apply(r.theme, 'store'); }, () => {});
   if (s.data) { settings = s.data; if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas'; applySettings(); }
   RATE = await copRate(settings); window.CZ.CALC.rate = RATE;
   loadFlyers();

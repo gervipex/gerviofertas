@@ -30,7 +30,7 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu);
+  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto);
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
@@ -1087,6 +1087,7 @@ $('ap').addEventListener('click', e => {
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
   else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
+  else if (b.closest('#ap-how')) t.howto = b.dataset.v;
   else if (b.closest('#ap-menu')) { t.menu = b.dataset.v; menuStyle(t.menu); }
   else if (b.closest('#ap-ntc')) { t.notice = b.dataset.v; const d = deals.filter(x => x.status === 'pub').sort((x, y) => String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0]; if (d) igOffer(d.id, t.notice, true); }
   else return;
@@ -1098,6 +1099,8 @@ async function saveTheme(nt, msg) {
   const pn = sc === 'store' ? sp.panel : nt, st = sc === 'panel' ? sp.store : nt;
   if (nt) nt = Object.assign({}, nt, { scope: undefined });
   const t = pn || st ? { panel: sc === 'store' ? sp.panel : nt, store: sc === 'panel' ? sp.store : nt } : null;
+  // La guía de la tienda vale igual sin importar a qué se aplique el tema.
+  if (t && nt) for (const k of ['panel', 'store']) if (t[k]) t[k] = Object.assign({}, t[k], { howto: nt.howto });
   if (themeMissing) { try { t ? localStorage.setItem('ofx-theme-local', JSON.stringify(t)) : localStorage.removeItem('ofx-theme-local'); } catch (e) {} }
   else {
     const { error } = await db.from('settings').update({ theme: t, updated_at: new Date().toISOString() }).eq('id', 1);
