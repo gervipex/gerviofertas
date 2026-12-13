@@ -1701,3 +1701,18 @@ dialog.igb.v-oscuro{--card:#1e1b24;--ink:#f5f3f8;--mute:#aaa3b6;--line:#2e2a36;-
 .vis-l.v-b .sw.nd{border-style:dashed!important;opacity:.7;text-decoration:none!important}
 .vis-l.v-b .sw.nd .vis-nc,.vis-l.v-b .sw .vis-nc{display:inline;font-size:10.5px;font-weight:500;color:var(--mute);text-decoration:none}
 .vis-l .sw .vis-nc{display:inline-block!important}
+/* Resumen: las gráficas toman los colores de Apariencia */
+.adm{--d1:var(--tt,light-dark(#6d28d9,#b18cff));--d2:var(--ta,#f59e0b)}
+.adm .fb i{background:linear-gradient(90deg,var(--d1),var(--d2))}
+.adm .cc i{background:linear-gradient(180deg,var(--d2),var(--d1))}
+.adm .tr:first-child .tr-n{background:linear-gradient(135deg,var(--d1),var(--d2));color:#fff}
+.adm #anav button[aria-current=true] .ni{background:linear-gradient(135deg,var(--tm,#ff9a1f),var(--ta,#e8293f))}
+.adm #anav button[aria-current=true]::before{background:linear-gradient(var(--ta,#ffe14d),var(--tm,#ff9a1f))}
+/* Mostrar en la publicación: píldoras compactas, varias por fila */
+.vis-l.v-b{gap:6px;padding:8px}
+.vis-l.v-b .sw{padding:5px 10px 5px 25px;font-size:12.5px;border-bottom:1px solid var(--line)!important}
+.vis-l.v-b .sw::before{left:8px;width:12px;height:12px;margin-top:-6px}
+.vis-l.v-b .sw.nd .vis-nc{display:none!important}
+.vis-l.v-b .sw .vis-nc{font-size:10px}
+/* Publicar: sin estirar los paneles, así no queda hueco abajo */
+@media(min-width:1101px){.pub-g{align-items:start}.pub-f,.vis{height:auto}.vis{position:sticky;top:16px}.vis-pv{flex:none}}
