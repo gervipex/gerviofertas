@@ -7,6 +7,7 @@ const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
 let igOk = true, igShared = new Set();
+let cals = [], calOk = true;
 let sharesOk = false, statsSig = '';
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 let liveCh = null;
@@ -394,7 +395,9 @@ async function loadAll() {
   ]).catch(e => [{ error: e }, { error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st, shq], fl, ig] = await Promise.all([Promise.all(q), soc, flq, igq, dashLoad().catch(() => {}), loadTheme()]);
+  const caq = db.from('calendario').select('*').order('day').then(r => r, e => ({ error: e }));
+  const [[d, a, s, p, i], [c, st, shq], fl, ig, ca] = await Promise.all([Promise.all(q), soc, flq, igq, caq, dashLoad().catch(() => {}), loadTheme()]);
+  calOk = !ca.error; cals = ca.data || [];
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
@@ -425,8 +428,8 @@ function newDealsCheck() {
 }
 
 /* ---------- Navegación ---------- */
-const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
-const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu perfil, tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
+const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
+const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['cal', 'Calendario', 'Días de bancos y eventos de Amazon para Colombia, para que no se te pase ninguno'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu perfil, tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
 function go(s) {
   { const io = $('igoffer'); if (io) io.remove(); const ad = $('a-done'); if (ad) ad.hidden = true; }
   if (s !== 'cfg') menuStyle();
@@ -516,7 +519,7 @@ function boot() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
   if (location.hash === '#crear') history.replaceState(null, '', location.pathname);
   // Menú lateral agrupado.
-  const NAVG = [['Principal', ['res', 'rev', 'pro', 'new']], ['Contenido', ['fly', 'com']], ['Equipo', ['usr', 'act']], ['Tu cuenta', ['me', 'cfg']]];
+  const NAVG = [['Principal', ['res', 'rev', 'pro', 'new', 'cal']], ['Contenido', ['fly', 'com']], ['Equipo', ['usr', 'act']], ['Tu cuenta', ['me', 'cfg']]];
   $('anav').innerHTML = NAVG.map(g => { const v = SECS.filter(x => g[1].includes(x[0]) && (!x[3] || isAdmin())); return v.length ? '<small class="ngrp">' + g[0] + '</small>' + v.map(x => '<button type="button" data-s="' + x[0] + '"><span class="ni"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg></span>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('') : ''; }).join('');
   $('adm-url').textContent = ADMIN_URL + '#crear';
   menuStyle();
@@ -529,6 +532,7 @@ function boot() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, reloadSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, reloadSoon)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'flyers' }, reloadSoon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'calendario' }, reloadSoon)
       .subscribe();
     // Aviso en vivo a la tienda (y a otros paneles abiertos) cuando cambian los ajustes o la apariencia.
     liveCh = db.channel('gervi-live', { config: { broadcast: { self: false } } })
@@ -1076,6 +1080,7 @@ function renderAdmin() {
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);
     if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
+    if (db && !calOk) miss.push(['calendario.sql', 'fechas que agregues al Calendario de promociones']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
     $('res-pend').innerHTML = pend.length ? '<div class="pc-grid">' + pend.slice(0, 2).map(pcard).join('') + '</div>' : emptyBox('Nada pendiente.');
@@ -1086,6 +1091,7 @@ function renderAdmin() {
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), '<div class="pc-grid">' + PG.slice('rev', pend).map(pcard).join('') + '</div>' + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value, cf = pcatFill(); const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!cf || d.category === cf) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f + '|' + cf); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
+  if (sec === 'cal') renderCal();
   if (sec === 'com') {
     const f = $('cst').value;
     const v = comments.filter(c => f === 'all' || (f === 'hid' ? c.hidden : !c.hidden));
@@ -1452,5 +1458,124 @@ if (db) {
       await loadAll(); renderAdmin();
     }
   });
+}
+
+/* ---------- Calendario de promociones ---------- */
+// Fechas fijas encontradas en internet (noticias, bancos y páginas de ofertas), revisadas el 13 de diciembre de 2026.
+// Amazon y los bancos no publican un listado oficial: cuando algo cambie, se corrige aquí o se agrega una fecha desde el panel.
+{
+const CAL_CHECKED = '13 de diciembre de 2026';
+const CAL_KIND = { bc: 'Bancolombia / Nequi', dv: 'Davivienda', otro: 'Otro banco', am: 'Amazon', yo: 'Mis notas' };
+const CAL_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const CAL_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const ck = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const cp = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const cToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+const cDays = s => Math.round((cp(s) - cToday()) / 864e5);
+const cNice = s => { const d = cp(s); return CAL_DIA[d.getDay()] + ' ' + d.getDate() + ' de ' + CAL_MES[d.getMonth()]; };
+const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+const BC = { name: 'Bancolombia', promo: 'BANCOLMARTES', code: 'BANCOLMARTES', off: 10, type: 'usd', min: 60, cards: ['Tarjetas Bancolombia', 'Tarjeta Nequi'] };
+const DV = { name: 'Davivienda', promo: 'CASITA', code: 'CASITA', off: 10, type: 'usd', cards: ['Tarjetas Davivienda', 'Daviplata'] };
+const CAL_FIXED = (() => {
+  const out = [];
+  // BANCOLMARTES: primer martes de cada mes.
+  for (let y = 2026; y <= 2027; y++) for (let m = 0; m < 12; m++) {
+    const d = new Date(y, m, 1); while (d.getDay() !== 2) d.setDate(d.getDate() + 1);
+    out.push({ day: ck(d), kind: 'bc', title: 'BANCOLMARTES', code: 'BANCOLMARTES', tag: 'Primer martes de cada mes', bank: BC,
+      info: 'US$10 de descuento en compras desde US$60 en Amazon.com pagando con tarjetas Bancolombia (crédito Visa, Mastercard o Amex, o débito Mastercard). Confirma si aplica con la tarjeta Nequi.' });
+  }
+  // CASITA (Davivienda): los jueves. Confirmado hasta el 17 de diciembre de 2026; después hay que revisar que siga.
+  for (let d = new Date(2026, 11, 3); d <= new Date(2027, 0, 28); d.setDate(d.getDate() + 7)) {
+    const ok = d <= new Date(2026, 11, 17);
+    out.push({ day: ck(d), kind: 'dv', title: 'CASITA', code: 'CASITA', tag: ok ? 'Confirmado' : 'Por confirmar', bank: DV,
+      info: 'US$10 de descuento en Amazon.com los jueves pagando con Davivienda, DaviPlata o DAVIbank.' + (ok ? '' : ' Revisa que siga activo esta semana.') });
+  }
+  // Eventos de Amazon en Colombia. Los de 2027 repiten las fechas de 2026 hasta que Amazon anuncie las reales.
+  const ev = (day, until, title, tag, info) => out.push({ day, until, kind: 'am', title, code: '', tag, info });
+  ev('2026-06-23', '2026-06-26', 'Prime Day', 'Fue así en 2026', 'Prime Day en Colombia, con descuentos de hasta 50% para miembros Prime.');
+  ev('2026-10-06', '2026-10-07', 'Mega Ofertas Prime', 'Fue así en 2026', 'Mega Ofertas Amazon Prime para adelantar las compras de fin de año.');
+  ev('2026-11-19', '2026-11-30', 'Black Friday', 'Fue así en 2026', 'Black Friday y Cyber Monday: 12 días seguidos de ofertas.');
+  ev('2027-06-23', '2027-06-26', 'Prime Day', 'Fecha estimada', 'En 2026 fue del 23 al 26 de junio. Amazon anuncia la fecha real unas semanas antes.');
+  ev('2027-10-06', '2027-10-07', 'Mega Ofertas Prime', 'Fecha estimada', 'En 2026 fue el 6 y 7 de octubre.');
+  ev('2027-11-19', '2027-11-30', 'Black Friday', 'Fecha estimada', 'En 2026 fue del 19 al 30 de noviembre.');
+  return out.map(e => Object.assign({ id: 'f-' + e.kind + e.day }, e));
+})();
+const CAL = { y: null, m: 0, sel: null, f: 'all', form: false };
+const calAll = () => CAL_FIXED.concat(cals.map(r => ({ id: r.id, own: true, day: r.day, until: r.until, kind: CAL_KIND[r.kind] ? r.kind : 'otro', title: r.title, code: r.code || '', info: r.info || '', tag: 'Agregada por ti',
+  bank: r.code && ['bc', 'dv'].includes(r.kind) ? { name: r.kind === 'bc' ? 'Bancolombia' : 'Davivienda', promo: r.code, code: r.code } : r.code && r.kind === 'otro' ? { name: '', promo: r.code, code: r.code } : null })));
+const onDay = (e, k) => e.day <= k && (e.until || e.day) >= k;
+const evTxt = e => e.kind === 'bc' ? 'Bancol martes' : e.code || e.title;
+
+window.renderCal = () => {
+  const box = $('s-cal'), T = cToday(), tk = ck(T);
+  if (CAL.y === null) { CAL.y = T.getFullYear(); CAL.m = T.getMonth(); CAL.sel = tk; }
+  const all = calAll(), vis = all.filter(e => CAL.f === 'all' || e.kind === CAL.f);
+  const nx = all.filter(e => e.kind !== 'yo' && (e.until || e.day) >= tk).sort((a, b) => a.day < b.day ? -1 : 1)[0];
+  let top = '';
+  if (nx) {
+    const n = cDays(nx.day), big = n <= 0 ? 'HOY' : n, unit = n <= 0 ? (nx.until && nx.until > tk ? 'EN CURSO' : '') : n === 1 ? 'DÍA' : 'DÍAS';
+    top = '<section class="cl-top"><div class="cl-n"><b>' + big + '</b><small>' + unit + '</small></div><div class="cl-tx"><small>La próxima</small><b>' + esc(cap(cNice(nx.day)) + ' · ' + nx.title + (nx.kind === 'am' ? '' : ' · ' + CAL_KIND[nx.kind])) + '</b><span>' + esc(nx.info) + '</span></div><div class="cl-acts">' +
+      (nx.code ? '<button type="button" class="cl-y" data-ccopy="' + esc(nx.code) + '">Copiar ' + esc(nx.code) + '</button>' : '') + '<button type="button" class="cl-g" data-cpub="' + esc(nx.id) + '">Publicar esta promoción</button></div></section>';
+  }
+  const chips = '<div class="cl-chips" role="group" aria-label="Filtrar">' + [['all', 'Todas']].concat(Object.entries(CAL_KIND)).map(([k, l]) => '<button type="button" data-cf="' + k + '" aria-pressed="' + (CAL.f === k) + '">' + (k === 'all' ? '' : '<i class="cl-dot k-' + k + '"></i>') + l + '</button>').join('') + '</div>';
+  const first = new Date(CAL.y, CAL.m, 1), start = new Date(CAL.y, CAL.m, 1 - ((first.getDay() + 6) % 7));
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = ck(d), out = d.getMonth() !== CAL.m;
+    if (i >= 35 && out) break;
+    const evs = out ? [] : vis.filter(e => onDay(e, k));
+    cells += '<button type="button" class="cl-d' + (out ? ' out' : '') + (d < T ? ' past' : '') + (k === tk ? ' today' : '') + (k === CAL.sel ? ' sel' : '') + '" data-cd="' + k + '" aria-label="' + esc(cNice(k) + (evs.length ? ': ' + evs.map(e => e.title).join(', ') : '')) + '"><span class="cl-dn">' + d.getDate() + '</span>' +
+      evs.slice(0, 3).map(e => '<span class="cl-ev k-' + e.kind + '">' + esc(evTxt(e)) + '</span>').join('') + (evs.length > 3 ? '<span class="cl-more">+' + (evs.length - 3) + '</span>' : '') + '</button>';
+  }
+  const sel = vis.filter(e => onDay(e, CAL.sel));
+  const card = e => '<div class="cl-card"><div class="cl-tags"><span class="cl-tag k-' + e.kind + '">' + CAL_KIND[e.kind] + '</span><span class="cl-tag cl-t2">' + esc(e.tag) + '</span></div><b>' + esc(e.title) + '</b>' +
+    (e.until && e.until !== e.day ? '<small class="meta">Del ' + esc(cNice(e.day)) + ' al ' + esc(cNice(e.until)) + '</small>' : '') + (e.info ? '<p>' + esc(e.info) + '</p>' : '') +
+    (e.code ? '<div class="cl-cr"><span class="cl-code">' + esc(e.code) + '</span><button type="button" class="btn alt" data-ccopy="' + esc(e.code) + '">Copiar código</button></div>' : '') +
+    '<div class="cl-cr">' + (e.kind !== 'yo' ? '<button type="button" class="btn" data-cpub="' + esc(e.id) + '">Publicar esta promoción</button>' : '') + (e.own ? '<button type="button" class="btn alt" data-cdel="' + esc(e.id) + '">Borrar</button>' : '') + '</div></div>';
+  const kOpts = Object.entries(CAL_KIND).map(([k, l]) => '<option value="' + k + '"' + (k === (CAL.f === 'all' ? 'yo' : CAL.f) ? ' selected' : '') + '>' + l + '</option>').join('');
+  const form = !CAL.form ? '' : !calOk ? '<div class="warnbox">Para guardar fechas propias, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/calendario.sql" target="_blank" rel="noopener">calendario.sql</a> en Supabase › SQL Editor.</div>' :
+    '<form class="cl-form" id="cal-f" novalidate><b>Agregar fecha</b><div class="row"><label>Fecha<input type="date" name="day" value="' + CAL.sel + '" required></label><label>Hasta <small>opcional</small><input type="date" name="until"></label></div>' +
+    '<label>Qué es<input name="title" maxlength="80" placeholder="Ej. Nu: 10% con tarjeta" required></label><div class="row"><label>Tipo<select name="kind">' + kOpts + '</select></label><label>Código <small>opcional</small><input name="code" maxlength="40" placeholder="Ej. BANCOLMARTES" autocapitalize="characters"></label></div>' +
+    '<label>Detalle <small>opcional</small><textarea name="info" maxlength="300" placeholder="Descuento, compra mínima, tarjetas…"></textarea></label><p class="err" id="cal-err" role="alert"></p><div class="acts"><button class="btn" type="submit">Guardar fecha</button><button class="btn alt" type="button" data-cform="0">Cancelar</button></div></form>';
+  box.innerHTML = top + chips + '<div class="cl-wrap"><section class="cardx cl-mo"><div class="cl-mh"><h2>' + cap(CAL_MES[CAL.m]) + ' ' + CAL.y + '</h2><div class="cl-nav"><button type="button" data-cm="-1" aria-label="Mes anterior">‹</button><button type="button" data-cm="0">Hoy</button><button type="button" data-cm="1" aria-label="Mes siguiente">›</button></div></div>' +
+    '<div class="cl-grid cl-wd" aria-hidden="true"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div><div class="cl-grid">' + cells + '</div></section>' +
+    '<section class="cardx cl-det"><div class="cl-mh"><div><small class="cl-k">Día seleccionado</small><h2>' + esc(cap(cNice(CAL.sel))) + '</h2></div><button type="button" class="btn alt" data-cform="1">+ Agregar fecha</button></div>' +
+    (sel.length ? sel.map(card).join('') : '<p class="meta">No hay promociones este día. Toca otro día en el calendario.</p>') + form + '</section></div>' +
+    '<p class="meta cl-foot">Fechas revisadas por última vez el ' + CAL_CHECKED + '. Salen de noticias y páginas de ofertas, porque Amazon y los bancos no publican un listado oficial: confírmalas antes de publicar.</p>';
+};
+let calBound = false;
+const calBind = () => {
+  if (calBound) return; calBound = true;
+  const box = $('s-cal');
+  box.addEventListener('click', async ev => {
+    const b = ev.target.closest('button'); if (!b || !box.contains(b)) return;
+    if (b.dataset.cm !== undefined) { const n = +b.dataset.cm; if (!n) { const T = cToday(); CAL.y = T.getFullYear(); CAL.m = T.getMonth(); CAL.sel = ck(T); } else { const d = new Date(CAL.y, CAL.m + n, 1); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); } return renderCal(); }
+    if (b.dataset.cd) { CAL.sel = b.dataset.cd; const d = cp(b.dataset.cd); if (d.getMonth() !== CAL.m) { CAL.y = d.getFullYear(); CAL.m = d.getMonth(); } renderCal(); const det = box.querySelector('.cl-det'); if (det && innerWidth < 900) det.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (b.dataset.cf) { CAL.f = b.dataset.cf; return renderCal(); }
+    if (b.dataset.cform) { CAL.form = b.dataset.cform === '1'; renderCal(); const f = $('cal-f'); if (f) f.elements.title.focus(); return; }
+    if (b.dataset.ccopy) { const c = b.dataset.ccopy; try { await navigator.clipboard.writeText(c); toast('Código copiado: ' + c); } catch (e) { toast('Código: ' + c); } return; }
+    if (b.dataset.cpub) {
+      const e = calAll().find(x => x.id === b.dataset.cpub); if (!e) return;
+      go('new'); resetA();
+      if (e.bank) { bankSet(Object.assign({}, e.bank, { until: e.until || e.day })); toast('El código ' + e.bank.code + ' ya quedó puesto. Solo falta el producto.'); }
+      return;
+    }
+    if (b.dataset.cdel) {
+      const e = cals.find(x => x.id === b.dataset.cdel); if (!e) return;
+      if (await confirmBox('¿Borrar “' + e.title + '” del calendario?', 'Solo se borra del calendario del panel.')) await run(db.from('calendario').delete().eq('id', e.id), 'Fecha borrada');
+    }
+  });
+  box.addEventListener('submit', async ev => {
+    if (ev.target.id !== 'cal-f') return; ev.preventDefault();
+    const f = ev.target.elements, v = { day: f.day.value, until: f.until.value || null, kind: f.kind.value, title: f.title.value.trim(), code: f.code.value.trim().toUpperCase().replace(/\s+/g, ''), info: f.info.value.trim() };
+    const err = t => { $('cal-err').textContent = t; };
+    if (!v.day) return err('Elige la fecha.');
+    if (v.title.length < 2) return err('Escribe qué promoción es.');
+    if (v.until && v.until < v.day) return err('La fecha “Hasta” no puede ser antes de la fecha de inicio.');
+    CAL.form = false; CAL.sel = v.day;
+    if (await run(db.from('calendario').insert(v), 'Fecha agregada al calendario')) db.rpc('log_action', { msg: 'Agregó al calendario: ' + v.title });
+  });
+};
+const _rc = window.renderCal; window.renderCal = () => { calBind(); _rc(); };
 }
 }
