@@ -349,26 +349,28 @@
     if (!el.closest('.logo,.brand') || !m) { el.textContent = name; return; }
     el.textContent = m[1]; const b = document.createElement('b'); b.textContent = m[2]; el.append(b);
   };
-  // Paginación de 10 en 10 para listados (tienda y panel).
-  const PG_SIZE = 10, pgNow = {}, pgSig = {};
+  // Paginación para listados (tienda y panel).
+  // Tamaño por listado: tienda 20, Promociones e Historias en lote 12, el resto 10.
+  const PG_SIZES = { shop: 20, pro: 12, igb: 12 }, pgNow = {}, pgSig = {};
+  const SZ = key => PG_SIZES[key] || 10;
   const pg = {
-    size: PG_SIZE,
+    size: 10, sizeOf: SZ,
     // Ajusta la página de un listado; si cambió el filtro (sig), vuelve a la 1.
     of(key, total, sig) {
       if (sig !== undefined && pgSig[key] !== sig) { pgSig[key] = sig; pgNow[key] = 1; }
-      const n = Math.max(1, Math.ceil(total / PG_SIZE));
+      const n = Math.max(1, Math.ceil(total / SZ(key)));
       return (pgNow[key] = Math.min(Math.max(1, pgNow[key] || 1), n));
     },
-    inPage: (key, i) => { const p = pgNow[key] || 1; return i >= (p - 1) * PG_SIZE && i < p * PG_SIZE; },
+    inPage: (key, i) => { const p = pgNow[key] || 1, z = SZ(key); return i >= (p - 1) * z && i < p * z; },
     slice: (key, arr) => arr.filter((x, i) => pg.inPage(key, i)),
     set: (key, p) => { pgNow[key] = p; },
     html(key, total, tag) {
-      const n = Math.ceil(total / PG_SIZE); if (n <= 1) return '';
+      const z = SZ(key), n = Math.ceil(total / z); if (n <= 1) return '';
       const p = pgNow[key] || 1, nums = [];
       for (let i = 1; i <= n; i++) if (i === 1 || i === n || Math.abs(i - p) <= 1 || (p <= 3 && i <= 4) || (p >= n - 2 && i >= n - 3)) nums.push(i);
       let out = '', last = 0;
       for (const i of nums) { if (i - last > 1) out += '<span class="pg-gap">…</span>'; out += '<button type="button" data-pgk="' + key + '" data-pg="' + i + '"' + (i === p ? ' aria-current="page"' : '') + '>' + i + '</button>'; last = i; }
-      const a = (p - 1) * PG_SIZE + 1, b = Math.min(total, p * PG_SIZE);
+      const a = (p - 1) * z + 1, b = Math.min(total, p * z);
       const body = '<nav class="pager" aria-label="Páginas"><button type="button" class="pg-nav" data-pgk="' + key + '" data-pg="' + (p - 1) + '"' + (p > 1 ? '' : ' disabled') + ' aria-label="Página anterior">‹</button>' + out +
         '<button type="button" class="pg-nav" data-pgk="' + key + '" data-pg="' + (p + 1) + '"' + (p < n ? '' : ' disabled') + ' aria-label="Página siguiente">›</button><small>' + a + '–' + b + ' de ' + total + '</small></nav>';
       return tag === 'li' ? '<li class="pg-li">' + body + '</li>' : body;

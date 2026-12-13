@@ -289,6 +289,7 @@
   function batchUI() {
     if ($('dlg-igb')) return $('dlg-igb');
     const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb v-tinte';
+    dl.addEventListener('click', e => { const b = e.target.closest('[data-pgk="igb"]'); if (!b || b.disabled) return; e.stopPropagation(); CZ.pg.set('igb', +b.dataset.pg); gridPaint(); const g = $('igb-fl'); if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     dl.innerHTML = '<div class="igb-in"><div class="igb-top"><h2 id="igb-h">📚 Historias en lote</h2><form method="dialog"><button class="x" aria-label="Cerrar">✕</button></form></div><div id="igb-body"></div></div>';
     document.body.appendChild(dl);
     dl.addEventListener('click', e => {
@@ -356,7 +357,7 @@
       (P.length > 1 ? '<div class="igb-best"><div class="igb-best-h"><span>🔥</span><div><b>Te elegimos las más candentes</b><small>Por descuento, ahorro, clics, me gusta, código y si se acaba pronto. Toca una tarjeta para quitarla o agregarla.</small></div></div><div class="igb-best-c"><label>Cuántas<select id="igb-top">' + [3, 5, 8, 10, 15].map(n => '<option' + (n === B.top ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label><label>Ordenar por<select id="igb-sort">' + SORTS.map(x => '<option value="' + x[0] + '"' + (x[0] === B.sort ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label><label class="igb-ql">Buscar<input id="igb-q" type="search" placeholder="Título o código" value="' + CZ.esc(B.q || '') + '"></label><button type="button" class="btn" data-b="best">🔥 Elegir las mejores</button></div></div>' : '') +
       '<div class="igb-fl" id="igb-fl"></div>' +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar las que se ven</button><button type="button" class="btn alt" data-b="none">Ninguna</button><button type="button" class="btn alt" data-b="markpick" title="Si ya las subiste por tu cuenta">✓ Marcar elegidas como ya subidas</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
-      (P.length ? '<div class="igg" id="igg"></div>' +
+      (P.length ? '<div class="igg" id="igg"></div><div id="igg-pg"></div>' +
         '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button></div></div>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
     if (P.length) gridPaint();
@@ -364,7 +365,8 @@
   function gridPaint() {
     const g = $('igg'); if (!g) return; const done = doneSet(), P = pool();
     $('igb-fl').innerHTML = FLT.map(f => { const n = P.filter(d => f[2](d, B.H.get(d.id))).length; return n || f[0] === 'all' ? '<button type="button" class="igf' + (B.flt === f[0] ? ' on' : '') + '" data-b="flt" data-f="' + f[0] + '">' + f[1] + ' <i>' + n + '</i></button>' : ''; }).join('');
-    const rows = visibleRows();
+    const all = visibleRows(), PGr = CZ.pg; PGr.of('igb', all.length, B.flt + '|' + B.q + '|' + B.showAll);
+    const rows = PGr.slice('igb', all); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
     g.innerHTML = rows.length ? rows.map(d => {
       const h = B.H.get(d.id), r = B.rank.get(d.id), heat = Math.round(h.score / B.max * 100), hot = r <= B.top;
       return '<div class="igc' + (hot ? ' hot' : '') + '" data-sel="' + CZ.esc(d.id) + '" role="button" tabindex="0">' +

@@ -1716,3 +1716,5 @@ dialog.igb.v-oscuro{--card:#1e1b24;--ink:#f5f3f8;--mute:#aaa3b6;--line:#2e2a36;-
 .vis-l.v-b .sw .vis-nc{font-size:10px}
 /* Publicar: sin estirar los paneles, así no queda hueco abajo */
 @media(min-width:1101px){.pub-g{align-items:start}.pub-f,.vis{height:auto}.vis{position:sticky;top:16px}.vis-pv{flex:none}}
+/* Historias en lote: el título sube con el resto al hacer scroll */
+dialog.igb .igb-top{position:static}
