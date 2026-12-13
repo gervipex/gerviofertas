@@ -167,7 +167,7 @@ function renderFilters() {
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
     sec('⏰ Vence', [['', 'Cuando sea'], ['hoy', 'Hoy o mañana'], ['sem', 'Esta semana']].map(o => opt('exp', o[0], o[1], o[0] ? count(d => { const n = window.CZ.daysLeft(d.expires_on); return n !== null && n <= (o[0] === 'hoy' ? 1 : 7); }) : null, fExp === o[0])).join('')) +
-    (L.some(d => d.shipping) ? sec('🚚 Envío', [['', 'Cualquiera'], ['free', 'Envío gratis'], ['prime', 'Gratis con Prime']].map(o => opt('ship', o[0], o[1], o[0] === 'free' ? count(d => ['prime', 'gratis'].includes(d.shipping)) : o[0] === 'prime' ? count(d => d.shipping === 'prime') : null, fShip === o[0])).join('')) : '') +
+    (L.some(d => d.shipping) ? sec('🚚 Envío', [['', 'Cualquiera'], ['free', 'Envío gratis'], ['prime', 'Gratis si tienes Prime']].map(o => opt('ship', o[0], o[1], o[0] === 'free' ? count(d => ['prime', 'gratis'].includes(d.shipping)) : o[0] === 'prime' ? count(d => d.shipping === 'prime') : null, fShip === o[0])).join('')) : '') +
     '<a class="fsend" href="#enviar">📣 ¿Viste una oferta?<b>Envíala aquí</b></a>';
 }
 $('fbody').addEventListener('click', e => {

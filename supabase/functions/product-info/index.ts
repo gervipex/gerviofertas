@@ -155,7 +155,7 @@ const SCHEMA = {
     discount_code: { type: 'string', description: 'Código o cupón de descuento; vacío si no hay' },
     code_included: { type: 'boolean', description: 'true si el precio de oferta ya tiene aplicado el código' },
     store: { type: 'string', description: 'Tienda donde se compra (Amazon, Mercado Libre, Walmart...). Vacío si no se sabe' },
-    shipping: { type: 'string', enum: ['', 'prime', 'gratis', 'costo'], description: "'prime' envío gratis con Prime, 'gratis' envío gratis, 'costo' con costo, '' no dice" },
+    shipping: { type: 'string', enum: ['', 'prime', 'gratis', 'costo'], description: "'prime' envío gratis si tienes Prime, 'gratis' envío gratis, 'costo' con costo, '' no dice" },
   },
 };
 async function askClaude(html: string, url: string, hint: Info): Promise<Info | null> {

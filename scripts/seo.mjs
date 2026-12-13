@@ -23,7 +23,7 @@ const money = n => 'US$' + Number(n).toLocaleString('es-CO', { minimumFractionDi
 const cop = (usd, r) => '$' + (Math.round(Number(usd) * r / 100) * 100).toLocaleString('es-CO');
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 const withTag = (url, tag) => { try { const u = new URL(url); if (tag && /(^|\.)amazon\.[a-z.]+$/i.test(u.hostname) && !u.searchParams.get('tag')) u.searchParams.set('tag', tag); return u.toString(); } catch { return url; } };
-const SHIP = { prime: 'Envío gratis con Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' };
+const SHIP = { prime: 'Envío gratis si tienes Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' };
 
 async function get(q) {
   const r = await fetch(URL_ + '/rest/v1/' + q, { headers: { apikey: KEY, Accept: 'application/json' } });
