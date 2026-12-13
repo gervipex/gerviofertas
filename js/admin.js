@@ -520,14 +520,21 @@ const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"
     '<label id="a-bank-n-l" hidden>Nombre del banco<input id="a-bank-n" maxlength="30" placeholder="Ej. Banco de Bogotá"></label>' +
     '<div class="bkp-g"><label>Nombre de la promo <small>opcional</small><input id="a-bank-promo" maxlength="40" placeholder="Ej. BANCOLMARTES"></label><label>Código del banco<input id="a-bank-code" maxlength="40" placeholder="Ej. BANCOLMARTES" autocapitalize="characters"></label>' +
     '<label>Descuento<span class="pwrow"><input id="a-bank-off" type="number" min="0" step="0.5" inputmode="decimal" placeholder="Ej. 10"><select id="a-bank-type" aria-label="Tipo de descuento del banco"><option value="usd">US$</option><option value="pct">%</option></select></span></label>' +
-    '<label>Compra mínima <small>US$, opcional</small><input id="a-bank-min" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 60"></label><label>Vence el<input id="a-bank-until" type="date"></label></div>' +
+    '<label>Compra mínima <small>US$, opcional</small><input id="a-bank-min" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 60"></label><label>Vence el <small>opcional</small><input id="a-bank-until" type="date"></label></div>' +
     '<div class="bkp-cards"><span class="bkp-cl">Tarjetas que sirven <small>toca las que apliquen</small></span><div class="bkp-banks" id="a-bank-cards"></div><input id="a-bank-card2" maxlength="60" placeholder="Otra tarjeta (opcional), ej. Débito Bancolombia" aria-label="Otra tarjeta"></div>' +
     '<p class="bkp-sum" id="a-bank-sum"></p></div></div>';
   const row = $('a-coff').closest('.row');
   row.insertAdjacentHTML('afterend', html);
 })();
-let bankSel = BANKS[0], bankCards = ['Tarjetas Bancolombia', 'Crédito Nequi'];
-const BANK_CARDS = { Bancolombia: ['Tarjetas Bancolombia', 'Crédito Nequi', 'Débito Nequi'], Davivienda: ['Tarjetas Davivienda', 'Daviplata'], Daviplata: ['Tarjeta Daviplata'] };
+let bankSel = BANKS[0], bankCards = ['Tarjetas Bancolombia', 'Tarjeta Nequi'];
+const BANK_CARDS = { Bancolombia: ['Tarjetas Bancolombia', 'Tarjeta Nequi'], Davivienda: ['Tarjetas Davivienda', 'Daviplata'], Daviplata: ['Tarjeta Daviplata'] };
+// Promo fija de Bancolombia: al activar el código de banco ya queda lista (solo hay que poner la fecha si se quiere).
+const BANK_PRESET = { Bancolombia: { promo: 'BANCOLMARTES', code: 'BANCOLMARTES', off: 10, type: 'usd', min: 60, cards: ['Tarjetas Bancolombia', 'Tarjeta Nequi'] } };
+const nequiFix = a => [...new Set((a || []).map(x => /nequi/i.test(x) ? 'Tarjeta Nequi' : x))];
+function bankPreset() {
+  const pr = BANK_PRESET[bankSel]; if (!pr || $('a-bank-code').value.trim()) return;
+  $('a-bank-promo').value = pr.promo; $('a-bank-code').value = pr.code; $('a-bank-off').value = pr.off; $('a-bank-type').value = pr.type; $('a-bank-min').value = pr.min; bankCards = pr.cards.slice();
+}
 const cardOpts = () => [...new Set((BANK_CARDS[bankSel] || []).concat(bankCards))];
 const bankName = () => bankSel || $('a-bank-n').value.trim() || 'tu banco';
 function bankUI() {
@@ -538,7 +545,7 @@ function bankUI() {
   $('a-bank-cards').innerHTML = cardOpts().map(c => '<button type="button" data-card="' + esc(c) + '" aria-pressed="' + bankCards.includes(c) + '">💳 ' + esc(c) + '</button>').join('');
   const c = $('a-bank-code').value.trim(), store = $('a-store').value === 'Otra tienda' ? ($('a-store2').value.trim() || 'la tienda') : $('a-store').value;
   const o = bankOut(true), cards = o ? o.cards : [];
-  $('a-bank-sum').textContent = !c ? 'Escribe el código del banco.' : '✓ En la tienda saldrá: ' + (o.promo || 'Promo ' + bankName()) + (o.off ? ' · ahorra ' + (o.type === 'usd' ? 'US$' + o.off : o.off + '%') : '') + (o.min ? ' en compras desde US$' + o.min : '') + (cards.length ? ' · ' + cards.join(', ') : '') + ($('a-code').value.trim() ? ' · junto al código de ' + store : '') + '.' + ($('a-bank-until').value ? ' Se oculta solo después del vencimiento.' : '');
+  $('a-bank-sum').textContent = !c ? 'Escribe el código del banco.' : '✓ En la tienda saldrá: ' + (o.promo || 'Promo ' + bankName()) + (o.off ? ' · ahorra ' + (o.type === 'usd' ? 'US$' + o.off : o.off + '%') : '') + (o.min ? ' en compras desde US$' + o.min : '') + (cards.length ? ' · ' + cards.join(', ') : '') + ($('a-code').value.trim() ? ' · junto al código de ' + store : '') + '.' + ($('a-bank-until').value ? ' Se oculta solo después del vencimiento.' : ' Sin fecha: dirá «Hasta agotar existencias».');
 }
 function bankSet(b) {
   b = b && b.code ? b : null;
@@ -547,7 +554,7 @@ function bankSet(b) {
   bankSel = BANKS.includes(n) ? n : ''; $('a-bank-n').value = BANKS.includes(n) ? '' : n;
   $('a-bank-code').value = b ? b.code : ''; $('a-bank-off').value = b && b.off ? b.off : ''; $('a-bank-until').value = b && b.until ? b.until : '';
   $('a-bank-promo').value = b && b.promo ? b.promo : ''; $('a-bank-min').value = b && b.min ? b.min : ''; $('a-bank-type').value = b ? (b.type === 'usd' ? 'usd' : 'pct') : 'usd';
-  const bc = b && Array.isArray(b.cards) ? b.cards : null, known = [...new Set(Object.values(BANK_CARDS).flat())];
+  const bc = b && Array.isArray(b.cards) ? nequiFix(b.cards) : null, known = [...new Set(Object.values(BANK_CARDS).flat())];
   bankCards = bc ? bc.filter(x => known.includes(x)) : (BANK_CARDS[bankSel] || []).slice(0, 2); $('a-bank-card2').value = bc ? bc.filter(x => !known.includes(x)).join(', ') : '';
   bankUI();
 }
@@ -561,10 +568,10 @@ const bankOut = any => {
 };
 $('a-bank').addEventListener('click', e => {
   const k = e.target.closest('[data-card]'); if (k) { const v = k.dataset.card; bankCards = bankCards.includes(v) ? bankCards.filter(x => x !== v) : bankCards.concat(v); return bankUI(); }
-  const b = e.target.closest('[data-bank]'); if (!b) return; bankSel = b.dataset.bank; bankCards = (BANK_CARDS[bankSel] || []).slice(0, 2); bankUI(); if (bankSel === '') $('a-bank-n').focus();
+  const b = e.target.closest('[data-bank]'); if (!b) return; bankSel = b.dataset.bank; bankCards = (BANK_CARDS[bankSel] || []).slice(0, 2); bankPreset(); bankUI(); if (bankSel === '') $('a-bank-n').focus();
 });
 $('a-bank-type').addEventListener('change', bankUI);
-$('a-bank-on').addEventListener('change', () => { bankUI(); if ($('a-bank-on').checked) $('a-bank-code').focus(); });
+$('a-bank-on').addEventListener('change', () => { if ($('a-bank-on').checked) bankPreset(); bankUI(); if ($('a-bank-on').checked) $('a-bank-code').focus(); });
 $('fa').addEventListener('input', e => { if (e.target.closest('#a-bank') || /a-code|a-store/.test(e.target.id)) bankUI(); });
 bankUI();
 /* Cupón de Amazon: el que el cliente activa marcando la casilla en la página del producto. */

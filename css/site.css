@@ -2259,3 +2259,9 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 #v-pub>.rails .mdeal>.mgo{align-self:end;margin:0 0 9px;width:32px;height:32px}
 #v-pub>.rails .mfoot{justify-content:flex-start;gap:7px}
 #v-pub>.rails .mpct{align-self:center;margin:0}
+/* Carrusel compacto: la foto no estira la tarjeta; la altura la pone el texto */
+#v-pub>.rails .mdeal{align-items:stretch;height:auto}
+#v-pub>.rails .mpic{position:relative;height:auto;min-height:0;overflow:hidden}
+#v-pub>.rails .mpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
+#v-pub>.rails .mbody{padding:7px 0 7px 10px;gap:3px}
+#v-pub>.rails .mdeal>.mgo{margin:0 0 8px}

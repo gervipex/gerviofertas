@@ -24,13 +24,13 @@ function bankHTML(d) {
   const f = v => RATE ? cop(v, RATE) + ' COP' : money(v), usd = v => money(v).replace(/,00$/, '');
   const hasP = d.price_now !== null && d.price_now !== undefined, price = hasP ? d.price_now + (d._ship || 0) : null;
   const min = Number(b.min) > 0 ? Number(b.min) : 0, t = bankTxt(b);
-  const cards = Array.isArray(b.cards) && b.cards.length ? b.cards : [];
+  const cards = Array.isArray(b.cards) && b.cards.length ? [...new Set(b.cards.map(x => /nequi/i.test(x) ? 'Tarjeta Nequi' : x))] : [];
   const big = t ? '<p class="bk-big">Ahorra <b>' + esc(t) + '</b>' + (min ? ' en compras desde <b>' + usd(min) + '</b>' : '') + '</p>' : min ? '<p class="bk-big">En compras desde <b>' + usd(min) + '</b></p>' : '';
   let bar = '';
   if (hasP && min && price < min) bar = '<div class="bk-bar"><small>Este producto cuesta <b>' + usd(price) + '</b>. Te faltan <b>' + usd(min - price) + '</b> para llegar a ' + usd(min) + '.</small><span class="tr"><i style="width:' + Math.max(4, Math.round(price / min * 100)) + '%"></i></span></div>';
   else if (hasP && t) bar = '<div class="bk-bar ok"><small>' + (min ? '✓ Este producto ya llega a ' + usd(min) + '. ' : '') + 'Con ' + (d.code ? 'los dos códigos' : 'el código del banco') + ' te queda en <b>' + f(Math.max(0, price - bankAmt(b, d.price_now))) + '</b></small></div>';
   const steps = [min ? 'Agrega productos por <b>' + usd(min) + ' o más</b>.' : 'Agrega el producto al carrito.', 'Al pagar, pega el código <b>' + esc(b.code) + '</b>' + (d.code ? ' (además del código de ' + esc(storeOf(d)) + ')' : '') + '.', 'Paga con ' + (cards.length ? cards.map(x => '<b>' + esc(x) + '</b>').join(' o ') : 'tu tarjeta <b>' + nm + '</b>') + '.'];
-  return '<div class="bk2"><div class="bk-t">' + BK_IC + '<span>' + title + '</span>' + (b.until ? '<span class="bk-live"><i></i>Activa hasta el ' + esc(bankDay(b.until)) + '</span>' : '<span class="bk-live"><i></i>Activa</span>') + '</div>' +
+  return '<div class="bk2"><div class="bk-t">' + BK_IC + '<span>' + title + '</span>' + (b.until ? '<span class="bk-live"><i></i>Activa hasta el ' + esc(bankDay(b.until)) + '</span>' : '<span class="bk-live"><i></i>Hasta agotar existencias</span>') + '</div>' +
     big + bar +
     (cards.length ? '<div class="bk-cards">' + cards.map(x => '<span>💳 ' + esc(x) + '</span>').join('') + '</div>' : '<p>' + (d.code ? 'Además del código de ' + esc(storeOf(d)) + ', suma' : 'Suma') + ' este código si pagas con tu tarjeta <b>' + nm + '</b>:</p>') +
     '<div class="bk-r"><button type="button" class="cupon" data-copy="' + esc(b.code) + '" aria-label="Copiar código del banco ' + esc(b.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(b.code) + '</span></button>' +
