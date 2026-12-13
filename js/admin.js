@@ -600,9 +600,23 @@ function visDraft() {
     price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'), ship_cost: v('ship') === 'costo' && Number(v('shipc')) > 0 ? Number(v('shipc')) : null,
     image_url: im && /^(https:|blob:)/.test(im.src) ? im.src : '', store: v('store') === 'Otra tienda' ? (v('store2').trim() || 'Otra tienda') : (v('store') || 'Amazon'), hide: visHide };
 }
+// Código: si la promoción tiene código, el interruptor lo muestra u oculta. Si no tiene, arranca apagado
+// y al encenderlo la tienda muestra «Sin código».
+const visHasCode = () => !!($('a-code') && $('a-code').value.trim());
+const visCodeOn = () => visHasCode() ? !visHide.code : !!visHide.sinc;
+// Cada opción de "Mostrar en la publicación" se apaga sola si su dato está vacío y se enciende al llenarlo.
+const visVal = id => $('a-' + id) ? String($('a-' + id).value || '').trim() : '';
+const VIS_DATA = { was: () => Number(visVal('was')) > 0, now: () => Number(visVal('now')) > 0, off: () => Number(visVal('was')) > Number(visVal('now')) && Number(visVal('now')) > 0, code: visHasCode, ship: () => !!visVal('ship'), exp: () => !!visVal('exp'), desc: () => !!visVal('desc') };
+const VIS_FIELD = { was: 'was', now: 'now', off: 'was', code: 'code', ship: 'ship', exp: 'exp', desc: 'desc' };
+const visHas = k => !VIS_DATA[k] || VIS_DATA[k]();
+const visSig = () => window.CZ.HIDE.map(([k]) => visHas(k) ? 1 : 0).join('');
+let visSigLast = '';
 function visRender() {
   if (!$('vis-l')) return;
-  $('vis-l').innerHTML = window.CZ.HIDE.map(([k, l]) => '<label class="sw">' + l + '<input type="checkbox" data-vis="' + k + '"' + (visHide[k] ? '' : ' checked') + '></label>').join('');
+  const hc = visHasCode();
+  visSigLast = visSig();
+  $('vis-l').innerHTML = window.CZ.HIDE.map(([k, l]) => { const nd = k !== 'code' && !visHas(k);
+    return '<label class="sw' + (nd ? ' nd' : '') + '"' + (nd ? ' title="Sin dato: llena el campo y se enciende solo"' : '') + '>' + (k === 'code' && !hc ? l + ' <small class="vis-nc">' + (visHide.sinc ? '«Sin código»' : 'sin código') + '</small>' : nd ? l + ' <small class="vis-nc">sin dato</small>' : l) + '<input type="checkbox" data-vis="' + k + '"' + ((k === 'code' ? visCodeOn() : !nd && !visHide[k]) ? ' checked' : '') + '></label>'; }).join('');
   visPreview();
 }
 function visPreview() {
@@ -617,7 +631,7 @@ function visPreview() {
     '<div class="dc-pic">' + img + '<span class="dc-tags">' + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : d._sinc ? '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><span class="dc-go">Ir a la oferta →</span></div><div class="dc-bar">' +
     (d._hsoc ? '' : '<button type="button" tabindex="-1">' + VIS_IC.heart + '<span>0</span></button><button type="button" tabindex="-1">' + VIS_IC.chat + '<span>0</span></button>') +
     '<button type="button" tabindex="-1">' + VIS_IC.share + '<span>Compartir</span></button></div></div></article>' +
@@ -634,8 +648,15 @@ const visAutoSave = () => {
     const o = deals.find(x => x.id === id); if (o) o.hide = h; notifyDeals(); toast('👁 Guardado: la tienda ya lo muestra así');
   }, 350);
 };
-$('vis-l').addEventListener('change', e => { const k = e.target.dataset.vis; if (!k) return; if (e.target.checked) delete visHide[k]; else visHide[k] = true; visPreview(); visAutoSave(); });
-$('vis-all').addEventListener('click', () => { visHide = {}; visRender(); visAutoSave(); });
+$('vis-l').addEventListener('change', e => { const k = e.target.dataset.vis; if (!k) return;
+  if (k === 'code') { delete visHide.code; delete visHide.sinc; if (visHasCode()) { if (!e.target.checked) visHide.code = true; } else if (e.target.checked) visHide.sinc = true; visRender(); }
+  else if (!visHas(k)) { e.target.checked = false; const f = $('a-' + VIS_FIELD[k]); if (f) { f.focus(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } toast('Primero llena ese dato: el interruptor se enciende solo'); return; }
+  else { if (e.target.checked) delete visHide[k]; else visHide[k] = true; visPreview(); }
+  visAutoSave(); });
+$('vis-all').addEventListener('click', () => { visHide = visHasCode() ? {} : { sinc: true }; visRender(); visAutoSave(); });
+// Al pegar o borrar el código, el interruptor se ajusta solo (con código: encendido; sin código: apagado).
+const visSync = () => { const g = visSig(); if (g === visSigLast) return; if (visHasCode()) delete visHide.sinc; visRender(); };
+$('fa').addEventListener('input', visSync); $('fa').addEventListener('change', () => setTimeout(visSync, 0));
 let visT = null;
 $('fa').addEventListener('input', () => { clearTimeout(visT); visT = setTimeout(visPreview, 120); });
 $('fa').addEventListener('change', () => setTimeout(visPreview, 60));

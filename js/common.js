@@ -259,6 +259,7 @@
     if (h.meta) x._hmeta = true;
     if (h.exp) x._hexp = true;
     if (h.desc) x.description = '';
+    if (h.sinc && !x.code) x._sinc = true;
     if (h.social) x._hsoc = true;
     return x;
   };
