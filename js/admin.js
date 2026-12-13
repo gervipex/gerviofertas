@@ -678,25 +678,61 @@ const item = (d, pill) => {
 /* Promociones en celular y tablet: tarjetas con foto, chips y acciones a la mano. */
 const MQ_PC = matchMedia('(max-width: 1099px)');
 MQ_PC.addEventListener('change', () => { if (sec === 'pro') renderAdmin(); });
-const PRIMARY = { ok: 1, ed: 1, igq: 1, back: 1 };
+const PSV = d => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const PI = {
+  ok: ['Aprobar', PSV('<path d="M5 12.5l4.5 4.5L19 7.5"/>')],
+  ed: ['Editar', PSV('<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>')],
+  rj: ['Rechazar', PSV('<path d="M6 6l12 12M18 6L6 18"/>')],
+  back: ['Volver a revisar', PSV('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>')],
+  del: ['Borrar', PSV('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>')],
+  pin: ['Fijar', PSV('<path d="M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6z"/>')],
+  igq: ['Historia', PSV('<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/>')],
+  ig: ['Diseño', PSV('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/>')],
+  hide: ['Retirar', PSV('<path d="M3 3l18 18M10.6 6.1A10 10 0 0122 12a17 17 0 01-3 3.6M6.5 6.6A17 17 0 002 12s3.5 7 10 7a9.6 9.6 0 004.4-1"/>')],
+  link: ['Abrir link', PSV('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>')],
+  more: ['Más', PSV('<circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/>')],
+  clk: ['Clics', PSV('<path d="M9 9l11 4-5 2-2 5z"/><path d="M5 3v3M3 5h3M5.5 9.5l-2 2M9.5 5.5l2-2"/>')],
+  like: ['Me gusta', PSV('<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>')],
+  com: ['Comentarios', PSV('<path d="M4 5h16v11H9l-5 4z"/>')],
+  copy: ['Copiar', PSV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>')]
+};
+const PRIMARY = { pend: ['ok', 'ed'], rej: ['back'], pub: ['igq', 'ed'], exp: ['ed'] };
+const pcBtn = (d, a, cls) => { const s = stOf(d), lab = a === 'pin' ? (d.pinned_at ? 'Desfijar' : 'Fijar') : PI[a][0]; return '<button type="button" class="' + cls + (a === 'del' || a === 'rj' ? ' rj' : '') + '" data-a="' + a + '" data-id="' + esc(d.id) + '" title="' + lab + '">' + PI[a][1] + '<span>' + lab + '</span></button>'; };
+const pcMax = () => Math.max(1, ...deals.map(d => Number((dstats[d.id] || {}).clicks || 0)));
 const pcard = d => {
-  const s = stOf(d), [et, ec] = expTxt(d.expires_on), x = dstats[d.id] || {}, p = window.CZ.pct(d);
-  const btns = actions(d).match(/<button[\s\S]*?<\/button>/g) || [];
-  const main = btns.filter(b => PRIMARY[(b.match(/data-a="(\w+)"/) || [])[1]]), more = btns.filter(b => !main.includes(b));
-  const n = k => Number(x[k] || 0);
-  for (let i = 0; i < main.length; i++) main[i] = main[i].replace('>📤 Compartir en IG<', '>📤 Historia<');
-  return '<article class="pc pc-' + s + '"><div class="pc-top"><div class="pc-pic">' + pic(d) + '<span class="pc-st ' + s + '">' + PILL[s] + '</span>' + (p ? '<span class="pc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '</div>' +
-    '<div class="pc-info"><b class="pc-t">' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b>' +
-    '<div class="pc-chips">' + (d.price_now !== null && d.price_now !== undefined ? '<span class="pcc pcc-pr">' + money(d.price_now) + '</span>' : '') + (d.code ? '<span class="pcc pcc-code">🎟️ ' + esc(d.code) + '</span>' : '') + '<span class="pcc pcc-exp ' + (ec || '') + '">⏰ ' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span>' + (d.store ? '<span class="pcc">🛒 ' + esc(d.store) + '</span>' : '') + '</div>' +
-    '<div class="pc-stats"><span title="Me gusta">♥ ' + n('likes') + '</span><span title="Comentarios">💬 ' + n('comments') + '</span><span title="Clics a la tienda">👆 ' + n('clicks') + '</span>' + (n('ok') || n('ko') ? '<span title="Votos del código">👍 ' + n('ok') + ' 👎 ' + n('ko') + '</span>' : '') + '</div>' +
-    (d.submitted_by ? '<small class="pc-by">Enviada por ' + esc(d.submitted_by) + '</small>' : '') + (d.reject_reason ? '<small class="pc-by">Motivo: ' + esc(d.reject_reason) + '</small>' : '') + '</div></div>' +
-    '<div class="pc-act">' + main.join('') + '<button type="button" class="pc-mb" data-pcmore aria-expanded="false">⋯ Más</button></div>' +
-    '<div class="pc-more">' + more.join('') + '<a class="pc-lnk" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">🔗 Abrir link</a></div></article>';
+  const s = stOf(d), [et, ec] = expTxt(d.expires_on), x = dstats[d.id] || {}, p = window.CZ.pct(d), n = k => Number(x[k] || 0);
+  const all = (actions(d).match(/data-a="(\w+)"/g) || []).map(m => m.slice(8, -1));
+  const prim = (PRIMARY[s] || []).filter(a => all.includes(a)), rest = all.filter(a => !prim.includes(a));
+  const heat = Math.round(n('clicks') / pcMax() * 100);
+  const hasPrice = d.price_now !== null && d.price_now !== undefined;
+  return '<article class="pc pc-' + s + (d.pinned_at ? ' pinned' : '') + '">' +
+    '<div class="pc-pic">' + pic(d) + (p ? '<span class="pc-off">−' + p + '%</span>' : '') + '</div>' +
+    '<div class="pc-info">' +
+      '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span></div>' +
+      '<b class="pc-t" title="' + esc(d.title) + '">' + esc(d.title) + '</b>' +
+      '<div class="pc-price">' + (hasPrice ? '<b>' + money(d.price_now) + '</b>' : '') + (hasPrice && d.price_was ? '<s>' + money(d.price_was) + '</s>' : '') + (d.code ? '<button type="button" class="pc-code" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + PI.copy[1] + '</button>' : '') + '</div>' +
+      (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
+    '</div>' +
+    '<div class="pc-foot">' +
+      '<div class="pc-stats" title="' + n('clicks') + ' clics · ' + n('likes') + ' me gusta · ' + n('comments') + ' comentarios"><span>' + PI.clk[1] + n('clicks') + '</span><span>' + PI.like[1] + n('likes') + '</span><span>' + PI.com[1] + n('comments') + '</span><i class="pc-heat"><i style="width:' + heat + '%"></i></i></div>' +
+      '<div class="pc-act">' + prim.map((a, i) => pcBtn(d, a, i === 0 ? 'pcb pcb-1' : 'pcb')).join('') +
+        '<div class="pc-mw"><button type="button" class="pcb pcb-i" data-pcmore aria-expanded="false" title="Más acciones">' + PI.more[1] + '</button>' +
+        '<div class="pc-menu" role="menu">' + rest.map(a => pcBtn(d, a, 'pcm')).join('') + '<a class="pcm" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">' + PI.link[1] + '<span>Abrir link</span></a></div></div>' +
+      '</div>' +
+    '</div></article>';
+};
+const proKpi = () => {
+  const c = { pub: 0, pend: 0, soon: 0, clicks: 0 }, now = Date.now();
+  for (const d of deals) { const s = stOf(d); if (s === 'pub') c.pub++; if (s === 'pend') c.pend++; if (s === 'pub' && d.expires_on && (new Date(d.expires_on + 'T23:59:59') - now) < 3 * 864e5) c.soon++; c.clicks += Number((dstats[d.id] || {}).clicks || 0); }
+  const t = (v, l, sub, attr, cls) => '<button type="button" class="pk' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><span>' + l + '</span><b>' + v + '</b><small>' + sub + '</small></button>';
+  return t(c.pub, 'Activas', 'en la tienda', ' data-pst="pub"') + t(c.pend, 'Por revisar', c.pend ? 'esperan tu visto bueno' : 'todo al día', ' data-pst="pend"', c.pend ? 'warn' : '') + t(c.soon, 'Vencen pronto', 'en 3 días o menos', ' data-pst="pub"', c.soon ? 'hot' : '') + t(c.clicks.toLocaleString('es-CO'), 'Clics', 'a la tienda, en total', ' data-pst="all"');
 };
 const proChips = () => {
   const f = $('pst').value, c = { all: deals.length }; for (const d of deals) { const k = stOf(d); c[k] = (c[k] || 0) + 1; }
-  return [['all', 'Todas'], ['pub', '✅ Publicadas'], ['pend', '⏳ Por revisar'], ['exp', '⌛ Vencidas'], ['rej', '⛔ Rechazadas']].filter(o => o[0] === 'all' || c[o[0]]).map(o => '<button type="button" class="pch' + (f === o[0] ? ' on' : '') + '" data-pst="' + o[0] + '">' + o[1] + ' <i>' + (c[o[0]] || 0) + '</i></button>').join('');
+  return [['all', 'Todas'], ['pub', 'Publicadas'], ['pend', 'Por revisar'], ['exp', 'Vencidas'], ['rej', 'Rechazadas']].filter(o => o[0] === 'all' || c[o[0]]).map(o => '<button type="button" class="pch' + (f === o[0] ? ' on' : '') + '" data-pst="' + o[0] + '">' + o[1] + ' <i>' + (c[o[0]] || 0) + '</i></button>').join('');
 };
+document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (!c) return; e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy).catch(() => {}); c.classList.add('done'); setTimeout(() => c.classList.remove('done'), 1200); toast('Código copiado: ' + c.dataset.copy); });
+document.addEventListener('click', e => { if (!e.target.closest('.pc-mw')) document.querySelectorAll('.pc.open').forEach(x => { x.classList.remove('open'); x.querySelector('[data-pcmore]').setAttribute('aria-expanded', 'false'); }); });
 document.addEventListener('click', e => { const b = e.target.closest('[data-pcmore]'); if (!b) return; const c = b.closest('.pc'), on = !c.classList.contains('open'); document.querySelectorAll('.pc.open').forEach(x => { x.classList.remove('open'); x.querySelector('[data-pcmore]').setAttribute('aria-expanded', 'false'); }); if (on) { c.classList.add('open'); b.setAttribute('aria-expanded', 'true'); } });
 const socLine = d => { const x = dstats[d.id]; return x && (+x.likes || +x.comments || +x.clicks || +x.ok || +x.ko) ? '<span class="meta">♥ ' + x.likes + ' · 💬 ' + x.comments + ' · ' + x.clicks + ' clics' + (+x.ok || +x.ko ? ' · Código: 👍 ' + x.ok + ' 👎 ' + x.ko : '') + '</span>' : ''; };
 const emptyBox = t => '<div class="empty">' + t + '</div>';
@@ -741,7 +777,7 @@ function renderAdmin() {
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), PG.slice('rev', pend).map(d => item(d)).join('') + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;

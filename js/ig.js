@@ -280,9 +280,15 @@
     return { score, p, save, clicks, age, why };
   };
   const sortKey = (k, h) => k === 'off' ? h.p : k === 'save' ? h.save : k === 'clicks' ? h.clicks : k === 'new' ? -h.age : h.score;
+  // Si el color de acento del tema es casi blanco (p. ej. Corporativo), en el lote se usa el principal para que bordes y botones se vean.
+  function igbTone(dl) {
+    const cs = getComputedStyle(document.documentElement), m = cs.getPropertyValue('--tm').trim(), a = cs.getPropertyValue('--ta').trim();
+    const L = h => { if (!/^#[0-9a-f]{6}$/i.test(h)) return 0; const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    if (m && L(a) > .55) { dl.style.setProperty('--iga', m); dl.style.setProperty('--ta', m); } else { dl.style.removeProperty('--iga'); dl.style.removeProperty('--ta'); }
+  }
   function batchUI() {
     if ($('dlg-igb')) return $('dlg-igb');
-    const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb';
+    const dl = document.createElement('dialog'); dl.id = 'dlg-igb'; dl.className = 'igb v-tinte';
     dl.innerHTML = '<div class="igb-in"><div class="igb-top"><h2 id="igb-h">📚 Historias en lote</h2><form method="dialog"><button class="x" aria-label="Cerrar">✕</button></form></div><div id="igb-body"></div></div>';
     document.body.appendChild(dl);
     dl.addEventListener('click', e => {
@@ -412,7 +418,7 @@
   function config(opts) { B.opts = Object.assign({}, B.opts || {}, opts); }
   function batch(all, settings, opts) {
     B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); B.showAll = false; B.flt = 'all'; B.q = '';
-    const dl = batchUI(); pickList(); if (!dl.open) dl.showModal();
+    const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
   window.IG = { open, quick, caption, batch, config, localDone };
