@@ -746,7 +746,7 @@ const pcard = d => {
       (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
     '</div>' +
     '<div class="pc-foot">' +
-      '<div class="pc-stats" title="' + n('clicks') + ' clics · ' + n('likes') + ' me gusta · ' + n('comments') + ' comentarios"><span class="ps-c">' + PI.clk[1] + '<b>' + n('clicks') + '</b><em>clics</em></span><span class="ps-l">' + PI.like[1] + '<b>' + n('likes') + '</b><em>me gusta</em></span><span class="ps-m">' + PI.com[1] + '<b>' + n('comments') + '</b><em>coment.</em></span>' + (sharesOk ? '<span class="ps-s" title="Veces compartida">' + PI.shr[1] + '<b>' + n('shares') + '</b><em>compartida</em></span>' : '') + '<i class="pc-heat"><i style="width:' + heat + '%"></i></i></div>' +
+      '<div class="pc-stats" title="' + n('clicks') + ' clics · ' + n('likes') + ' me gusta · ' + n('comments') + ' comentarios"><span class="ps-c">' + PI.clk[1] + '<b>' + n('clicks') + '</b><em>clics</em></span><span class="ps-l">' + PI.like[1] + '<b>' + n('likes') + '</b><em>me gusta</em></span><span class="ps-m">' + PI.com[1] + '<b>' + n('comments') + '</b><em>coment.</em></span><i class="pc-heat"><i style="width:' + heat + '%"></i></i></div>' +
       '<div class="pc-act">' + prim.map((a, i) => pcBtn(d, a, i === 0 ? 'pcb pcb-1' : 'pcb')).join('') +
         '<div class="pc-mw"><button type="button" class="pcb pcb-i" data-pcmore aria-expanded="false" title="Más acciones">' + PI.more[1] + '</button>' +
         '<div class="pc-menu" role="menu">' + rest.map(a => pcBtn(d, a, 'pcm')).join('') + '<a class="pcm" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">' + PI.link[1] + '<span>Abrir link</span></a></div></div>' +
@@ -793,7 +793,6 @@ function renderAdmin() {
     if (settings.noCurrency) miss.push(['precios.sql', 'precios en pesos']);
     if (deals.length && !('store' in deals[0])) miss.push(['tiendas.sql', 'tienda de cada promoción']);
     if (deals.length && !('shipping' in deals[0])) miss.push(['envio.sql', 'tipo de envío']);
-    if (!sharesOk) miss.push(['compartidos.sql', 'contar cuántas veces comparten cada promoción']);
     else if (deals.length && !('ship_cost' in deals[0])) miss.push(['envio-costo.sql', 'costo del envío']);
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
