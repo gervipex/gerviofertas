@@ -2323,3 +2323,21 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .galx-add span{font-size:20px;line-height:1}.galx-add small{font-size:10.5px}
 .galx-add:hover{border-color:var(--tm,#6d28d9);color:var(--tm,#6d28d9)}
 .galx.busy{opacity:.6;pointer-events:none}
+
+/* ---------- Celular: menú flotante fijo y botón Publicar siempre a la vista ---------- */
+@media(max-width:820px){
+ /* 5 · Flotante: la barra ya no cambia de ancho ni se corre al cambiar de sección. 5 espacios iguales,
+    cada uno con su nombre debajo; la sección activa va en una píldora blanca. */
+ body.mv-5 #mnav{left:10px;right:10px;transform:none;width:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:5px;border-radius:24px;align-items:center}
+ body.mv-5 #mnav button,body.mv-5 #mnav button[aria-current=true]{display:grid;justify-items:center;align-content:center;gap:1px;padding:5px 0 6px;border-radius:18px;min-width:0;transition:background .2s,color .2s}
+ body.mv-5 #mnav .ml,body.mv-5 #mnav button[aria-current=true] .ml{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;letter-spacing:-.01em;padding:0 1px;transition:none}
+ body.mv-5 #mnav .mi,body.mv-5 #mnav button[aria-current=true] .mi{width:40px;height:26px}
+ body.mv-5 #mnav button[aria-current=true]{padding-right:0}
+ body.mv-5 #mnav .fab,body.mv-5 #mnav .fab[aria-current=true]{background:none;padding:0}
+ body.mv-5 #mnav .fab .mi,body.mv-5 #mnav .fab[aria-current=true] .mi{width:48px;height:48px;margin:0}
+ body.mv-5 #mnav .fab[aria-current=true] .mi{box-shadow:0 0 0 3px #fff!important}
+ /* Publicar: el botón queda pegado abajo, encima del menú, mientras llenas el formulario */
+ #fa #a-err{order:8}
+ #fa .acts{order:9;position:sticky;bottom:calc(86px + env(safe-area-inset-bottom));z-index:4;margin:0 -6px;padding:8px 6px;background:var(--card,#fff);border-radius:14px;box-shadow:0 -10px 18px -12px #0f172a40}
+ body.mv-5 #fa .acts{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
