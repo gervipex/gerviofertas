@@ -38,9 +38,18 @@ const showCop = settings.currency !== 'usd';
 
 const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
 let rows = null;
-for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
+for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost,bank', ',store,shipping,code_off,code_type,hide,ship_cost', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
   try { rows = await get('deals?select=' + base + extra + '&status=eq.pub&order=published_at.desc&limit=2000'); break; } catch (e) { if (!extra) throw e; }
 }
+// Código de banco temporal (se oculta solo al vencer).
+const bankOf = d => { const b = d.bank; return b && b.code && (!b.until || b.until >= today) ? b : null; };
+const bankBox = (d, f) => {
+  const b = bankOf(d); if (!b) return '';
+  const nm = b.name || 'tu banco', off = Number(b.off) > 0 ? Math.min(Number(b.off), 100) : 0;
+  const until = b.until ? new Date(b.until + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '') : '';
+  const fin = off && f.now !== null ? f.now * (1 - off / 100) : null;
+  return `<div class="bk"><b class="bk-t">🏦 Promo ${esc(nm)}${until ? `<span>Activa hasta el ${esc(until)}</span>` : ''}</b><p>${d.code ? 'Además del código de ' + esc(d.store || 'Amazon') + ', suma' : 'Suma'} este código si pagas con tu tarjeta <b>${esc(nm)}</b>:</p><button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(b.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(b.code)}'},2000)"><i class="cs">✂</i><span>${esc(b.code)}</span></button>${fin !== null ? `<small>Con ${d.code ? 'los dos códigos' : 'el código del banco'}: <b>${showCop ? cop(fin, rate) + ' COP' : money(fin)}</b></small>` : ''}</div>`;
+};
 const deals = rows.filter(d => !d.expires_on || d.expires_on >= today);
 
 // Precio final si el código tiene descuento (igual que la tienda).
@@ -115,6 +124,7 @@ h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.15}
 small.note{color:var(--mute)}
 .how{border:1px solid var(--line);border-radius:14px;padding:4px 14px}.how summary{cursor:pointer;display:flex;align-items:center;gap:6px;padding:8px 0;font-weight:700;color:#6d28d9;list-style:none}.how summary::-webkit-details-marker{display:none}.how summary svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.how[open] summary{border-bottom:1px solid var(--line)}
 .how ol{margin:10px 0 6px;padding-left:20px;display:grid;gap:8px;font-size:15px}.how small{display:block;color:var(--mute);font-size:13px;padding-bottom:10px}
+.bk{position:relative;display:grid;gap:8px;justify-items:start;padding:12px 14px 12px 18px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(120deg,#6d28d914,#f59e0b1c);overflow:hidden}.bk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(#6d28d9,#f59e0b)}.bk-t{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bk-t span{font-size:12px;color:#15803d;background:#dcfce7;padding:2px 8px;border-radius:99px}.bk p{margin:0;font-size:14.5px}.bk small{color:var(--mute);font-size:13.5px}.bk small b{color:var(--ink)}
 @media(max-width:760px){.card{grid-template-columns:1fr}.pic{min-height:0;padding:18px}.pic img{max-height:260px}}
 </style>
 </head>
@@ -129,8 +139,9 @@ ${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? '<span class="tag">con el código</span>' : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
 ${d.shipping === 'costo' && Number(d.ship_cost) > 0 ? `<span class="tag">📦 Envío ${showCop ? cop(Number(d.ship_cost), rate) + ' COP' : money(Number(d.ship_cost))}</span>` : SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.code ? `<button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(d.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(d.code)}'},2000)"><i class="cs">✂</i><span>${esc(d.code)}</span></button>` : ''}
-${d.code ? `<details class="how"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar el código</summary><ol><li><b>Copia el código y abre ${esc(store)}.</b> Toca el botón «Copiar código y abrir ${esc(store)}».</li><li><b>Agrega el producto al carrito</b> y toca «Proceder al pago». Si ves un cupón con casilla, márcalo: se suma al código.</li><li><b>Pega el código</b> en «Código de regalo o promocional» y toca «Aplicar». Revisa que el descuento salga en el total.</li></ol><small>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</small></details>` : ''}
-<a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow"${d.code ? ` onclick="try{navigator.clipboard.writeText('${esc(d.code)}')}catch(e){}"` : ''}>${d.code ? 'Copiar código y abrir ' + esc(store) + ' ↗' : 'Ir a la promoción ↗'}</a>
+${d.code ? `<details class="how"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar el código</summary><ol><li><b>Copia el código y abre ${esc(store)}.</b> Toca el código para copiarlo y luego «Abrir en ${esc(store)}».</li><li><b>Agrega el producto al carrito</b> y toca «Proceder al pago». Si ves un cupón con casilla, márcalo: se suma al código.</li><li><b>Pega el código</b> en «Código de regalo o promocional» y toca «Aplicar». Revisa que el descuento salga en el total.</li></ol><small>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</small></details>` : ''}
+${bankBox(d, f)}
+<a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">${d.code ? 'Abrir en ' + esc(store) + ' ↗' : 'Ir a la promoción ↗'}</a>
 <a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>
 ${d.description ? `<div class="desc"><b>Descripción</b>\n${esc(d.description)}</div>` : ''}
 <small class="note">Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.</small>

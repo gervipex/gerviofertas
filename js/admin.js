@@ -479,6 +479,47 @@ function boot() {
 
 /* ---------- Publicar / editar ---------- */
 $('fa').innerHTML = formHTML('a', 'Nueva promoción', 'Publicar ahora', '', true);
+/* Código de banco (temporal): se suma al código de la tienda si se paga con esa tarjeta. */
+const BANKS = ['Bancolombia', 'Davivienda', 'Daviplata'];
+const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg></span>';
+(() => {
+  const html = '<div class="bkp" id="a-bank" data-on="0"><div class="bkp-h">' + BK_IC + '<div><b>Código de banco</b><small>Temporal. Actívalo solo mientras dure la promo del banco.</small></div>' +
+    '<label class="bkp-sw"><input type="checkbox" id="a-bank-on" aria-label="Activar código de banco"><span></span></label></div>' +
+    '<div class="bkp-body" id="a-bank-b" hidden><div class="bkp-banks" role="radiogroup" aria-label="Banco">' + BANKS.map((b, i) => '<button type="button" role="radio" data-bank="' + b + '" aria-checked="' + (i ? 'false' : 'true') + '">' + b + '</button>').join('') + '<button type="button" role="radio" data-bank="" aria-checked="false">+ Otro banco</button></div>' +
+    '<label id="a-bank-n-l" hidden>Nombre del banco<input id="a-bank-n" maxlength="30" placeholder="Ej. Banco de Bogotá"></label>' +
+    '<div class="bkp-g"><label>Código del banco<input id="a-bank-code" maxlength="40" placeholder="Ej. BANCO15" autocapitalize="characters"></label><label>Cuánto descuenta <small>%</small><input id="a-bank-off" type="number" min="0" max="100" step="0.5" inputmode="decimal" placeholder="Ej. 15"></label><label>Vence el<input id="a-bank-until" type="date"></label></div>' +
+    '<p class="bkp-sum" id="a-bank-sum"></p></div></div>';
+  const row = $('a-coff').closest('.row');
+  row.insertAdjacentHTML('afterend', html);
+})();
+let bankSel = BANKS[0];
+const bankName = () => bankSel || $('a-bank-n').value.trim() || 'tu banco';
+function bankUI() {
+  const on = $('a-bank-on').checked;
+  $('a-bank').dataset.on = on ? '1' : '0'; $('a-bank-b').hidden = !on;
+  $('a-bank').querySelectorAll('[data-bank]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.bank === bankSel && !(bankSel === '' && b.dataset.bank !== ''))));
+  $('a-bank-n-l').hidden = bankSel !== '';
+  const c = $('a-bank-code').value.trim(), store = $('a-store').value === 'Otra tienda' ? ($('a-store2').value.trim() || 'la tienda') : $('a-store').value;
+  $('a-bank-sum').textContent = !c ? 'Escribe el código del banco.' : '✓ En la tienda saldrá: ' + ($('a-code').value.trim() ? 'código de ' + store + ' + ' : '') + 'código ' + bankName() + ($('a-bank-off').value ? ', con el precio final usando ' + ($('a-code').value.trim() ? 'los dos' : 'el del banco') : '') + '.' + ($('a-bank-until').value ? ' Se oculta solo después del vencimiento.' : '');
+}
+function bankSet(b) {
+  b = b && b.code ? b : null;
+  $('a-bank-on').checked = !!b;
+  const n = b ? b.name || '' : BANKS[0];
+  bankSel = BANKS.includes(n) ? n : ''; $('a-bank-n').value = BANKS.includes(n) ? '' : n;
+  $('a-bank-code').value = b ? b.code : ''; $('a-bank-off').value = b && b.off ? b.off : ''; $('a-bank-until').value = b && b.until ? b.until : '';
+  bankUI();
+}
+const bankOut = () => {
+  const c = $('a-bank-code').value.trim().toUpperCase().replace(/\s+/g, '');
+  if (!$('a-bank-on').checked || !c) return null;
+  const off = Number($('a-bank-off').value);
+  return { name: bankName() === 'tu banco' ? '' : bankName(), code: c, off: off > 0 ? Math.min(off, 100) : null, until: $('a-bank-until').value || null };
+};
+$('a-bank').addEventListener('click', e => { const b = e.target.closest('[data-bank]'); if (!b) return; bankSel = b.dataset.bank; bankUI(); if (bankSel === '') $('a-bank-n').focus(); });
+$('a-bank-on').addEventListener('change', () => { bankUI(); if ($('a-bank-on').checked) $('a-bank-code').focus(); });
+$('fa').addEventListener('input', e => { if (e.target.closest('#a-bank') || /a-code|a-store/.test(e.target.id)) bankUI(); });
+bankUI();
 /* Título traducido del inglés: aviso debajo del título con opción de volver al original. */
 function trNote(t) {
   let n = $('a-tr'); if (!t) { if (n) n.remove(); return; }
@@ -617,7 +658,7 @@ const pubDone = t => {
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
   clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 12000);
 };
-const resetA = () => { $('fa').reset(); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
+const resetA = () => { $('fa').reset(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -708,6 +749,8 @@ const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
   d.hide = visHideOut();
+  d.bank = bankOut();
+  if ($('a-bank-on').checked && !d.bank) { $('a-err').textContent = 'Escribe el código del banco o apaga «Código de banco».'; $('a-bank-code').focus(); return; }
   $('a-save').disabled = true;
   try {
     const f = $('a-img').files[0];
@@ -717,6 +760,7 @@ $('fa').addEventListener('submit', async e => {
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error && !(r.data && r.data[0])) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
+    if (r.dropped && r.dropped.includes('bank') && d.bank) setTimeout(() => toast('⚠️ Se publicó, pero el código de banco no se guardó: corre supabase/banco.sql en Supabase › SQL Editor'), 2000);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
     notifyDeals();
     const newId = !editing && r.data && r.data[0] && r.data[0].id, wasEdit = !!editing, ttl = d.title;
@@ -959,7 +1003,7 @@ $('app').addEventListener('click', async e => {
     if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada de primera en la tienda' : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
     return;
   }
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };

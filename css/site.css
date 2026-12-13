@@ -2114,3 +2114,37 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .howq{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card,#fff);color:var(--tt,var(--tm,#6d28d9));display:grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,transform .15s}
 .howq svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .howq:hover{background:color-mix(in srgb,var(--tm,#6d28d9) 10%,var(--card,#fff));transform:scale(1.06)}
+.hw-chip{position:relative;animation:hwRing2 1.6s ease-in-out infinite}.hw-1 .hw-btn{animation:none;box-shadow:none}
+/* Código de banco (temporal) */
+.bk-bank{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--tm,#6d28d9),var(--ta,#f59e0b));color:#fff}
+.bk-bank svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.bk2{position:relative;display:grid;gap:8px;padding:12px 14px 12px 18px;margin:4px 0 2px;border-radius:16px;background:linear-gradient(120deg,color-mix(in srgb,var(--tm,#6d28d9) 10%,var(--card,#fff)),color-mix(in srgb,var(--ta,#f59e0b) 12%,var(--card,#fff)));border:1px solid color-mix(in srgb,var(--tm,#6d28d9) 22%,var(--line));overflow:hidden}
+.bk2::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(var(--tm,#6d28d9),var(--ta,#f59e0b))}
+.bk2 .bk-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:14.5px}
+.bk2 .bk-live{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;color:#15803d;background:#dcfce7;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.bk2 .bk-live i{width:6px;height:6px;border-radius:50%;background:#16a34a;animation:bkP 1.4s infinite}@keyframes bkP{50%{opacity:.3}}
+.bk2 p{margin:0;font-size:13.5px;color:var(--ink);line-height:1.45}
+.bk2 .bk-r{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.bk2 .cupon{font-size:16px;padding:8px 14px}
+.bk2 .bk-tot{font-size:13px;color:var(--mute)}.bk2 .bk-tot b{color:var(--ink);font-size:15px}
+.dc-bk{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:11.5px;line-height:1;padding:3px 7px 3px 3px;border-radius:6px;color:#fff;background:linear-gradient(110deg,var(--tm,#6d28d9),var(--ta,#f59e0b));box-shadow:0 2px 6px #0003}
+.dc-bk .bk-bank{width:16px;height:16px;border-radius:4px;background:#ffffff33}.dc-bk .bk-bank svg{width:11px;height:11px}
+.vis-pv .dc-bk,.listv .dc-bk{padding:2px 5px 2px 2px}
+/* Panel: bloque «Código de banco» */
+.bkp{grid-column:1/-1;border:1px solid color-mix(in srgb,var(--tm,#6d28d9) 25%,var(--line));border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--tm,#6d28d9) 4%,var(--card,#fff));display:grid;gap:10px;margin:2px 0}
+.bkp[data-on="0"]{background:var(--card,#fff);border-color:var(--line)}
+.bkp-h{display:flex;align-items:center;gap:10px}.bkp-h>div{min-width:0;flex:1}.bkp-h b{font-size:14.5px}.bkp-h small{color:var(--mute);font-size:12px;display:block;font-weight:500}
+.bkp-sw{position:relative;flex:none;width:42px;height:24px;margin:0!important;cursor:pointer;display:block!important}
+.bkp-sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%!important;min-height:0!important}
+.bkp-sw span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:background .2s;pointer-events:none}
+.bkp-sw span::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .2s}
+.bkp-sw input:checked+span{background:var(--tm,#6d28d9)}.bkp-sw input:checked+span::after{transform:translateX(18px)}
+.bkp-sw input:focus-visible+span{outline:2px solid var(--tm,#6d28d9);outline-offset:2px}
+.bkp-body{display:grid;gap:10px}.bkp-body[hidden]{display:none}
+.bkp-banks{display:flex;gap:6px;flex-wrap:wrap}
+.bkp-banks button{font:600 13px inherit;font-family:inherit;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);cursor:pointer}
+.bkp-banks button[aria-checked=true]{border-color:var(--tm,#6d28d9);color:var(--tt,var(--tm,#6d28d9));background:color-mix(in srgb,var(--tm,#6d28d9) 10%,var(--card,#fff));font-weight:700}
+.bkp-g{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+.bkp-sum{margin:0;font-size:12.5px;color:var(--ok,#15803d);font-weight:600}
+@media(max-width:699px){.bkp-g{grid-template-columns:1fr 1fr}.bkp-g label:first-child{grid-column:1/-1}}
+#fa #a-bank{grid-column:1/-1;order:5}
