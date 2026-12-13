@@ -360,6 +360,7 @@ function newDealsCheck() {
 const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>', rev: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>', pro: '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/>', new: '<path d="M12 5v14M5 12h14"/>', usr: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6"/>', act: '<path d="M3 12h4l3 8 4-16 3 8h4"/>', com: '<path d="M4 5h16v11H9l-5 4z"/>', fly: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>', me: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>', cfg: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>' };
 const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
 function go(s) {
+  { const io = $('igoffer'); if (io) io.remove(); const ad = $('a-done'); if (ad) ad.hidden = true; }
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
   for (const x of SECS) $('s-' + x[0]).hidden = x[0] !== sec;
@@ -587,11 +588,11 @@ const copHint = async () => {
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
 const pubDone = t => {
-  if (igoV() !== 'c') return;
-  let b = $('a-done'); if (!b) { b = document.createElement('div'); b.id = 'a-done'; b.className = 'a-done'; $('fa').prepend(b); }
-  b.innerHTML = '<span>✅ <b>' + esc(t.length > 60 ? t.slice(0, 60) + '…' : t) + '</b> quedó publicada. Ya puedes montar la siguiente.</span><button type="button" class="linkbtn" data-go="pro">Ver en Promociones</button><button type="button" class="a-done-x" aria-label="Cerrar">✕</button>';
+  if (igoV() === 'c') return;
+  let b = $('a-done'); if (!b) { b = document.createElement('div'); b.id = 'a-done'; b.className = 'a-done'; b.setAttribute('role', 'status'); $('s-new').prepend(b); }
+  b.innerHTML = '<i class="a-done-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg></i><span><b>' + esc(t.length > 60 ? t.slice(0, 60) + '…' : t) + '</b> quedó publicada. Ya puedes montar la siguiente.</span><button type="button" class="linkbtn" data-go="pro">Ver en Promociones →</button><button type="button" class="a-done-x" aria-label="Cerrar">✕</button>';
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
-  clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 15000);
+  clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 12000);
 };
 const resetA = () => { $('fa').reset(); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
@@ -914,8 +915,8 @@ const igOffer = (id, vv, demo) => {
   if (v === 'c' && !demo) { const b = $('a-done'); if (b) b.hidden = true; $('s-new').prepend(o); }
   else if (v === 'c') { o.classList.add('igo-demo'); $('ap').prepend(o); }
   else document.body.appendChild(o);
-  let left = 15000, last = Date.now(), tm;
-  const tick = () => { if (!o.isConnected) return; const n = Date.now(); if (!o.matches(':hover')) left -= n - last; last = n; o.style.setProperty('--igo-p', Math.max(0, left / 15000)); if (left <= 0) { o.classList.add('igo-out'); setTimeout(() => o.remove(), 250); return; } tm = requestAnimationFrame(tick); };
+  let left = 7000, last = Date.now(), tm;
+  const tick = () => { if (!o.isConnected) return; const n = Date.now(); if (!o.matches(':hover')) left -= n - last; last = n; o.style.setProperty('--igo-p', Math.max(0, left / 7000)); if (left <= 0) { o.classList.add('igo-out'); setTimeout(() => o.remove(), 250); return; } tm = requestAnimationFrame(tick); };
   tm = requestAnimationFrame(tick);
 };
 const confirmBox = (t, m) => new Promise(ok => { const d = $('dlg-del'); $('del-t').textContent = t; $('del-m').textContent = m; d.returnValue = ''; d.onclose = () => ok(d.returnValue === 'ok'); d.showModal(); });
