@@ -454,7 +454,7 @@ function trNote(t) {
 document.addEventListener('click', e => {
   if (e.target.id !== 'a-tr-b') return; e.preventDefault();
   const n = $('a-tr'), useOrig = n.dataset.on === 'tr';
-  $('a-title').value = useOrig ? n.dataset.orig : n.dataset.tr; n.dataset.on = useOrig ? 'orig' : 'tr';
+  $('a-title').value = useOrig ? n.dataset.orig : n.dataset.tr; window.CZ.fitTitle('a'); n.dataset.on = useOrig ? 'orig' : 'tr';
   e.target.textContent = useOrig ? 'Usar la traducción' : 'Usar el original'; flash('a-title'); if (typeof visPreview === 'function') visPreview();
 });
 /* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
@@ -518,8 +518,8 @@ async function importLink() {
   const now = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_now) : null, was = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_was) : null;
   const put = (id, v) => { if (v === null || v === undefined || v === '') return false; $(id).value = v; flash(id); return true; };
   const filled = [];
-  if (put('a-title', (r.title || '').slice(0, 120))) filled.push('título');
-  trNote(r.translated && r.title_orig ? { tr: (r.title || '').slice(0, 120), orig: r.title_orig.slice(0, 120) } : null);
+  if (put('a-title', (r.title || '').slice(0, 200))) { filled.push('título'); window.CZ.fitTitle('a'); }
+  trNote(r.translated && r.title_orig ? { tr: (r.title || '').slice(0, 200), orig: r.title_orig.slice(0, 200) } : null);
   if (r.image && put('a-imgurl', r.image)) { window.CZ.imgPreview('a'); flash('a-prev'); filled.push('foto'); }
   if (put('a-was', was)) filled.push('precio antes');
   if (put('a-now', now)) filled.push('precio ahora');
@@ -653,6 +653,7 @@ $('fa').addEventListener('submit', async e => {
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
+    if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
     notifyDeals();
     const newId = !editing && r.data && r.data[0] && r.data[0].id;

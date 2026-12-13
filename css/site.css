@@ -1336,3 +1336,6 @@ label:has(> .tr-note){position:relative}
 .price .incl{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--mute)}
 .mc-ship.mc-shipc{background:light-dark(#fff4e5,#ff9a1f22);color:light-dark(#b45309,#ffb35c);border-color:light-dark(#fcd9a8,#ff9a1f55)}
 @media(max-width:700px){.dp-sh{display:none}}
+/* Título que crece con el texto */
+textarea.ttl-in{resize:none;overflow:hidden;line-height:1.35;min-height:38px;font:inherit;display:block}
+#fa label:has(#a-link),#fa label:has(#a-title){align-self:start}

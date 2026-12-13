@@ -677,3 +677,7 @@ create trigger deals_guard_pin before insert on public.deals
 
 -- envio-costo.sql
 alter table public.deals add column if not exists ship_cost numeric check (ship_cost is null or ship_cost >= 0);
+
+-- titulo-largo.sql
+alter table public.deals drop constraint if exists deals_title_check;
+alter table public.deals add constraint deals_title_check check (char_length(title) between 3 and 200);

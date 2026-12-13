@@ -102,7 +102,7 @@
   // Formulario de promoción, compartido por "Enviar promo" y el panel.
   const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
     '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
-    '<label>Título del producto<input id="' + p + '-title" maxlength="120" required placeholder="Ej. Audífonos inalámbricos"></label>' +
+    '<label>Título del producto<textarea id="' + p + '-title" class="ttl-in" rows="1" maxlength="200" required placeholder="Ej. Audífonos inalámbricos"></textarea></label>' +
     '<label>Link de la promoción <small>pega el link de Amazon y llenamos lo que se pueda</small><input id="' + p + '-link" type="url" required placeholder="https://www.amazon.com/..."></label><p class="meta autofill" id="' + p + '-auto" aria-live="polite" hidden></p>' +
     '<div class="row"><label>Tienda<select id="' + p + '-store">' + STORES.map(s => '<option>' + s + '</option>').join('') + '</select></label><label id="' + p + '-store2-l" hidden>Nombre de la tienda<input id="' + p + '-store2" maxlength="40" placeholder="Ej. Tienda Pepe"></label></div>' +
     '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
@@ -145,6 +145,7 @@
   const fillForm = (p, d) => {
     const map = { title: 'title', link: 'link', code: 'code', was: 'price_was', now: 'price_now', cat: 'category', exp: 'expires_on', desc: 'description' };
     for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
+    setTimeout(() => fitTitle(p), 0);
     if ($(p + '-img')) $(p + '-img').value = '';
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
@@ -183,9 +184,17 @@
   document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ship$/); if (m) { shipSync(m[1]); if (e.target.value === 'costo') $(m[1] + '-shipc').focus(); } });
   document.addEventListener('reset', e => { const f = e.target; setTimeout(() => f.querySelectorAll('[id$="-ship"]').forEach(s => shipSync(s.id.slice(0, -5))), 0); }, true);
   const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  // Título: crece con el texto (hasta 200 letras) y no acepta saltos de línea.
+  const fitTitle = p => { const t = typeof p === 'string' ? $(p + '-title') : p; if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+  document.addEventListener('input', e => { const t = e.target; if (t.classList && t.classList.contains('ttl-in')) { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); fitTitle(t); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ttl-in')) e.preventDefault(); });
+  document.addEventListener('reset', e => { setTimeout(() => e.target.querySelectorAll('.ttl-in').forEach(fitTitle), 0); }, true);
+  addEventListener('resize', () => document.querySelectorAll('.ttl-in').forEach(fitTitle));
   const saveDeal = async (fn, d) => {
     let r = await fn(d), x = Object.assign({}, d);
     const dropped = [];
+    // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
+    if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
     for (const k of ['ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store']) { if (!(r.error && noStoreCol(r.error))) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
@@ -291,7 +300,7 @@
     if (title) title = title.charAt(0).toUpperCase() + title.slice(1);
     let clean = link;
     if (asin && !short) { const c = new URL('https://' + host + '/dp/' + asin); const tag = u.searchParams.get('tag'); if (tag) c.searchParams.set('tag', tag); clean = c.toString(); }
-    return { asin, title: title.slice(0, 120), clean, short };
+    return { asin, title: title.slice(0, 200), clean, short };
   };
   const tryImg = src => new Promise(ok => { const i = new Image(); const t = setTimeout(() => ok(false), 6000); i.onload = () => { clearTimeout(t); ok(i.naturalWidth > 20); }; i.onerror = () => { clearTimeout(t); ok(false); }; i.src = src; });
   let autoSeq = 0;
@@ -314,7 +323,7 @@
     }
     if (seq !== autoSeq) return;
     if (srv) {
-      if (srv.title && (got.includes('title') || $(p + '-title').value === '')) { $(p + '-title').value = srv.title.slice(0, 120); if (!got.includes('title')) got.push('title'); }
+      if (srv.title && (got.includes('title') || $(p + '-title').value === '')) { $(p + '-title').value = srv.title.slice(0, 200); fitTitle(p); if (!got.includes('title')) got.push('title'); }
       if (srv.price_now) set('now', srv.price_now); if (srv.price_was) set('was', srv.price_was);
       if (srv.image) set('imgurl', srv.image);
       if (srv.url && srv.url !== link) { const c = amazonParse(srv.url); if (c && c.asin) li.value = c.clean; }
@@ -438,5 +447,5 @@
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
   const theme = { split: themeSplit, THEMES, BTNS, CORNERS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
-  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
+  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();
