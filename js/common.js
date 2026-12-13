@@ -387,8 +387,9 @@
   ];
   const BTNS = [['solid', 'Sólido'], ['outline', 'Contorno'], ['grad', 'Degradado'], ['pill', 'Píldora'], ['soft', 'Suave']];
   const CORNERS = [['square', 'Rectas', '6px'], ['round', 'Redondeadas', '12px'], ['pill', 'Píldora', '999px']];
+  const MENUS = [['0', 'Clásico'], ['4', 'Cristal'], ['5', 'Flotante']];
   const NOTICES = [['a', 'Aviso limpio'], ['b', 'Tarjeta con producto'], ['c', 'Dentro de Publicar']];
-  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a' };
+  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a', menu: '0' };
   const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
   const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
   const inkOn = h => lum(h) > .4 ? '#151019' : '#ffffff';
@@ -397,6 +398,7 @@
     if (!hexOk(t.main)) t.main = THEME_DEF.main; if (!hexOk(t.accent)) t.accent = THEME_DEF.accent;
     if (!BTNS.some(b => b[0] === t.btn)) t.btn = THEME_DEF.btn; if (!CORNERS.some(c => c[0] === t.corner)) t.corner = THEME_DEF.corner;
     if (!NOTICES.some(c => c[0] === t.notice)) t.notice = THEME_DEF.notice;
+    t.menu = String(t.menu == null ? '0' : t.menu); if (!MENUS.some(c => c[0] === t.menu)) t.menu = THEME_DEF.menu;
     t.scope = ['all', 'store'].includes(t.scope) ? t.scope : 'panel'; return t;
   };
   // Variables del tema. En modo oscuro, si el color principal es casi negro, los botones usan el de acento.
@@ -452,6 +454,6 @@
     return { missing: false, theme: t };
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
-  const theme = { split: themeSplit, THEMES, BTNS, CORNERS, NOTICES, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
+  const theme = { split: themeSplit, THEMES, BTNS, CORNERS, NOTICES, MENUS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
   window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();

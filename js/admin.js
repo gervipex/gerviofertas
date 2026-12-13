@@ -21,7 +21,7 @@ TH.apply(TH.cached() || localTheme(), 'panel');
 async function loadTheme() {
   const r = await TH.get().catch(() => ({ missing: true, theme: null }));
   themeMissing = r.missing; themeSaved = r.missing ? localTheme() : r.theme;
-  TH.apply(themeSaved, 'panel');
+  TH.apply(themeSaved, 'panel'); if (!$('app').hidden) menuStyle();
 }
 function apRender() {
   if (!$('ap')) return;
@@ -30,7 +30,7 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice);
+  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu);
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
@@ -361,6 +361,7 @@ const IC = { res: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z
 const SECS = [['res', 'Resumen', 'Cómo va todo hoy'], ['rev', 'Por revisar', 'Envíos de visitantes esperando aprobación'], ['pro', 'Promociones', 'Todas las promociones, en cualquier estado'], ['new', 'Publicar', 'Monta una promoción sin pasar por revisión'], ['usr', 'Equipo', 'Quién puede entrar al panel y qué puede hacer', 1], ['fly', 'Banners', 'Los anuncios que rotan arriba en la página'], ['com', 'Comentarios', 'Lo que escriben los visitantes. Oculta o borra lo que no sirva'], ['act', 'Actividad', 'Quién hizo qué, y cuándo'], ['me', 'Mi cuenta', 'Tu contraseña y la verificación en dos pasos'], ['cfg', 'Ajustes', 'General, precios, apariencia y respaldo', 1]];
 function go(s) {
   { const io = $('igoffer'); if (io) io.remove(); const ad = $('a-done'); if (ad) ad.hidden = true; }
+  if (s !== 'cfg') menuStyle();
   let d = SECS.find(x => x[0] === s); if (!d || (d[3] && !isAdmin())) d = SECS[0];
   sec = d[0]; $('a-h').textContent = d[1]; $('a-sub').textContent = d[2];
   for (const x of SECS) $('s-' + x[0]).hidden = x[0] !== sec;
@@ -421,6 +422,27 @@ function mobileNavSync() {
 }
 
 
+/* ---------- Estilo del menú: sale de Apariencia ---------- */
+const menuSaved = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).menu;
+function menuStyle(v) {
+  if (v == null) v = menuSaved();
+  const B = document.body; for (const c of [...B.classList]) if (/^mv(-\d)?$/.test(c)) B.classList.remove(c);
+  if (!v || v === '0') return;
+  B.classList.add('mv', 'mv-' + v);
+  const me = document.querySelector('.side .me');
+  if (me && !me.querySelector('.mav')) { const av = document.createElement('span'); av.className = 'mav'; me.prepend(av); }
+  const av = me && me.querySelector('.mav'); if (av) av.textContent = ($('me-name').textContent || 'G').trim().charAt(0).toUpperCase();
+  if (v === '2' && !$('nav-q')) {
+    const w = document.createElement('label'); w.className = 'nav-q';
+    w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="nav-q" type="search" placeholder="Buscar en el menú" aria-label="Buscar en el menú"><kbd>/</kbd>';
+    $('anav').before(w);
+    const q = $('nav-q');
+    q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); for (const b of $('anav').querySelectorAll('button')) b.hidden = !!t && !b.textContent.toLowerCase().includes(t); for (const g of $('anav').querySelectorAll('.ngrp')) { let n = g.nextElementSibling, any = false; while (n && n.tagName === 'BUTTON') { if (!n.hidden) any = true; n = n.nextElementSibling; } g.hidden = !!t && !any; } });
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') { const b = [...$('anav').querySelectorAll('button')].find(x => !x.hidden); if (b) { b.click(); q.value = ''; q.dispatchEvent(new Event('input')); q.blur(); } } });
+    addEventListener('keydown', e => { if (e.key === '/' && B.classList.contains('mv-2') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
+  }
+  for (const b of $('anav').querySelectorAll('button')) b.title = v === '3' ? b.textContent.trim() : '';
+}
 
 function boot() {
   $('boot').hidden = true; $('login').hidden = true; $('app').hidden = false;
@@ -429,6 +451,7 @@ function boot() {
   const NAVG = [['Principal', ['res', 'rev', 'pro', 'new']], ['Contenido', ['fly', 'com']], ['Equipo', ['usr', 'act']], ['Tu cuenta', ['me', 'cfg']]];
   $('anav').innerHTML = NAVG.map(g => { const v = SECS.filter(x => g[1].includes(x[0]) && (!x[3] || isAdmin())); return v.length ? '<small class="ngrp">' + g[0] + '</small>' + v.map(x => '<button type="button" data-s="' + x[0] + '"><span class="ni"><svg viewBox="0 0 24 24">' + IC[x[0]] + '</svg></span>' + x[1] + (x[0] === 'rev' ? '<span class="badge" id="nb">0</span>' : '') + '</button>').join('') : ''; }).join('');
   $('adm-url').textContent = ADMIN_URL + '#crear';
+  menuStyle();
   mobileNav();
   bump(); go(sec);
   if (!booted) {
@@ -1064,6 +1087,7 @@ $('ap').addEventListener('click', e => {
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
   else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
+  else if (b.closest('#ap-menu')) { t.menu = b.dataset.v; menuStyle(t.menu); }
   else if (b.closest('#ap-ntc')) { t.notice = b.dataset.v; const d = deals.filter(x => x.status === 'pub').sort((x, y) => String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0]; if (d) igOffer(d.id, t.notice, true); }
   else return;
   apRender();
@@ -1081,7 +1105,7 @@ async function saveTheme(nt, msg) {
     try { t ? localStorage.setItem('ofx-theme', JSON.stringify(t)) : localStorage.removeItem('ofx-theme'); } catch (e) {}
     db.rpc('log_action', { msg: t ? 'Cambió la apariencia' : 'Restableció la apariencia' });
   }
-  themeSaved = t; apDraft = Object.assign(TH.clean(nt || (sc === 'store' ? sp.store : sp.panel) || {}), { scope: sc }); if (!nt) apDraft = Object.assign(TH.clean({}), { scope: sc }); TH.apply(t, 'panel'); apRender(); if (!themeMissing) notifyLive();
+  themeSaved = t; apDraft = Object.assign(TH.clean(nt || (sc === 'store' ? sp.store : sp.panel) || {}), { scope: sc }); if (!nt) apDraft = Object.assign(TH.clean({}), { scope: sc }); TH.apply(t, 'panel'); menuStyle(); apRender(); if (!themeMissing) notifyLive();
   toast(themeMissing ? msg + ' en este navegador. Corre apariencia.sql para guardarlo en la base' : msg);
 }
 $('ap-save').addEventListener('click', () => saveTheme(TH.clean(apDraft), 'Apariencia guardada'));
