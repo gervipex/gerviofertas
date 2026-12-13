@@ -1742,3 +1742,10 @@ dialog.igb .igb-top{position:static}
 .pc .pc-act .pcb{height:30px;font-size:12.5px}
 .pc .pc-act .pcb-i{width:30px}
 .pc-stats .ps-s svg{color:#0a7d43}
+/* En el panel el código solo se muestra (se cambia en Editar) */
+.pc-code,.pc-code:hover{cursor:default;border-style:dashed;border-color:color-mix(in srgb,var(--ink) 30%,var(--line));color:var(--ink)}
+.pc-stats{overflow:hidden}.pc-stats span{min-width:0}
+/* Promociones: buscador + categoría + lote en una fila */
+#s-pro .tools{grid-template-columns:minmax(0,1fr) minmax(0,240px) auto}
+#s-pro #pcat.on{border-color:var(--tm,#6d28d9);color:var(--tm,#6d28d9);font-weight:600;background:color-mix(in srgb,var(--tm,#6d28d9) 6%,var(--card))}
+@media(max-width:700px){#s-pro .tools{grid-template-columns:minmax(0,1fr) auto}#s-pro .tools #pq{grid-column:1/-1}}

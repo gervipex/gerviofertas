@@ -742,7 +742,7 @@ const pcard = d => {
     '<div class="pc-info">' +
       '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span></div>' +
       '<b class="pc-t" title="' + esc(d.title) + '">' + esc(d.title) + '</b>' +
-      '<div class="pc-price">' + (hasPrice ? '<b>' + money(d.price_now) + '</b>' : '') + (hasPrice && d.price_was ? '<s>' + money(d.price_was) + '</s>' : '') + (d.code ? '<button type="button" class="pc-code" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + PI.copy[1] + '</button>' : '') + '</div>' +
+      '<div class="pc-price">' + (hasPrice ? '<b>' + money(d.price_now) + '</b>' : '') + (hasPrice && d.price_was ? '<s>' + money(d.price_was) + '</s>' : '') + (d.code ? '<span class="pc-code" title="Código de descuento">' + esc(d.code) + '</span>' : '') + '</div>' +
       (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
     '</div>' +
     '<div class="pc-foot">' +
@@ -752,6 +752,13 @@ const pcard = d => {
         '<div class="pc-menu" role="menu">' + rest.map(a => pcBtn(d, a, 'pcm')).join('') + '<a class="pcm" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">' + PI.link[1] + '<span>Abrir link</span></a></div></div>' +
       '</div>' +
     '</div></article>';
+};
+// Filtro por categoría: solo las categorías que tienen promociones, con cuántas hay.
+const pcatFill = () => {
+  const sel = $('pcat'), cur = sel.value, c = {}; for (const d of deals) c[d.category] = (c[d.category] || 0) + 1;
+  const ks = Object.keys(c).sort((a, b) => a === 'otros' ? 1 : b === 'otros' ? -1 : window.CZ.catName(a).localeCompare(window.CZ.catName(b), 'es'));
+  sel.innerHTML = '<option value="">Todas las categorías (' + deals.length + ')</option>' + ks.map(k => '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(window.CZ.catName(k)) + ' (' + c[k] + ')</option>').join('');
+  if (cur && !c[cur]) sel.value = ''; sel.classList.toggle('on', !!sel.value); return sel.value;
 };
 const proKpi = () => {
   const c = { pub: 0, pend: 0, soon: 0, clicks: 0 }, now = Date.now();
@@ -809,7 +816,7 @@ function renderAdmin() {
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), '<div class="pc-grid">' + PG.slice('rev', pend).map(pcard).join('') + '</div>' + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value, cf = pcatFill(); const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!cf || d.category === cf) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f + '|' + cf); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
     const f = $('cst').value;
@@ -834,7 +841,7 @@ function renderAdmin() {
   }
   if (sec === 'me') renderMfa();
 }
-$('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin);
+$('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin); $('pcat').addEventListener('change', renderAdmin);
 $('cst').addEventListener('change', renderAdmin);
 $('com-list').addEventListener('click', async e => {
   const h = e.target.closest('[data-ch]'), x = e.target.closest('[data-cdel]');
