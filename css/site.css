@@ -2345,3 +2345,10 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 /* Tarjetas: la foto se ve completa (sin recortar), centrada sobre blanco y sin que se noten sus bordes */
 .deal.dc .dc-pic{background:#fff!important}
 .deal.dc .dc-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain!important;padding:7%;box-sizing:border-box;background:none;mix-blend-mode:multiply}
+
+/* Ficha: la foto va igual que en la tarjeta: cuadro blanco, foto completa y centrada, sin bordes */
+.pd-card,.pd-card.fit{--box:400px;aspect-ratio:1/1!important;width:min(100%,var(--box))!important;height:auto!important;max-height:none;padding:0!important;overflow:hidden;background:#fff;display:block}
+.pd-card>img,.pd-card.fit>img{position:absolute!important;inset:0;width:100%!important;height:100%!important;object-fit:contain!important;padding:7%;box-sizing:border-box;background:none!important;mix-blend-mode:multiply}
+.pd-card>svg{position:absolute;inset:0;margin:auto;width:60%;height:60%}
+.pd-card.pd-gal .pg-sl img{padding:4%;box-sizing:border-box;mix-blend-mode:multiply}
+@media(max-width:760px){.pd-card,.pd-card.fit{--box:calc(min(40dvh,300px) - 36px)}}
