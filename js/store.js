@@ -3,7 +3,7 @@
 const livePing = k => { try { if (window.liveStore) window.liveStore.send({ type: 'broadcast', event: 'social', payload: { k, t: Date.now() } }); } catch (e) {} };
 {
 const { getSettings, copRate, cop } = window.CZ;
-const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
+const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError, cupOf, cupTxt } = window.CZ;
 let deals = [], settings = { site: 'GerviOfertas', tagline: '', require_review: true, show_prices: false, affiliate_tag: '' };
 window.CZ.theme.apply(window.CZ.theme.cached(), 'store');
 let cat = 'all', RATE = null;
@@ -250,6 +250,7 @@ function mini(d) {
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
       (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') +
+      (cupOf(d) ? '<span class="mcup">✂ Cupón −' + cupTxt(cupOf(d)) + '</span>' : '') +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + (price && p ? '<s class="mwas">' + (RATE ? cop(d.price_was, RATE) : money(d.price_was)) + '</s>' : '') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
       '<a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ver oferta</a></div></div></article>';
 }
@@ -357,7 +358,7 @@ function render() {
 
 function priceHTML(d, p) {
   if (d._ship) { const s = d._ship; d = Object.assign({}, d, { price_now: d.price_now + s, price_was: d.price_was !== null && d.price_was !== undefined ? d.price_was + s : d.price_was, _ship: 0 }); return priceHTML(d, p).replace('</div>', '<span class="incl">📦 Incluye ' + (RATE ? cop(s, RATE) : money(s)) + ' de envío</span></div>'); }
-  const cc = d._code ? '<span class="withcode">con el código</span>' : '';
+  const cc = window.CZ.withTxt(d) ? '<span class="withcode">' + window.CZ.withTxt(d) + '</span>' : '';
   if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + cc + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
   return '<div class="price"><span class="now">' + cop(d.price_now, RATE) + '</span><span class="cur">COP</span>' + cc + (p ? '<span class="was">' + cop(d.price_was, RATE) + '</span>' : '') +
     '<span class="usd" title="Convertido con 1 USD = ' + '$' + Math.round(RATE).toLocaleString('es-CO') + ' COP aprox.">≈ ' + money(d.price_now) + '</span></div>';
@@ -385,12 +386,12 @@ function card(d, isHot) {
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
-    '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + (bankOn(d) ? '<span class="dc-bk" title="Código adicional pagando con ' + esc(bankOn(d).name || 'tu banco') + '">' + BK_IC + '+ ' + esc(bankOn(d).name || 'Banco') + '</span>' : '') + '</span></div>' +
+    '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + (bankOn(d) ? '<span class="dc-bk" title="Código adicional pagando con ' + esc(bankOn(d).name || 'tu banco') + '">' + BK_IC + '+ ' + esc(bankOn(d).name || 'Banco') + '</span>' : '') + (d.code && cupOf(d) ? '<span class="dc-cup">✂ Cupón −' + cupTxt(cupOf(d)) + '</span>' : '') + '</span></div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
-      (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+      (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">✂ Cupón −' + cupTxt(cupOf(d)) + ' en ' + esc(storeOf(d)) + '<i aria-hidden="true">›</i></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
@@ -420,6 +421,7 @@ async function dealClick(e) {
   if (b.dataset.copy) return copyCode(b);
   const act = b.dataset.act;
   if (act === 'det') return openDetail(id);
+  if (act === 'cuphow') return howTo(d, b, true);
   if (act === 'howto') { if (HOWV() === 'b' && !art.classList.contains('pd')) { openDetail(id); return setTimeout(() => { const h = document.querySelector('#pd-body .howto'); if (h) howTo(d, h); }, 350); } return howTo(d, b); }
   if (act === 'com') { if ($('pdlg').open) closeDetail(true); return openComments(id); }
   if (act === 'share') return share(d);
@@ -448,15 +450,32 @@ function howSteps(d, compact) {
   return '<ol class="hw-steps' + (compact ? ' cmp' : '') + '">' + S.map((x, i) => '<li class="hw-st" data-st="' + (i + 1) + '"><div class="hw-h"><span class="hw-n">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p></div></div>' + (compact ? '' : howIll(i + 1, d)) + '</li>').join('') + '</ol>' +
     '<p class="hw-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</p>';
 }
-function howTo(d, btn) {
-  const v = HOWV();
+// Cupón de Amazon: 3 pasos con ilustraciones propias (abrir, marcar la casilla, ver el descuento al pagar).
+function cupSteps(d) {
+  const c = cupOf(d), store = hEsc(storeOf(d)), base = d._pre != null ? d._pre : d.price_now, has = base != null;
+  const f = v => RATE ? cop(v, RATE) : money(v), amt = has ? (c.type === 'usd' ? c.off : base * c.off / 100) : 0;
+  const ptr = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
+  const pr = has ? f(base) : '$19,99', ct = hEsc(cupTxt(c));
+  const S = [
+    ['Abre la oferta en ' + store, 'Toca el botón <b>«Abrir en ' + store + '»</b>. Se abre el producto con el precio de la promoción.',
+      '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>' + pr + '</b></div></div><span class="hw-btn">Abrir en ' + store + ' ↗' + ptr + '</span></div>'],
+    ['Marca la casilla del cupón', 'Debajo del precio verás <b>«Aplicar cupón de ' + ct + '»</b>. Márcala antes de agregar al carrito.',
+      '<div class="hw-ill hw-cp"><div class="hw-page"><span class="hw-ph big"></span><div class="hw-lines"><i></i><i class="s"></i><b>' + pr + '</b><span class="hw-cpb"><span class="t">Cupón</span><span class="k">✓' + ptr + '</span>Aplicar cupón de ' + ct + '</span></div></div></div>'],
+    ['Paga y revisa el descuento', 'En el resumen del pedido aparece el <b>cupón</b> restando. Ahí ves el precio final.',
+      '<div class="hw-ill hw-3"><div class="hw-pay hw-sum"><small>Resumen del pedido</small><div><span>Productos</span><span>' + pr + '</span></div><div class="g"><span>Cupón aplicado</span><span>−' + (has ? f(amt) : ct) + '</span></div>' + (has ? '<div class="t"><span>Total</span><span>' + f(Math.max(0, base - amt)) + '</span></div>' : '') + '<div class="hw-ok"><span>✓</span>Descuento del cupón aplicado</div></div></div>']
+  ];
+  return '<ol class="hw-steps">' + S.map((x, i) => '<li class="hw-st" data-st="' + (i + 1) + '"><div class="hw-h"><span class="hw-n">' + (i + 1) + '</span><div><b>' + x[0] + '</b><p>' + x[1] + '</p></div></div>' + x[2] + '</li>').join('') + '</ol>' +
+    '<p class="hw-tip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Consejo: el precio en la página de ' + store + ' no cambia al marcar la casilla. El cupón se descuenta al pagar' + (d.code ? ', junto con el código' : '') + '.</p>';
+}
+function howTo(d, btn, cup) {
+  const v = cup ? (HOWV() === 'c' ? 'c' : 'a') : HOWV();
   if (v === 'b') { const w = $('howin'); if (!w) return; w.hidden = !w.hidden; btn.setAttribute('aria-expanded', String(!w.hidden)); if (!w.hidden) w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   let dl = $('howdlg');
   if (!dl) { dl = document.createElement('dialog'); dl.id = 'howdlg'; dl.className = 'howdlg'; document.body.appendChild(dl); dl.addEventListener('click', e => { if (e.target === dl || e.target.closest('[data-hclose]')) dl.close(); }); }
   const go = '<a class="go hw-go" data-hclose href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Abrir en ' + hEsc(storeOf(d)) + ' ↗</a>';
   dl.className = 'howdlg hv-' + v;
-  dl.innerHTML = '<div class="hw-top"><div><h2>Cómo usar el código</h2><p>3 pasos para que el descuento te salga en ' + hEsc(storeOf(d)) + '.</p></div><button type="button" class="x" data-hclose aria-label="Cerrar">✕</button></div>' +
-    '<div class="hw-body">' + howSteps(d, false) + '</div>' +
+  dl.innerHTML = '<div class="hw-top"><div><h2>' + (cup ? 'Cómo activar el cupón' : 'Cómo usar el código') + '</h2><p>3 pasos para que ' + (cup ? 'el cupón' : 'el descuento') + ' te salga en ' + hEsc(storeOf(d)) + '.</p></div><button type="button" class="x" data-hclose aria-label="Cerrar">✕</button></div>' +
+    '<div class="hw-body">' + (cup ? cupSteps(d) : howSteps(d, false)) + '</div>' +
     '<div class="hw-foot">' + (v === 'c' ? '<div class="hw-dots"><i class="on"></i><i></i><i></i></div><button type="button" class="btn alt hw-prev" disabled>Atrás</button><button type="button" class="btn hw-next">Siguiente</button>' + go.replace('class="go hw-go"', 'class="go hw-go" hidden') : '<button type="button" class="btn alt" data-hclose>Entendido</button>' + go) + '</div>';
   const cc = dl.querySelector('.hw-go'); cc.addEventListener('click', () => { st(d.id).clicks++; if (db) db.rpc('add_click', { did: d.id }).then(() => livePing('click'), () => {}); });
   if (v === 'c') {
@@ -516,7 +535,7 @@ function redraw(id, pop) {
   const el = document.getElementById('p-' + id);
   if (el) el.outerHTML = card(d, !!el.querySelector('.flag.hot,.dc-hot'));
   for (const m of document.querySelectorAll('.mdeal[data-id="' + CSS.escape(id) + '"]')) m.outerHTML = mini(d);
-  if (detId === id && $('pdlg').open) { const wasOpen = $('pd-desc') && !$('pd-desc').classList.contains('clamp'); $('pd-body').innerHTML = detail(d); descClamp(); if (wasOpen) $('pd-more').click(); }
+  if (detId === id && $('pdlg').open) { const wasOpen = $('pd-desc') && !$('pd-desc').classList.contains('clamp'), tOpen = $('pd-title') && !$('pd-title').classList.contains('tclamp'); $('pd-body').innerHTML = detail(d); descClamp(); if (wasOpen) $('pd-more').click(); if (tOpen) $('pd-tmore').click(); }
   if (pop) for (const l of document.querySelectorAll('#p-' + CSS.escape(id) + ' .like, .mdeal[data-id="' + CSS.escape(id) + '"] .like, #pd-body .like')) { l.classList.add('pop'); burst(l); }
 }
 function burst(el) {
@@ -556,13 +575,14 @@ function detail(d) {
       (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
       (d._hmeta ? '' : '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span>') + '</div>' +
     '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : catName(d.category)) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
-    '<h2 id="pd-title">' + esc(d.title) + '</h2>' + price +
+    '<div class="pd-tw" id="pd-tw"><h2 id="pd-title" class="tclamp">' + esc(d.title) + '</h2><button type="button" class="pd-tmore" id="pd-tmore" aria-expanded="false" aria-controls="pd-title" hidden>… Ver más</button></div>' + price +
     (d._hexp ? '' : '<span class="exp ' + ec + '">' + et + '</span>') + shipBadge(d) +
     (d.code ? '<div class="pd-cuph"><span>Código de descuento</span><button type="button" class="howto" data-act="howto" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar</button></div>' + '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
       (HOWV() === 'b' ? '<div class="howin" id="howin" hidden>' + howSteps(d, true) + '</div>' : '') + '<div class="works"><span>' + (votes ? '<b class="' + (okPct >= 50 ? 'good' : 'bad') + '">' + okPct + '%</b> dice que funciona' : '¿Te funcionó el código?') + '</span>' +
       '<button type="button" class="vote" data-act="ok" aria-pressed="' + has(d.id, 'ok') + '">👍 ' + x.ok + '</button><button type="button" class="vote" data-act="ko" aria-pressed="' + has(d.id, 'ko') + '">👎 ' + x.ko + '</button></div>'
       : '<div class="spacer"></div>') + bankHTML(d) +
-    '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">' + (d.code || bankOn(d) ? 'Abrir en ' + esc(storeOf(d)) + ' ↗' : 'Ir a la promoción ↗') + '</a>' +
+    (cupOf(d) ? '<div class="cpa"><button type="button" class="cpa-row" data-act="cuphow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span><b>Instrucciones:</b> activa el cupón <em>−' + cupTxt(cupOf(d)) + '</em> en ' + esc(storeOf(d)) + '</span><i class="cpa-chev" aria-hidden="true">›</i></button>' : '') +
+    '<a class="go big" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">' + (d.code || bankOn(d) || cupOf(d) ? 'Abrir en ' + esc(storeOf(d)) + ' ↗' : 'Ir a la promoción ↗') + '</a>' + (cupOf(d) ? '</div>' : '') +
     '<div class="social pd-social">' +
       (d._hsoc ? '' : '<button type="button" class="soc like" data-act="like" aria-pressed="' + has(d.id, 'like') + '">' + IC.heart + '<span>' + (x.likes ? x.likes + ' me gusta' : 'Me gusta') + '</span></button>' +
       '<button type="button" class="soc" data-act="com">' + IC.chat + '<span>' + (x.comments ? x.comments + ' comentarios' : 'Comentar') + '</span></button>') +
@@ -580,9 +600,16 @@ function fitPic() {
 }
 function descClamp() {
   fitPic();
+  const t = $('pd-title'), tb = $('pd-tmore'); if (t && tb) tb.hidden = !(t.classList.contains('tclamp') ? t.scrollHeight > t.clientHeight + 2 : true);
   const p = $('pd-desc'), b = $('pd-more'); if (!p || !b) return;
   b.hidden = !(p.scrollHeight > p.clientHeight + 2);
 }
+// Título largo: 2 líneas y «… Ver más».
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pd-tmore'); if (!b) return;
+  const t = $('pd-title'), open = t.classList.toggle('tclamp') === false;
+  $('pd-tw').classList.toggle('open', open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Ver menos ▴' : '… Ver más';
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('#pd-more'); if (!b) return;
   const p = $('pd-desc'), open = p.classList.toggle('clamp') === false;
@@ -685,7 +712,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   window.CZ.theme.get().then(r => { window._thRaw = r.theme; window.CZ.theme.apply(r.theme, 'store'); }, () => {});

@@ -2148,3 +2148,42 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .bkp-sum{margin:0;font-size:12.5px;color:var(--ok,#15803d);font-weight:600}
 @media(max-width:699px){.bkp-g{grid-template-columns:1fr 1fr}.bkp-g label:first-child{grid-column:1/-1}}
 #fa #a-bank{grid-column:1/-1;order:5}
+
+/* ---------- Título largo del detalle: 2 líneas y «… Ver más» ---------- */
+.pd-tw{position:relative;padding-right:40px}
+.pd-info .pd-tw h2{padding-right:0;font-size:clamp(20px,2vw,26px);line-height:1.2}
+#pd-title.tclamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.pd-tmore{position:absolute;right:40px;bottom:0;border:0;cursor:pointer;padding:0 2px 0 44px;font:700 14px/1.75 Inter,sans-serif;color:var(--hot);background:linear-gradient(90deg,transparent,var(--card,#fff) 40%)}
+.pd-tmore:hover{text-decoration:underline}
+.pd-tmore[hidden]{display:none}
+.pd-tw.open .pd-tmore{position:static;padding:2px 0 0;background:none;line-height:1.4}
+@media(max-width:760px){.pd-info .pd-tw h2{font-size:20px}}
+
+/* ---------- Cupón de Amazon (casilla en el producto) ---------- */
+.cpa{border:1px solid var(--line);background:var(--soft);border-radius:16px;padding:4px 10px 10px;display:grid;gap:4px}
+.cpa .go.big{margin:0}
+.cpa-row{display:flex;align-items:center;gap:8px;border:0;background:none;padding:9px 4px;font:500 15px/1.35 Inter,sans-serif;color:var(--ink);cursor:pointer;text-align:left;border-radius:10px}
+.cpa-row:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.cpa-row svg{width:19px;height:19px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;flex:none}
+.cpa-row em{font-style:normal;font-weight:800;font-size:13px;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.cpa-chev{margin-left:auto;font-style:normal;color:var(--mute);font-size:22px;line-height:1}
+@media(max-width:760px){.cpa-row{font-size:14px}}
+.cupchip{display:inline-flex;align-items:center;gap:6px;border:1.5px dashed color-mix(in srgb,var(--ok) 60%,transparent);background:color-mix(in srgb,var(--ok) 9%,var(--card,#fff));color:var(--ok);font:800 12.5px Inter,sans-serif;border-radius:8px;padding:5px 10px;cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cupchip i{font-style:normal;font-size:15px;line-height:1}
+.dc-cl .cupchip{width:100%;justify-content:center;min-height:34px;box-sizing:border-box;margin:0}
+.vis-pv .cupchip{min-height:0}
+.dc-cup{display:inline-flex;align-items:center;font-weight:800;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:6px;color:#fff;background:var(--ok)}
+.mcup{justify-self:start;font:800 11.5px Inter,sans-serif;color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent);border-radius:6px;padding:2px 7px}
+/* Guía del cupón */
+.hw-cp{grid-template-columns:auto;justify-content:center}
+.hw-cp .hw-lines b{font-size:12.5px}
+.hw-cpb{position:relative;display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-size:10.5px;font-weight:700;color:var(--ink);border:1.3px dashed #e8293f;border-radius:7px;padding:4px 7px;background:var(--card,#fff);white-space:nowrap}
+.hw-cpb .t{background:#16a34a;color:#fff;font-weight:800;font-size:9px;padding:2px 5px;border-radius:4px}
+.hw-cpb .k{position:relative;width:13px;height:13px;border-radius:3px;display:grid;place-items:center;font-size:9px;color:#fff;background:#16a34a}
+.hw-cpb .hw-ptr{right:-18px;bottom:-22px}
+.hw-sum{gap:6px}.hw-sum>div{display:flex;justify-content:space-between;font-size:12px}
+.hw-sum .g{color:var(--ok);font-weight:700}.hw-sum .t{font-size:13px;font-weight:800;border-top:1px solid var(--line);padding-top:6px}
+.hw-sum .hw-ok{justify-content:flex-start}
+/* Publicar: campo «Cupón de Amazon» junto a los precios */
+@media(min-width:700px){#fa label.cupf{grid-column:span 2;order:5}#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now){grid-column:span 2!important}#fa #a-cop{grid-column:span 6}}
+@media(max-width:699px){#fa label.cupf{grid-column:span 1}}

@@ -151,7 +151,9 @@
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
     if ($(p + '-desc-n')) $(p + '-desc-n').textContent = ($(p + '-desc').value || '').length + ' / 2000';
     $(p + '-ship').value = d.shipping || ''; $(p + '-shipc').value = d.ship_cost ?? ''; shipSync(p);
-    $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct'; calcBox(p);
+    $(p + '-coff').value = d.code_off ?? ''; $(p + '-ctype').value = d.code_type === 'usd' ? 'usd' : 'pct';
+    if ($(p + '-cup')) { const c = cupOf(d); $(p + '-cup').value = c ? c.off : ''; $(p + '-cuptype').value = c ? c.type : 'pct'; }
+    calcBox(p);
     if ($(p + '-auto')) $(p + '-auto').hidden = true;
     const s = d.store || 'Amazon', known = STORES.includes(s);
     $(p + '-store').value = known ? s : 'Otra tienda'; $(p + '-store2').value = known ? '' : s; $(p + '-store2-l').hidden = known;
@@ -184,7 +186,7 @@
   const shipSync = p => { const s = $(p + '-ship'), c = $(p + '-shipc'); if (!s || !c) return; const on = s.value === 'costo'; c.disabled = !on; if (!on) c.value = ''; };
   document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ship$/); if (m) { shipSync(m[1]); if (e.target.value === 'costo') $(m[1] + '-shipc').focus(); } });
   document.addEventListener('reset', e => { const f = e.target; setTimeout(() => f.querySelectorAll('[id$="-ship"]').forEach(s => shipSync(s.id.slice(0, -5))), 0); }, true);
-  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned|bank/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned|bank|coupon/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   // Título: crece con el texto (hasta 200 letras) y no acepta saltos de línea.
   const fitTitle = p => { const t = typeof p === 'string' ? $(p + '-title') : p; if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   document.addEventListener('input', e => { const t = e.target; if (t.classList && t.classList.contains('ttl-in')) { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); fitTitle(t); } });
@@ -196,7 +198,7 @@
     const dropped = [];
     // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
     if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
-    const opt = ['bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
+    const opt = ['coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
     for (let i = 0; i < opt.length; i++) { if (!(r.error && noStoreCol(r.error))) break; const m = r.error.message || ''; const k = opt.find(k => k in x && new RegExp('\\b' + k + '\\b').test(m)) || opt.find(k => k in x); if (!k) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
@@ -254,7 +256,7 @@
     if (h.code) { x.code = ''; x.code_off = null; }
     x = Object.assign({}, withCode(x));
     if (h.was) x.price_was = null;
-    if (h.now) { x.price_now = null; x._code = false; }
+    if (h.now) { x.price_now = null; x._code = false; x._cup = false; }
     if (h.off) x._hoff = true;
     if (h.ship) { x.shipping = ''; x.ship_cost = null; }
     if (h.meta) x._hmeta = true;
@@ -264,13 +266,20 @@
     if (h.social) x._hsoc = true;
     return x;
   };
+  // Cupón de Amazon (el que se activa marcando la casilla en el producto): { off, type: 'pct' | 'usd' }.
+  const cupOf = d => { const c = d && d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : null; };
+  const cupTxt = c => c.type === 'usd' ? money(c.off) : c.off + '%';
+  // Precio final: el código y el cupón se calculan sobre el precio ahora y se restan los dos.
   const withCode = d => {
-    if (!d || !d.code || !(Number(d.code_off) > 0) || d.price_now === null || d.price_now === undefined || d.price_now === '') return d;
-    const now = Number(d.price_now), off = Number(d.code_off);
-    const fin = Math.max(0, Math.round((d.code_type === 'usd' ? now - off : now * (1 - Math.min(off, 100) / 100)) * 100) / 100);
+    if (!d || d.price_now === null || d.price_now === undefined || d.price_now === '') return d;
+    const now = Number(d.price_now), c = cupOf(d), hasCode = !!(d.code && Number(d.code_off) > 0);
+    if (!hasCode && !c) return d;
+    const amt = (off, type) => type === 'usd' ? off : now * Math.min(off, 100) / 100;
+    const fin = Math.max(0, Math.round((now - (hasCode ? amt(Number(d.code_off), d.code_type) : 0) - (c ? amt(c.off, c.type) : 0)) * 100) / 100);
     if (!(fin < now)) return d;
-    return Object.assign({}, d, { price_now: fin, price_was: Number(d.price_was) > now ? Number(d.price_was) : now, _code: true, _pre: now });
+    return Object.assign({}, d, { price_now: fin, price_was: Number(d.price_was) > now ? Number(d.price_was) : now, _code: hasCode, _cup: !!c, _pre: now });
   };
+  const withTxt = d => d._code && d._cup ? 'con código y cupón' : d._code ? 'con el código' : d._cup ? 'con el cupón' : '';
   const CALC = { rate: null };
   const both = v => money(v) + (CALC.rate ? ' (≈ ' + cop(v, CALC.rate) + ')' : '');
   const calcBox = p => {
@@ -278,15 +287,17 @@
     const v = id => $(p + '-' + id) ? $(p + '-' + id).value : '';
     const now = v('now') === '' ? null : Number(v('now')), was = v('was') === '' ? null : Number(v('was'));
     if (now === null) { box.hidden = true; return; }
-    const d = withCode({ code: v('code').trim(), code_off: v('coff'), code_type: v('ctype'), price_now: now, price_was: was });
+    const d = withCode({ code: v('code').trim(), code_off: v('coff'), code_type: v('ctype'), price_now: now, price_was: was, coupon: v('cup') ? { off: v('cup'), type: v('cuptype') } : null });
     const L = ['<div><span>Precio actual</span><b>' + both(now) + '</b></div>'];
-    if (d._code) L.push('<div><span>Código ' + esc(d.code.toUpperCase()) + '</span><b class="minus">− ' + (d.code_type === 'usd' ? money(d.code_off) : Number(d.code_off) + '% (' + money(now - d.price_now) + ')') + '</b></div>', '<div class="fin"><span>Precio final con código</span><b>' + both(d.price_now) + '</b></div>');
+    if (d._code) { const o = Number(d.code_off); L.push('<div><span>Código ' + esc(d.code.toUpperCase()) + '</span><b class="minus">− ' + (d.code_type === 'usd' ? money(o) : o + '% (' + money(now * Math.min(o, 100) / 100) + ')') + '</b></div>'); }
+    if (d._cup) { const c = cupOf(d); L.push('<div><span>Cupón de Amazon</span><b class="minus">− ' + (c.type === 'usd' ? money(c.off) : c.off + '% (' + money(now * c.off / 100) + ')') + '</b></div>'); }
+    if (d._code || d._cup) L.push('<div class="fin"><span>Precio final ' + withTxt(d) + '</span><b>' + both(d.price_now) + '</b></div>');
     else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Si el precio ahora todavía no tiene el código aplicado, escribe cuánto descuenta para ver el precio final.</div>');
     const p2 = pct(d); if (p2) L.push('<div class="tot"><span>Descuento total</span><b>' + p2 + '%' + (p2 > 50 ? ' 🔥' : '') + '</b></div>');
     box.innerHTML = L.join(''); box.hidden = false;
   };
-  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(was|now|code|coff|ctype)$/); if (m) calcBox(m[1]); });
-  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ctype$/); if (m) calcBox(m[1]); });
+  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(was|now|code|coff|ctype|cup|cuptype)$/); if (m) calcBox(m[1]); });
+  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(ctype|cuptype)$/); if (m) calcBox(m[1]); });
 
   /* ---------- Datos desde el link de Amazon ---------- */
   const amazonParse = link => {
@@ -458,5 +469,5 @@
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
   const theme = { split: themeSplit, THEMES, BTNS, CORNERS, NOTICES, MENUS, HOWTOS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
-  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
+  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();

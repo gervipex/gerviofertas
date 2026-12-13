@@ -114,7 +114,7 @@
         const save = rate ? CZ.cop(d.price_was - d.price_now, rate) : CZ.money(d.price_was - d.price_now); pill(c, W - M, y - 2, '💸 Ahorras ' + save, 30, '#0a7d43', '#fff', 24, 'right'); }
       y += was ? 60 : 10;
       font(c, '700', story ? 132 : 112); const now = priceTxt(d.price_now); c.fillStyle = T.price; c.save(); c.shadowColor = '#0005'; c.shadowBlur = 18; c.shadowOffsetY = 6; c.fillText(now, M, y + (story ? 124 : 104)); c.restore();
-      const nw = c.measureText(now).width; font(c, '700', 34, FB); c.fillStyle = T.mute; c.fillText(rate ? 'COP' : '', M + nw + 16, y + (story ? 120 : 100)); if (d._code) { font(c, '700', 30, FB); c.fillStyle = T.price; c.fillText('con el código', M + nw + 16, y + (story ? 78 : 62)); }
+      const nw = c.measureText(now).width; font(c, '700', 34, FB); c.fillStyle = T.mute; c.fillText(rate ? 'COP' : '', M + nw + 16, y + (story ? 120 : 100)); if (window.CZ.withTxt(d)) { font(c, '700', 30, FB); c.fillStyle = T.price; c.fillText(window.CZ.withTxt(d), M + nw + 16, y + (story ? 78 : 62)); }
       y += story ? 160 : 140;
     }
 
@@ -141,7 +141,7 @@
     const L = [];
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');
-    if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (d._code ? ' con el código' : ''));
+    if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (window.CZ.withTxt(d) ? ' ' + window.CZ.withTxt(d) : ''));
     if (d.code) L.push('🎟️ Código: ' + d.code);
     if (ship) L.push('🚚 ' + ship);
     const dl = d._hexp ? null : CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));

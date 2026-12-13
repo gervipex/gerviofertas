@@ -520,6 +520,9 @@ $('a-bank').addEventListener('click', e => { const b = e.target.closest('[data-b
 $('a-bank-on').addEventListener('change', () => { bankUI(); if ($('a-bank-on').checked) $('a-bank-code').focus(); });
 $('fa').addEventListener('input', e => { if (e.target.closest('#a-bank') || /a-code|a-store/.test(e.target.id)) bankUI(); });
 bankUI();
+/* Cupón de Amazon: el que el cliente activa marcando la casilla en la página del producto. */
+$('a-now').closest('label').insertAdjacentHTML('afterend', '<label class="cupf">Cupón de Amazon <small>opcional · el que se activa marcando la casilla «Aplicar cupón» en el producto</small><span class="pwrow"><input id="a-cup" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="a-cuptype" aria-label="Tipo de cupón"><option value="pct">%</option><option value="usd">US$</option></select></span></label>');
+const cupOut = () => { const off = Number($('a-cup').value); return off > 0 ? { off: $('a-cuptype').value === 'usd' ? off : Math.min(off, 100), type: $('a-cuptype').value === 'usd' ? 'usd' : 'pct' } : null; };
 /* Título traducido del inglés: aviso debajo del título con opción de volver al original. */
 function trNote(t) {
   let n = $('a-tr'); if (!t) { if (n) n.remove(); return; }
@@ -680,7 +683,7 @@ function visDraft() {
   const v = id => $('a-' + id) ? $('a-' + id).value : '';
   const num = id => v(id) === '' ? null : Number(v(id));
   const im = $('a-prev') && $('a-prev').querySelector('img');
-  return { title: v('title').trim() || 'Título del producto', code: v('code').trim().toUpperCase(), code_off: v('code').trim() && Number(v('coff')) > 0 ? Number(v('coff')) : null, code_type: v('ctype') === 'usd' ? 'usd' : 'pct',
+  return { title: v('title').trim() || 'Título del producto', code: v('code').trim().toUpperCase(), code_off: v('code').trim() && Number(v('coff')) > 0 ? Number(v('coff')) : null, code_type: v('ctype') === 'usd' ? 'usd' : 'pct', coupon: $('a-cup') ? cupOut() : null,
     price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'), ship_cost: v('ship') === 'costo' && Number(v('shipc')) > 0 ? Number(v('shipc')) : null,
     image_url: im && /^(https:|blob:)/.test(im.src) ? im.src : '', store: v('store') === 'Otra tienda' ? (v('store2').trim() || 'Otra tienda') : (v('store') || 'Amazon'), hide: visHide };
 }
@@ -714,8 +717,8 @@ function visPreview() {
   box.innerHTML = '<article class="deal dc">' +
     '<div class="dc-pic">' + img + '<span class="dc-tags">' + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
-    '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : d._sinc ? '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+    '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '') + '</div>' +
+    '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : window.CZ.cupOf(d) ? '<span class="cupchip">✂ Cupón −' + window.CZ.cupTxt(window.CZ.cupOf(d)) + ' en Amazon</span>' : d._sinc ? '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><span class="dc-go">Ir a la oferta →</span></div><div class="dc-bar">' +
     (d._hsoc ? '' : '<button type="button" tabindex="-1">' + VIS_IC.heart + '<span>0</span></button><button type="button" tabindex="-1">' + VIS_IC.chat + '<span>0</span></button>') +
     '<button type="button" tabindex="-1">' + VIS_IC.share + '<span>Compartir</span></button></div></div></article>' +
@@ -749,7 +752,7 @@ const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
   d.hide = visHideOut();
-  d.bank = bankOut();
+  d.bank = bankOut(); d.coupon = cupOut();
   if ($('a-bank-on').checked && !d.bank) { $('a-err').textContent = 'Escribe el código del banco o apaga «Código de banco».'; $('a-bank-code').focus(); return; }
   $('a-save').disabled = true;
   try {
@@ -760,6 +763,7 @@ $('fa').addEventListener('submit', async e => {
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error && !(r.data && r.data[0])) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
+    if (r.dropped && r.dropped.includes('coupon') && d.coupon) setTimeout(() => toast('⚠️ Se publicó, pero el cupón de Amazon no se guardó: corre supabase/cupon.sql en Supabase › SQL Editor'), 2600);
     if (r.dropped && r.dropped.includes('bank') && d.bank) setTimeout(() => toast('⚠️ Se publicó, pero el código de banco no se guardó: corre supabase/banco.sql en Supabase › SQL Editor'), 2000);
     if (r.dropped && r.dropped.includes('hide') && Object.keys(d.hide || {}).length) setTimeout(() => toast('⚠️ Se publicó, pero lo que ocultaste no se guardó: corre supabase/visibilidad.sql en Supabase › SQL Editor'), 1600);
     notifyDeals();

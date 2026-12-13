@@ -662,6 +662,8 @@ grant update (theme) on public.settings to authenticated;
 alter table public.deals add column if not exists hide jsonb not null default '{}'::jsonb;
 -- Código de banco temporal (ver supabase/banco.sql).
 alter table public.deals add column if not exists bank jsonb;
+-- Cupón de Amazon (ver supabase/cupon.sql).
+alter table public.deals add column if not exists coupon jsonb;
 
 -- ============ Promoción fijada de primera ============
 alter table public.deals add column if not exists pinned_at timestamptz;

@@ -38,7 +38,7 @@ const showCop = settings.currency !== 'usd';
 
 const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
 let rows = null;
-for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost,bank', ',store,shipping,code_off,code_type,hide,ship_cost', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
+for (const extra of [',store,shipping,code_off,code_type,hide,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,ship_cost,bank', ',store,shipping,code_off,code_type,hide,ship_cost', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) {
   try { rows = await get('deals?select=' + base + extra + '&status=eq.pub&order=published_at.desc&limit=2000'); break; } catch (e) { if (!extra) throw e; }
 }
 // Código de banco temporal (se oculta solo al vencer).
@@ -53,11 +53,20 @@ const bankBox = (d, f) => {
 const deals = rows.filter(d => !d.expires_on || d.expires_on >= today);
 
 // Precio final si el código tiene descuento (igual que la tienda).
+// Cupón de Amazon (casilla «Aplicar cupón» en el producto).
+const cupOf = d => { const c = d.coupon, off = c && Number(c.off); return off > 0 ? { off: c.type === 'usd' ? off : Math.min(off, 100), type: c.type === 'usd' ? 'usd' : 'pct' } : null; };
 const final = d => {
-  const now = d.price_now === null ? null : Number(d.price_now);
-  if (now === null || !d.code || !(Number(d.code_off) > 0)) return { now, was: d.price_was > now ? Number(d.price_was) : null, withCode: false };
-  const off = Number(d.code_off), fin = Math.max(0, Math.round((d.code_type === 'usd' ? now - off : now * (1 - Math.min(off, 100) / 100)) * 100) / 100);
-  return { now: fin, was: d.price_was > now ? Number(d.price_was) : now, withCode: true };
+  const now = d.price_now === null ? null : Number(d.price_now), c = cupOf(d), hasCode = !!(d.code && Number(d.code_off) > 0);
+  if (now === null || (!hasCode && !c)) return { now, was: d.price_was > now ? Number(d.price_was) : null, withCode: false, label: '' };
+  const amt = (off, type) => type === 'usd' ? off : now * Math.min(off, 100) / 100;
+  const fin = Math.max(0, Math.round((now - (hasCode ? amt(Number(d.code_off), d.code_type) : 0) - (c ? amt(c.off, c.type) : 0)) * 100) / 100);
+  if (!(fin < now)) return { now, was: d.price_was > now ? Number(d.price_was) : null, withCode: false, label: '' };
+  return { now: fin, was: d.price_was > now ? Number(d.price_was) : now, withCode: true, label: hasCode && c ? 'con código y cupón' : hasCode ? 'con el código' : 'con el cupón' };
+};
+const cupBox = d => {
+  const c = cupOf(d); if (!c) return '';
+  const t = c.type === 'usd' ? money(c.off) : c.off + '%', store = esc(d.store || 'Amazon');
+  return `<details class="how cupb"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Instrucciones: activa el cupón −${esc(t)} en ${store}</summary><ol><li><b>Abre la oferta en ${store}.</b></li><li><b>Marca la casilla «Aplicar cupón de ${esc(t)}»</b> debajo del precio, antes de agregar al carrito.</li><li><b>Paga:</b> el cupón se descuenta en el resumen del pedido.</li></ol></details>`;
 };
 
 const OUT = path.join(ROOT, 'p');
@@ -136,11 +145,12 @@ small.note{color:var(--mute)}
 <div class="info">
 ${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 <h1>${esc(d.title)}</h1>
-${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? '<span class="tag">con el código</span>' : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
+${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? `<span class="tag">${f.label}</span>` : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
 ${d.shipping === 'costo' && Number(d.ship_cost) > 0 ? `<span class="tag">📦 Envío ${showCop ? cop(Number(d.ship_cost), rate) + ' COP' : money(Number(d.ship_cost))}</span>` : SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.code ? `<button type="button" class="cupon" title="Toca para copiar" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText('${esc(d.code)}');b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent='${esc(d.code)}'},2000)"><i class="cs">✂</i><span>${esc(d.code)}</span></button>` : ''}
 ${d.code ? `<details class="how"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar el código</summary><ol><li><b>Copia el código y abre ${esc(store)}.</b> Toca el código para copiarlo y luego «Abrir en ${esc(store)}».</li><li><b>Agrega el producto al carrito</b> y toca «Proceder al pago». Si ves un cupón con casilla, márcalo: se suma al código.</li><li><b>Pega el código</b> en «Código de regalo o promocional» y toca «Aplicar». Revisa que el descuento salga en el total.</li></ol><small>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</small></details>` : ''}
 ${bankBox(d, f)}
+${cupBox(d)}
 <a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">${d.code ? 'Abrir en ' + esc(store) + ' ↗' : 'Ir a la promoción ↗'}</a>
 <a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>
 ${d.description ? `<div class="desc"><b>Descripción</b>\n${esc(d.description)}</div>` : ''}
