@@ -1,4 +1,6 @@
 // Tienda pública: muestra las promociones publicadas y recibe envíos de visitantes.
+// Avisa al panel abierto que hubo un me gusta, comentario o clic (se ve al instante, sin recargar).
+const livePing = k => { try { if (window.liveStore) window.liveStore.send({ type: 'broadcast', event: 'social', payload: { k, t: Date.now() } }); } catch (e) {} };
 {
 const { getSettings, copRate, cop } = window.CZ;
 const { db, ready, CATS, catName, esc, safeUrl, money, pct, live, expTxt, pic, withTag, toast, $, formHTML, readForm, humanError } = window.CZ;
@@ -396,7 +398,7 @@ function renderRecent() {
 async function dealClick(e) {
   const art = e.target.closest('.deal,.mdeal,.pd'); if (!art) return;
   const id = art.dataset.id, d = deals.find(x => x.id === id);
-  if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => {}); return; }
+  if (e.target.closest('[data-go]')) { st(id).clicks++; if (db) db.rpc('add_click', { did: id }).then(() => livePing('click')); return; }
   const b = e.target.closest('[data-copy],[data-act]');
   // Tocar la tarjeta (fuera de los botones) abre el detalle.
   if (!b) { if (!art.classList.contains('pd') && !e.target.closest('a,button,code')) openDetail(id); return; }
@@ -447,6 +449,7 @@ async function react(id, k, btn) {
   if (db) {
     const { error } = await db.rpc('toggle_reaction', { did: id, cid: CID, k });
     if (error) { stats[id] = snap; mine = snapMine; redraw(id); toast(humanError(error)); }
+    else livePing(k === 'like' ? 'like' : 'vote');
   }
   busy = false;
 }
@@ -590,6 +593,7 @@ $('cm-form').addEventListener('submit', async e => {
     const { error } = await db.rpc('add_comment', { did: openId, cid: CID, nm: name, txt: body });
     $('cm-send').disabled = false;
     if (error) { $('cm-err').textContent = humanError(error); return; }
+    livePing('comment');
   } else {
     $('cm-send').disabled = false;
     recent.unshift({ id: 'c' + Date.now(), deal_id: openId, name, body, created_at: new Date().toISOString() });

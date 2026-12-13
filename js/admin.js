@@ -338,6 +338,9 @@ async function loadAll() {
   document.title = 'Panel · ' + (settings.site || 'GerviOfertas');
 }
 let reloadT;
+// Me gusta, comentarios y clics desde la tienda: recarga en silencio sin cerrar lo que estés editando.
+let socialT = null;
+const socialSoon = () => { clearTimeout(socialT); socialT = setTimeout(async () => { await loadAll(); if (!document.querySelector('dialog[open]')) renderAdmin(); }, 800); };
 const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); newDealsCheck(); }, 600); };
 // Cuando otra cuenta publica o envía una promoción, la avisamos aquí sin recargar.
 function newDealsCheck() {
@@ -433,6 +436,7 @@ function boot() {
     liveCh = db.channel('gervi-live', { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'settings' }, () => { loadTheme().then(() => { if (sec === 'cfg') apRender(); }); reloadSoon(); })
       .on('broadcast', { event: 'deals' }, reloadSoon)
+      .on('broadcast', { event: 'social' }, m => { const k = m && m.payload && m.payload.k; if (k === 'comment') toast('💬 Nuevo comentario en la tienda'); socialSoon(); })
       .subscribe();
     seenIds = new Set(deals.map(d => d.id));
     // Respaldo: si el aviso en vivo no llega, revisa al volver a la pestaña y cada 30 segundos.
