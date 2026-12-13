@@ -1653,4 +1653,4 @@ dialog.igb.v-oscuro{--card:#1e1b24;--ink:#f5f3f8;--mute:#aaa3b6;--line:#2e2a36;-
 #res-pend .pc-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .adm .td .btn{min-height:30px;padding:0 11px;font-size:12.5px;border-radius:8px;background:var(--card)}
 .adm .td{border-radius:10px}
-.adm .sw input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0}
+.adm .sw:not(.vis-l .sw) input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0}
