@@ -235,7 +235,9 @@
   const HIDE_NEW = { exp: true };
   const hideOf = d => d && d.hide && typeof d.hide === 'object' ? d.hide : {};
   // Prepara la promoción para mostrarla: aplica lo oculto y el descuento del código.
-  const showDeal = d => {
+  // Envío con costo: se suma al precio que se muestra (el % de descuento sigue siendo el del producto).
+  const showDeal = d => { const x = showDeal0(d); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
+  const showDeal0 = d => {
     const h = hideOf(d); if (!Object.keys(h).some(k => h[k])) return withCode(d);
     let x = Object.assign({}, d);
     if (h.code) { x.code = ''; x.code_off = null; }

@@ -9,7 +9,7 @@ let cat = 'all', RATE = null;
 let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
 const shipTxt = window.CZ.shipTxt;
 const shipFmt = v => RATE ? cop(v, RATE) : money(v);
-const shipBadge = d => d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 ' + shipTxt('costo', d.ship_cost, shipFmt) + '</span>' : '');
+const shipBadge = d => d._ship ? '' : d.shipping && d.shipping !== 'costo' ? '<span class="ship">🚚 ' + shipTxt(d.shipping) + '</span>' : (d.shipping === 'costo' ? '<span class="ship cost">📦 ' + shipTxt('costo', d.ship_cost, shipFmt) + '</span>' : '');
 const STORES = { amazon: 'Amazon', amzn: 'Amazon', 'a.co': 'Amazon', mercadolibre: 'Mercado Libre', walmart: 'Walmart', ebay: 'eBay', aliexpress: 'AliExpress', shein: 'SHEIN', temu: 'Temu', falabella: 'Falabella', exito: 'Éxito', alkosto: 'Alkosto', ktronix: 'Ktronix', linio: 'Linio', bestbuy: 'Best Buy', target: 'Target', nike: 'Nike', adidas: 'Adidas', homecenter: 'Homecenter', rappi: 'Rappi' };
 const storeOf = d => {
   if (d.store && d.store.trim()) return d.store.trim();
@@ -339,6 +339,7 @@ function render() {
 }
 
 function priceHTML(d, p) {
+  if (d._ship) { const s = d._ship; d = Object.assign({}, d, { price_now: d.price_now + s, price_was: d.price_was !== null && d.price_was !== undefined ? d.price_was + s : d.price_was, _ship: 0 }); return priceHTML(d, p).replace('</div>', '<span class="incl">📦 Incluye ' + (RATE ? cop(s, RATE) : money(s)) + ' de envío</span></div>'); }
   const cc = d._code ? '<span class="withcode">con el código</span>' : '';
   if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + cc + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
   return '<div class="price"><span class="now">' + cop(d.price_now, RATE) + '</span><span class="cur">COP</span>' + cc + (p ? '<span class="was">' + cop(d.price_was, RATE) + '</span>' : '') +
@@ -350,17 +351,17 @@ const bogDay = t => { try { return new Date(t).toLocaleDateString('en-CA', { tim
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' && Number(d.ship_cost) > 0 ? '📦 ' + shipTxt('costo', d.ship_cost, shipFmt) : '';
+  const ship = d.shipping === 'prime' || d.shipping === 'gratis' ? '🚚 Envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
   const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
-  const chips = [ship ? '<span class="mc mc-ship">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
+  const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '">' + ship + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
-  const fmt = v => RATE ? cop(v, RATE) : money(v);
+  const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
     '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + '</span></div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
-    '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' +
+    '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
       (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (d._code ? ' <small>con el código</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
     '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' : '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
