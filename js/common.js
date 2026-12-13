@@ -242,7 +242,7 @@
   // Devuelve la promoción con el precio final (ya aplicado el código) para mostrarla.
   // Qué se muestra de cada promoción (Publicar › Mostrar en la publicación). hide = { campo: true } para ocultar.
   const HIDE = [['was', 'Precio antes'], ['now', 'Precio ahora'], ['off', '% y 🔥'], ['code', 'Código'], ['ship', 'Envío'], ['meta', 'Tienda y categoría'], ['exp', 'Vencimiento'], ['desc', 'Descripción'], ['social', 'Me gusta y coment.']];
-  const HIDE_NEW = { exp: true };
+  const HIDE_NEW = {}; // todo visible por defecto; el dueño apaga lo que quiera
   const hideOf = d => d && d.hide && typeof d.hide === 'object' ? d.hide : {};
   // Prepara la promoción para mostrarla: aplica lo oculto y el descuento del código.
   // Envío con costo: se suma al precio que se muestra (el % de descuento sigue siendo el del producto).

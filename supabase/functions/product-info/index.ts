@@ -47,6 +47,28 @@ const pageText = (html: string) => dec(html.replace(/<script[\s\S]*?<\/script>|<
 const storeName = (s: string) => STORES.find(x => s.toLowerCase().includes(x.toLowerCase())) || '';
 const absUrl = (u: string, base: string) => { try { const x = new URL(u, base); return x.protocol === 'https:' ? x.toString() : ''; } catch { return ''; } };
 
+// ---------- Fecha de vencimiento en el texto ("vence el 14 de diciembre", "termina en 2 días", "ends Dec 14") ----------
+const MES: Record<string, number> = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+export function findExp(text: string, now = new Date()): string {
+  const today = new Date(now.getTime() - 5 * 3600e3); today.setUTCHours(0, 0, 0, 0);
+  const ok = (y: number, m: number, d: number) => { if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return ''; const t = new Date(Date.UTC(y, m - 1, d)); return t >= today && t.getTime() - today.getTime() < 400 * 864e5 ? ymd(t) : ''; };
+  const KW = '(?:vence|vencimiento|v[áa]lid[oa]s? hasta|hasta el|termina|finaliza|expira|caduca|ends?|expires?|valid (?:until|through)|offer ends|deal ends)';
+  const zones = [...text.matchAll(new RegExp(KW + '[^\\n]{0,45}', 'gi'))].map(m => m[0]);
+  for (const z of zones) {
+    let m = z.match(/(?:en|in)\s+(\d{1,2})\s+(?:d[íi]as?|days?)/i); if (m) { const t = new Date(today); t.setUTCDate(t.getUTCDate() + Number(m[1])); return ymd(t); }
+    if (/\b(hoy|today)\b/i.test(z)) return ymd(today);
+    if (/\b(mañana|manana|tomorrow)\b/i.test(z)) { const t = new Date(today); t.setUTCDate(t.getUTCDate() + 1); return ymd(t); }
+    m = z.match(/(\d{4})-(\d{2})-(\d{2})/); if (m && ok(+m[1], +m[2], +m[3])) return ok(+m[1], +m[2], +m[3]);
+    m = z.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})/); if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; const r = ok(y, +m[2], +m[1]) || ok(y, +m[1], +m[2]); if (r) return r; }
+    m = z.match(/(\d{1,2})\s*(?:de\s+)?([a-záé]{3,})\.?(?:\s*(?:de\s+)?(\d{4}))?/i);
+    if (m && MES[m[2].slice(0, 3).toLowerCase()]) { const mo = MES[m[2].slice(0, 3).toLowerCase()], y = m[3] ? +m[3] : today.getUTCFullYear(); const r = ok(y, mo, +m[1]) || (!m[3] ? ok(y + 1, mo, +m[1]) : ''); if (r) return r; }
+    m = z.match(/([a-z]{3,})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}))?/i);
+    if (m && MES[m[1].slice(0, 3).toLowerCase()]) { const mo = MES[m[1].slice(0, 3).toLowerCase()], y = m[3] ? +m[3] : today.getUTCFullYear(); const r = ok(y, mo, +m[2]) || (!m[3] ? ok(y + 1, mo, +m[2]) : ''); if (r) return r; }
+  }
+  return '';
+}
+
 // ---------- ofertu.co ----------
 export function parseOfertu(html: string): Info {
   const text = pageText(html);
@@ -65,6 +87,7 @@ export function parseOfertu(html: string): Info {
     price_now: now, price_was: was && now && was > now ? was : null, currency: 'COP',
     pct: pm ? Number(pm[1].replace(',', '.')) : null, code: code.toUpperCase(), code_included: !!code,
     store: storeName(st) || (st ? 'Amazon' : ''), shipping: /env[íi]o gratis/i.test(zone + ' ' + text.slice(0, 6000)) ? 'gratis' : '',
+    expires_on: findExp(text) || undefined,
   };
 }
 
@@ -125,6 +148,8 @@ export function parseGeneric(html: string, url: string): Info {
         if (offers) {
           const p = offers.price ?? offers.lowPrice ?? (offers.priceSpecification as Record<string, unknown>)?.price;
           out.price_now ??= num(p as string);
+          const pv = String(offers.priceValidUntil || '').slice(0, 10);
+          if (!out.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(pv) && pv >= ymd(new Date())) out.expires_on = pv;
           out.currency ||= String(offers.priceCurrency || (offers.priceSpecification as Record<string, unknown>)?.priceCurrency || '').toUpperCase();
           const seller = offers.seller as Record<string, unknown> | undefined;
           if (seller?.name) out.store ||= storeName(String(seller.name));
@@ -145,7 +170,7 @@ export function parseGeneric(html: string, url: string): Info {
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['title', 'image_url', 'price_now', 'price_was', 'currency', 'discount_code', 'code_included', 'store', 'shipping'],
+  required: ['title', 'image_url', 'price_now', 'price_was', 'currency', 'discount_code', 'code_included', 'store', 'shipping', 'expires_on'],
   properties: {
     title: { type: 'string', description: 'Nombre del producto, sin la tienda ni textos de marketing' },
     image_url: { type: 'string', description: 'URL https de la foto principal del producto, elegida de la lista dada; vacío si no hay' },
@@ -155,6 +180,7 @@ const SCHEMA = {
     discount_code: { type: 'string', description: 'Código o cupón de descuento; vacío si no hay' },
     code_included: { type: 'boolean', description: 'true si el precio de oferta ya tiene aplicado el código' },
     store: { type: 'string', description: 'Tienda donde se compra (Amazon, Mercado Libre, Walmart...). Vacío si no se sabe' },
+    expires_on: { type: 'string', description: 'Fecha en que vence la oferta si la página la dice (AAAA-MM-DD). Vacío si no la dice.' },
     shipping: { type: 'string', enum: ['', 'prime', 'gratis', 'costo'], description: "'prime' envío gratis si tienes Prime, 'gratis' envío gratis, 'costo' con costo, '' no dice" },
   },
 };
@@ -184,6 +210,7 @@ async function askClaude(html: string, url: string, hint: Info): Promise<Info | 
     ok: true, source: 'claude', title: String(d.title || '').slice(0, 200), image: imgs.includes(String(d.image_url)) || /^https:/.test(String(d.image_url)) ? String(d.image_url) : '',
     price_now: Number(d.price_now) > 0 ? Number(d.price_now) : null, price_was: Number(d.price_was) > 0 ? Number(d.price_was) : null,
     currency: cur === 'OTRA' ? '' : cur, code: String(d.discount_code || '').toUpperCase().replace(/\s+/g, '').slice(0, 40), code_included: !!d.code_included,
+    expires_on: /^\d{4}-\d{2}-\d{2}$/.test(String(d.expires_on || '')) ? String(d.expires_on) : undefined,
     store: storeName(String(d.store || '')) || String(d.store || '').slice(0, 40), shipping: ['prime', 'gratis', 'costo'].includes(String(d.shipping)) ? String(d.shipping) : '',
   };
 }
