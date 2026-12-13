@@ -1592,3 +1592,65 @@ dialog.igb.v-oscuro{--card:#1e1b24;--ink:#f5f3f8;--mute:#aaa3b6;--line:#2e2a36;-
 .pc-stats span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .pc-stats svg{width:14px;height:14px;color:var(--mute)}
 .pc svg{flex:none}
+/* ===== Panel: mismo estilo minimalista en todas las secciones ===== */
+.adm{--tmx:var(--tm,#6d28d9)}
+.adm .content{gap:16px}
+.adm .topbar h1{font-size:24px;letter-spacing:-.02em}
+.adm .topbar p{font-size:13px}
+.adm .btn{min-height:38px;padding:0 16px;font-size:13.5px;font-weight:650;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.adm .topbar .btn{min-height:36px;font-size:13px}
+.adm .topbar .btn.view{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.adm .topbar .btn.view:hover{border-color:color-mix(in srgb,var(--tmx) 45%,var(--line));color:var(--tmx)}
+.adm .cardx h2 .btn,.adm h2 .btn{min-height:32px!important;padding:0 12px;font-size:12.5px;font-weight:600}
+.adm .cardx{border-radius:14px;padding:16px;box-shadow:none;transition:border-color .15s}
+.adm .cardx h2{font-size:15.5px;letter-spacing:-.01em}
+.adm .cardx .meta{font-size:12.5px}
+.adm input,.adm textarea,.adm form select,.adm .tools select,.adm select{min-height:40px;padding:8px 12px;font-size:14px;border-radius:10px;background:var(--card);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.adm input:focus,.adm textarea:focus,.adm select:focus{outline:0;border-color:var(--tmx);box-shadow:0 0 0 3px color-mix(in srgb,var(--tmx) 16%,transparent)}
+.adm label{font-size:13px}
+.adm input[type=checkbox]{accent-color:var(--tmx)}
+.adm .sw input{width:38px;height:22px}
+.adm form.cardx>.btn,.adm .ct-pane .btn:not(.alt){justify-self:start;min-width:160px}
+.adm .empty{padding:26px 16px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;background:transparent}
+.adm .empty .btn{margin-top:10px}
+/* pestañas y segmentos */
+.adm .seg{border-radius:10px;padding:3px}
+.adm .seg button{min-height:30px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.adm .seg button[aria-pressed=true]{background:color-mix(in srgb,var(--tmx) 12%,var(--card));color:var(--tmx);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tmx) 35%,transparent)}
+.adm .ctabs{border-radius:12px;padding:4px;margin-bottom:14px}
+.adm .ctabs button{min-height:34px;font-size:13.5px;padding:0 14px;border-radius:8px}
+.adm .ctabs button[aria-selected=true]{background:color-mix(in srgb,var(--tmx) 12%,var(--card));color:var(--tmx);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tmx) 35%,transparent)}
+/* indicadores del Resumen */
+.adm .dks{gap:10px}
+.adm .dk{border-radius:14px;padding:12px 12px 0;transition:border-color .15s,transform .15s}
+.adm .dk:hover{border-color:color-mix(in srgb,var(--tmx) 45%,var(--line));transform:translateY(-1px)}
+.adm .dk-i{width:28px;height:28px;border-radius:8px;margin-bottom:4px}.adm .dk-i svg{width:16px;height:16px}
+.adm .dk-l{font-size:12px}
+.adm .dk b{font-size:24px}
+.adm .dk-n,.adm .dk-d{font-size:11.5px}
+.adm .d-head h2{font-size:22px}
+/* listas (comentarios, banners, invitaciones) */
+.adm .item{grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:10px 12px;border-radius:12px;transition:border-color .15s}
+.adm .item:hover{border-color:color-mix(in srgb,var(--tmx) 35%,var(--line))}
+.adm .item .thumb{width:44px;height:44px;border-radius:10px}
+.adm .item b{font-size:14px}
+.adm .item .meta{font-size:12.5px}
+.adm .mini{gap:6px}
+.adm .mini button,.adm .mini .btn{min-height:32px;padding:0 11px;font-size:12.5px;font-weight:600;border-radius:8px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.adm .mini button:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.adm .mini .ap{background:var(--ok);border-color:transparent;color:#fff}
+.adm .mini .rj{color:var(--hot)}
+.adm .logl li{padding:9px 0;font-size:13.5px}
+.adm .logl time{font-size:12px}
+/* tablas */
+.adm table{font-size:13.5px}
+.adm th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.adm td .btn,.adm td button:not(.linkbtn){min-height:32px;padding:0 12px;font-size:12.5px;border-radius:8px}
+.adm td select{min-height:34px;font-size:13px}
+.adm .pill{font-size:11px;padding:2px 8px}
+.adm .secure{font-size:12.5px;border-radius:10px}
+/* Esperando tu revisión en el Resumen: tarjetas a lo ancho */
+#res-pend .pc-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.adm .td .btn{min-height:30px;padding:0 11px;font-size:12.5px;border-radius:8px;background:var(--card)}
+.adm .td{border-radius:10px}
+.adm .sw input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;margin:0}

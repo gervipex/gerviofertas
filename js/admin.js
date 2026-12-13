@@ -771,12 +771,12 @@ function renderAdmin() {
     if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
     $('migr').hidden = !miss.length;
     $('migr').innerHTML = miss.length ? '<b>Falta activar algo en la base de datos.</b> Abre cada archivo, toca <b>Raw</b>, copia todo, pégalo en Supabase › SQL Editor y dale <b>Run</b>:<ul>' + miss.map(m => '<li><a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/' + m[0] + '" target="_blank" rel="noopener">' + m[0] + '</a> · ' + m[1] + '</li>').join('') + '</ul>' : '';
-    $('res-pend').innerHTML = pend.length ? pend.slice(0, 3).map(d => item(d)).join('') : emptyBox('Nada pendiente.');
+    $('res-pend').innerHTML = pend.length ? '<div class="pc-grid">' + pend.slice(0, 2).map(pcard).join('') + '</div>' : emptyBox('Nada pendiente.');
     $('res-log').innerHTML = logRows(logs.slice(0, 6));
     // Las gráficas nunca deben tumbar el panel: si algo falla, se ocultan y el resto sigue.
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
-  if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), PG.slice('rev', pend).map(d => item(d)).join('') + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
+  if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), '<div class="pc-grid">' + PG.slice('rev', pend).map(pcard).join('') + '</div>' + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
   if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value; const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'com') {
