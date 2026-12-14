@@ -2416,7 +2416,21 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-b.sm{border-radius:999px;min-height:34px;font-size:13.5px}
 .catpick .cp-b[aria-pressed=true]{background:light-dark(#ede9fe,#2e1f4d);border-color:#7c3aed;color:light-dark(#5b21b6,#d8c8ff);font-weight:700}
 .catpick .cp-s{background:light-dark(#faf8ff,#1b1428);border:1px dashed light-dark(#c4b5fd,#5b4a85);border-radius:12px;padding:10px 12px}
-.catpick .cp-s[hidden],.catpick .cp-ok[hidden]{display:none}
-.catpick .cp-s b{display:block;font-size:12.5px;color:light-dark(#5b21b6,#c9b5ff);margin-bottom:8px}
-.catpick .cp-ok{justify-self:start;margin:0;font-size:13px;font-weight:600;background:light-dark(#ecfdf5,#0d2a1e);color:light-dark(#065f46,#7ee2b8);border-radius:9px;padding:6px 10px}
+.catpick .cp-s[hidden]{display:none}
+.catpick .cp-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:8px}
+.catpick .cp-s b{font-size:12.5px;color:light-dark(#5b21b6,#c9b5ff)}
+.catpick .cp-ok{font-size:12.5px;font-weight:600;background:light-dark(#ecfdf5,#0d2a1e);color:light-dark(#065f46,#7ee2b8);border-radius:9px;padding:6px 10px}
 @media(max-width:699px){.catpick .cp-g{display:grid;grid-template-columns:1fr 1fr}.catpick .cp-b{font-size:13px;padding:6px 9px}}
+/* Publicar parejo: categorías y subcategorías en cuadrícula, filas completas */
+.catpick .cp-g{display:flex;flex-wrap:wrap;gap:8px}
+.catpick .cp-g .cp-b{flex:1 1 auto;white-space:nowrap}
+.catpick .cp-g{gap:7px}.catpick .cp-g .cp-b{padding:6px 10px}.catpick .cp-br{flex-basis:100%;height:0;margin-bottom:-7px}
+.catpick .cp-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px}
+.catpick .cp-b{justify-content:center;text-align:center;min-width:0}
+.catpick .cp-b.sm{padding:5px 8px}
+.catpick .cp-s{padding:10px}
+@media(min-width:700px){
+ #fa label:has(#a-exp){order:3;grid-column:span 2}
+ #fa label:has(#a-code),#fa label:has(#a-coff){grid-column:span 3}
+}
+@media(max-width:699px){.catpick .cp-br{display:none}.catpick{order:0}#fa label:has(#a-exp){grid-column:1/-1}.catpick .cp-g{display:grid;grid-template-columns:1fr 1fr}.catpick .cp-l{grid-template-columns:1fr 1fr}.catpick .cp-b.sm{font-size:12.5px}}
