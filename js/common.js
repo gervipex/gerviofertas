@@ -570,11 +570,11 @@
   const HOWTOS = [['a', 'Guía completa'], ['b', 'Dentro de la publicación'], ['c', 'Paso a paso']];
   const MODES = [['light', 'Claro'], ['dark', 'Oscuro'], ['auto', 'Automático']];
   const NOTICES = [['a', 'Aviso limpio'], ['b', 'Tarjeta con producto'], ['c', 'Dentro de Publicar']];
-  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a', menu: '0', howto: 'a', mode: 'light', igLay: 'bloque', igTh: 'morado', igDock: 'si', igBg: 'limpio' };
+  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a', menu: '0', howto: 'a', mode: 'light', igLay: 'bloque', igTh: 'morado', igDock: 'cupon', igBg: 'limpio' };
   // Imagen de Instagram: estilo y colores que vienen elegidos (se pueden cambiar en Ajustes › Apariencia).
   const IGLAYS = [['clasico', 'Clásico'], ['minimal', 'Minimal'], ['bloque', 'Bloque'], ['tarjeta', 'Tarjeta']];
   const IGBGS = [['limpio', 'Limpio'], ['degradado', 'Degradado'], ['color', 'Color']];
-  const IGDOCKS = [['si', 'Con botón'], ['no', 'Sin botón']];
+  const IGDOCKS = [['cupon', 'Cupón'], ['tecla', 'Tecla 3D'], ['inclinado', 'Inclinado'], ['no', 'Sin botón']];
   const IGTHS = [['morado', 'Morado'], ['fuego', 'Fuego'], ['noche', 'Noche'], ['claro', 'Claro']];
   const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
   const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };

@@ -58,7 +58,7 @@
   /* Botón para el sticker de enlace (solo historias): un botón de color del tema, sin texto. En Instagram se pone encima
      el sticker de enlace en su estilo transparente y queda como un botón de verdad. Flechas a los lados lo señalan. */
   function dock(c, W, H, T, dark) {
-    const v = 'cupon', w = 600, h = 124, x = (W - w) / 2, y = H - 222, acc = T.acc || '#7c3aed', cy = y + h / 2;
+    const v = st.dock || 'cupon', w = 600, h = 124, x = (W - w) / 2, y = H - 222, acc = T.acc || '#7c3aed', cy = y + h / 2;
     c.save();
     const face = () => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(acc, .12)); g.addColorStop(1, shade(acc, -.22)); return g; };
     if (v === 'tecla') {
@@ -460,12 +460,12 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = p.dock === 'no' ? 'no' : 'si'; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
   let sampleN = 0;
   async function sample(cv, d, o) {
     const n = ++sampleN; await prepare(d, o.settings || sets); if (n !== sampleN) return; // solo dibuja el último pedido
-    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story', dock: o.dock === 'no' ? 'no' : 'si' }); try { draw(cv); } finally { Object.assign(st, keep); }
+    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story', dock: ['cupon', 'tecla', 'inclinado', 'no'].includes(o.dock) ? o.dock : 'cupon' }); try { draw(cv); } finally { Object.assign(st, keep); }
   }
   async function open(d, settings) {
     usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
