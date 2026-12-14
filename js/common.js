@@ -146,7 +146,103 @@
   document.addEventListener('reset', e => { const box = e.target.querySelector && e.target.querySelector('.catpick'); if (box) { box.dataset.g = ''; const p = box.id.slice(0, -6); setTimeout(() => { $(p + '-sub').value = ''; catPickSync(p, ''); }, 0); } }, true);
 
   // Campos de fecha: tocar en cualquier parte del cuadro abre el calendario, no solo el ícono.
-  document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && !i.disabled && !i.readOnly && i.showPicker) try { i.showPicker(); } catch (x) {} });
+  document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]:not([data-dp])'); if (i && !i.disabled && !i.readOnly && i.showPicker) try { i.showPicker(); } catch (x) {} });
+  // Calendario propio para «Vence el»: atajos de un toque + mes completo. El <input type=date> sigue guardando el valor.
+  const DP = (() => {
+    const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    const pad = n => (n < 10 ? '0' : '') + n;
+    const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+    const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+    const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+    const diff = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+    const shortTxt = d => d.getDate() + ' ' + MES[d.getMonth()].slice(0, 3) + (d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : '');
+    const longTxt = d => DIA[d.getDay()] + ' ' + d.getDate() + ' de ' + MES[d.getMonth()] + (d.getFullYear() !== today().getFullYear() ? ' de ' + d.getFullYear() : '');
+    const left = d => { const n = diff(today(), d); return n < 0 ? ['vencida', 'bad'] : n === 0 ? ['vence hoy', 'soon'] : n === 1 ? ['mañana', 'soon'] : [n + ' días', n <= 3 ? 'soon' : '']; };
+    const ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+    const QUICK = [['Hoy', 0], ['Mañana', 1], ['En 3 días', 3], ['En 5 días', 5], ['En 1 semana', 7], ['Fin de mes', 'fm']];
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    let cur = null, pop = null, view = null;
+
+    const paint = inp => {
+      const b = inp._dp; if (!b) return; const d = parse(desc.get.call(inp));
+      b.classList.toggle('has', !!d);
+      b.querySelector('.dp-t').textContent = d ? shortTxt(d) : 'Sin vencimiento';
+      const p = b.querySelector('.dp-p'); if (d) { const l = left(d); p.textContent = l[0]; p.className = 'dp-p ' + l[1]; p.hidden = false; } else p.hidden = true;
+      b.setAttribute('aria-label', 'Vence el: ' + (d ? longTxt(d) + ', ' + left(d)[0] : 'sin vencimiento') + '. Toca para elegir la fecha');
+      if (cur === inp && pop) draw();
+    };
+    const set = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); };
+
+    const draw = () => {
+      const t = today(), sel = parse(desc.get.call(cur)), y = view.getFullYear(), m = view.getMonth();
+      const first = new Date(y, m, 1), start = add(first, -((first.getDay() + 6) % 7));
+      const fm = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+      const chips = QUICK.map(q => { const d = q[1] === 'fm' ? fm : add(t, q[1]); const on = sel && diff(sel, d) === 0; return '<button type="button" class="dp-q" data-dpv="' + iso(d) + '" aria-pressed="' + !!on + '">' + q[0] + '</button>'; }).join('') +
+        '<button type="button" class="dp-q dp-qx" data-dpv="" aria-pressed="' + !sel + '">✕ Sin vencimiento</button>';
+      let g = '';
+      for (let i = 0; i < 42; i++) {
+        const d = add(start, i), out = d.getMonth() !== m, past = d < t, isSel = sel && !diff(sel, d), isT = !diff(t, d), inR = sel && d > t && d < sel;
+        if (i === 35 && out) break;
+        g += '<button type="button" class="dp-d' + (out ? ' dp-o' : '') + (past ? ' dp-x' : '') + (isT ? ' dp-hoy' : '') + (inR ? ' dp-r' : '') + (isSel ? ' dp-s' : '') + '" data-dpv="' + iso(d) + '"' + (past && !isSel ? ' disabled' : '') + ' aria-pressed="' + !!isSel + '" aria-label="' + longTxt(d) + (isT ? ', hoy' : '') + '" tabindex="' + (isSel || (!sel && isT) ? 0 : -1) + '">' + d.getDate() + '</button>';
+      }
+      const canPrev = y > t.getFullYear() || (y === t.getFullYear() && m > t.getMonth());
+      pop.innerHTML = '<div class="dp-qs">' + chips + '</div>' +
+        '<div class="dp-mh"><button type="button" class="dp-nav" data-dpm="-1" aria-label="Mes anterior"' + (canPrev ? '' : ' disabled') + '>‹</button><b>' + MES[m][0].toUpperCase() + MES[m].slice(1) + ' ' + y + '</b><button type="button" class="dp-nav" data-dpm="1" aria-label="Mes siguiente">›</button></div>' +
+        '<div class="dp-g" role="grid"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>' + g + '</div>' +
+        '<div class="dp-ft"><span>' + (sel ? 'Vence el <b>' + longTxt(sel) + '</b>' : 'La promo <b>no vence</b>') + '</span><button type="button" class="dp-ok" data-dpok>Listo</button></div>';
+    };
+    const place = () => {
+      if (!pop) return; const r = cur._dp.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+      if (innerWidth < 700) { pop.classList.add('sheet'); pop.style.left = pop.style.top = ''; return; }
+      pop.classList.remove('sheet');
+      let x = Math.min(r.left, innerWidth - w - 8), y = r.bottom + 6; if (y + h > innerHeight - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
+      pop.style.left = Math.max(8, x) + 'px'; pop.style.top = y + 'px';
+    };
+    const close = focus => { if (!pop) return; pop.remove(); pop = null; document.documentElement.classList.remove('dp-open'); const b = cur && cur._dp; if (b) { b.setAttribute('aria-expanded', 'false'); b.classList.remove('on'); if (focus) b.focus(); } cur = null; };
+    const open = inp => {
+      if (cur === inp) return close(true); close();
+      cur = inp; const sel = parse(desc.get.call(inp)) || today(); view = new Date(sel.getFullYear(), sel.getMonth(), 1);
+      pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Elegir fecha de vencimiento');
+      (inp._dp.closest('dialog') || document.body).appendChild(pop); draw(); place();
+      if (innerWidth < 700) document.documentElement.classList.add('dp-open');
+      inp._dp.setAttribute('aria-expanded', 'true'); inp._dp.classList.add('on');
+      const f = pop.querySelector('.dp-d[tabindex="0"]'); if (f) f.focus({ preventScroll: true });
+    };
+    const enhance = inp => {
+      if (inp._dp) return;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'dp-f'; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = '<span class="dp-i">' + ICO + '</span><span class="dp-t"></span><span class="dp-p" hidden></span>';
+      inp.parentNode.insertBefore(b, inp); inp.classList.add('dp-h'); inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true'); inp._dp = b; b._inp = inp;
+      Object.defineProperty(inp, 'value', { configurable: true, get() { return desc.get.call(this); }, set(v) { desc.set.call(this, v); paint(this); } });
+      paint(inp);
+    };
+    const scan = root => (root.querySelectorAll ? root.querySelectorAll('input[data-dp]') : []).forEach(enhance);
+
+    document.addEventListener('click', e => {
+      const f = e.target.closest('.dp-f'); if (f) { e.preventDefault(); open(f._inp); return; }
+      if (!pop) return;
+      if (!pop.contains(e.target)) return close();
+      const v = e.target.closest('[data-dpv]'), nav = e.target.closest('[data-dpm]');
+      if (v && !v.disabled) { set(cur, v.dataset.dpv); close(true); }
+      else if (nav && !nav.disabled) { view = new Date(view.getFullYear(), view.getMonth() + +nav.dataset.dpm, 1); draw(); place(); }
+      else if (e.target.closest('[data-dpok]')) close(true);
+    });
+    document.addEventListener('keydown', e => {
+      if (!pop) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return close(true); }
+      const d = e.target.closest && e.target.closest('.dp-d'); const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (!d || !k) return; e.preventDefault();
+      const n = add(parse(d.dataset.dpv), k); if (n < today()) return;
+      if (n.getMonth() !== view.getMonth() || n.getFullYear() !== view.getFullYear()) { view = new Date(n.getFullYear(), n.getMonth(), 1); draw(); place(); }
+      const b = pop.querySelector('.dp-d[data-dpv="' + iso(n) + '"]'); if (b) b.focus();
+    }, true);
+    addEventListener('resize', () => place()); addEventListener('scroll', e => { if (pop && !pop.contains(e.target) && innerWidth >= 700) place(); }, true);
+    document.addEventListener('reset', e => { if (e.target.querySelectorAll) setTimeout(() => e.target.querySelectorAll('input[data-dp]').forEach(paint), 0); }, true);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches('input[data-dp]') ? enhance(n) : scan(n))))).observe(document.documentElement, { childList: true, subtree: true });
+    if (document.readyState !== 'loading') scan(document); else document.addEventListener('DOMContentLoaded', () => scan(document));
+    return { enhance, paint };
+  })();
   // Formulario de promoción, compartido por "Enviar promo" y el panel.
   const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
     '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
@@ -156,7 +252,7 @@
     '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
     '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
-    '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' + catPickHTML(p) +
+    '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date" data-dp></label></div>' + catPickHTML(p) +
     '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
     '<fieldset class="imgpick"><legend>Imagen <small>opcional</small></legend>' +
       (withImage ? '<div class="imgtabs" role="tablist"><button type="button" role="tab" data-imgtab="url" aria-selected="true">Pegar link</button><button type="button" role="tab" data-imgtab="file" aria-selected="false">Subir archivo</button></div>' : '') +
