@@ -51,8 +51,8 @@
   // Nombre para la tarjeta: el de la subcategoría nueva, o el de la categoría de siempre.
   const subName = d => subOf(d) !== d.category ? SUBK[subOf(d)].name : catName(d.category);
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
-  const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis si tienes Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
-  const shipTxt = (k, cost, fmt) => k === 'costo' && Number(cost) > 0 ? 'Envío ' + (fmt || money)(Number(cost)) : ({ prime: 'Envío gratis si tienes Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
+  const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis si tienes Prime'], ['gratis', 'Elegible para envío gratis'], ['costo', 'Con costo de envío']];
+  const shipTxt = (k, cost, fmt) => k === 'costo' && Number(cost) > 0 ? 'Envío ' + (fmt || money)(Number(cost)) : ({ prime: 'Envío gratis si tienes Prime', gratis: 'Elegible para envío gratis', costo: 'Con costo de envío' }[k] || '');
   const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length - 1])[1];
   const ICON = {
     tec: '<svg viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="30" rx="4" fill="#33204a"/><rect x="14" y="16" width="36" height="22" rx="2" fill="#7fb2ff"/><path d="M4 46h56l-4 6H8z" fill="#33204a"/></svg>',
@@ -361,7 +361,7 @@
     const dropped = [];
     // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
     if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
-    const opt = ['flash', 'subcat', 'images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
+    const opt = ['prime_only', 'flash', 'subcat', 'images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
     for (let i = 0; i < opt.length; i++) { if (!(r.error && noStoreCol(r.error))) break; const m = r.error.message || ''; const k = opt.find(k => k in x && new RegExp('\\b' + k + '\\b').test(m)) || opt.find(k => k in x); if (!k) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };

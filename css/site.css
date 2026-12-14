@@ -2673,3 +2673,27 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 .flp:has(input:checked){border-color:#ff6d00;background:color-mix(in srgb,#ff6d00 10%,var(--card,#fff));box-shadow:0 0 0 3px #ff6d0030}
 .flp .bkp-sw input:checked+span{background:linear-gradient(100deg,#ff1744,#ff6d00)}
 @media(prefers-reduced-motion:reduce){.dc-fl,.pc-fl,.pd-fl{animation:none}}
+.mc .ce{flex:none}
+.mc>.xl,.mc>.xs{flex:none}
+/* Publicar en celular: «Tienda» angosta y «Envío» más ancho, para que «Elegible para envío gratis» se lea completo. */
+@media(max-width:699px){
+ #fa{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #fa label:has(#a-code),#fa label:has(#a-exp),#fa label:has(#a-was),#fa label:has(#a-now),#fa label:has(#a-coff),#fa label:has(#a-cat),#fa #a-store2-l{grid-column:span 3!important}
+ #fa label:has(#a-store){grid-column:span 2!important}
+ #fa label:has(#a-ship){grid-column:span 4!important}
+ #fa:has(#a-store2-l:not([hidden])) #a-store2-l{grid-column:span 4!important}
+ #fa:has(#a-store2-l:not([hidden])) label:has(#a-ship){grid-column:1/-1!important}
+}
+@media(max-width:380px){#fa #a-store,#fa #a-ship{font-size:12.5px;padding-left:8px;padding-right:4px;letter-spacing:-.1px}}
+/* Oferta «Solo Prime»: sello azul con visto, mismo tamaño que «Flash». */
+.dc-pr,.pc-pr{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:6px;color:#fff;background:linear-gradient(100deg,#0a3d91,#0b63ce 55%,#1aa3ff);box-shadow:0 2px 8px #0b63ce55;white-space:nowrap}
+.pc-pr{font-size:11px;padding:3px 7px;border-radius:999px;box-shadow:none}
+.pd-pr{display:flex;align-items:center;gap:6px;width:fit-content;max-width:100%;margin:2px 0 6px;padding:6px 12px;border-radius:min(var(--tr,10px),999px);background:linear-gradient(100deg,#0a3d91,#0b63ce 55%,#1aa3ff);color:#fff;font-size:13px;font-weight:600}
+.pd-pr b{font-weight:800}
+svg.pchk{width:1.15em!important;height:1.15em!important;flex:none;fill:#ffd60a!important;max-width:none!important;position:static!important;inset:auto!important;transform:none!important;margin:0!important;padding:0!important;background:none!important;border:0!important}
+svg.pchk .pchk-m{stroke:#0a3d91}
+.prp .pr-ic{background:linear-gradient(135deg,#0a3d91,#1aa3ff)!important}
+.prp .pr-ic svg.pchk{width:22px!important;height:22px!important}
+.flp.prp{border-color:color-mix(in srgb,#0b63ce 40%,var(--line));background:color-mix(in srgb,#0b63ce 6%,var(--card,#fff))}
+.flp.prp:has(input:checked){border-color:#0b63ce;background:color-mix(in srgb,#0b63ce 12%,var(--card,#fff));box-shadow:0 0 0 3px #0b63ce30}
+.flp.prp .bkp-sw input:checked+span{background:#0b63ce}

@@ -586,6 +586,8 @@ const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"
   row.insertAdjacentHTML('afterend', html);
   // Oferta flash: dura poco. Se marca con ⚡ en la tienda, en la ficha y en la imagen de Instagram.
   row.insertAdjacentHTML('afterend', '<label class="bkp flp" id="a-flash-l" for="a-flash"><div class="bkp-h"><span class="fl-ic" aria-hidden="true"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg></span><div><b>Oferta flash</b><small class="fl-s">Dura poco. Sale marcada con el rayo en la tienda y en Instagram.</small></div><span class="bkp-sw"><input type="checkbox" id="a-flash" aria-label="Marcar como oferta flash"><span></span></span></div></label>');
+  // Solo Prime: el precio de oferta es solo para miembros Prime. Sale con su sello en la tienda, la ficha e Instagram.
+  $('a-flash-l').insertAdjacentHTML('afterend', '<label class="bkp flp prp" id="a-prime-l" for="a-prime"><div class="bkp-h"><span class="fl-ic pr-ic" aria-hidden="true"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg></span><div><b>Solo Prime</b><small class="fl-s">El precio de oferta es solo para miembros Prime.</small></div><span class="bkp-sw"><input type="checkbox" id="a-prime" aria-label="Marcar como oferta solo Prime"><span></span></span></div></label>');
 })();
 let bankSel = BANKS[0], bankCards = ['Tarjetas Bancolombia', 'Tarjeta Nequi'];
 const BANK_CARDS = { Bancolombia: ['Tarjetas Bancolombia', 'Tarjeta Nequi'], Davivienda: ['Tarjetas Davivienda', 'Daviplata'], Daviplata: ['Tarjeta Daviplata'] };
@@ -915,12 +917,12 @@ function visPreview() {
   const box = $('vis-pv'); if (!box) return;
   const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
   const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
-  const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
+  const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
   const meta = [d._hmeta ? '' : window.CZ.subName(d), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);
   box.innerHTML = '<article class="deal dc">' +
-    '<div class="dc-pic">' + img + '<span class="dc-tags">' + ($('a-flash') && $('a-flash').checked ? '<span class="dc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
+    '<div class="dc-pic">' + img + '<span class="dc-tags">' + ($('a-flash') && $('a-flash').checked ? '<span class="dc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + ($('a-prime') && $('a-prime').checked ? '<span class="dc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '') + '</div>' +
     '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : window.CZ.cupOf(d) ? '<span class="cupchip">✂ Cupón −' + window.CZ.cupTxt(window.CZ.cupOf(d)) + ' en Amazon</span>' : d._sinc ? '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
@@ -957,7 +959,7 @@ const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
   d.hide = visHideOut();
-  d.bank = bankOut(); d.coupon = cupOut(); d.images = galOut(); d.flash = $('a-flash').checked;
+  d.bank = bankOut(); d.coupon = cupOut(); d.images = galOut(); d.flash = $('a-flash').checked; d.prime_only = $('a-prime').checked;
   if ($('a-bank-on').checked && !d.bank) { $('a-err').textContent = 'Escribe el código del banco o apaga «Código de banco».'; $('a-bank-code').focus(); return; }
   $('a-save').disabled = true;
   try {
@@ -970,6 +972,7 @@ $('fa').addEventListener('submit', async e => {
     if (r.dropped && r.dropped.includes('subcat')) setTimeout(() => toast('⚠️ La subcategoría no se guardó: corre supabase/subcategorias.sql en Supabase › SQL Editor'), 1400);
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
     if (r.dropped && r.dropped.includes('images') && d.images) setTimeout(() => toast('⚠️ Se publicó con una sola foto: corre supabase/fotos.sql en Supabase › SQL Editor para guardar varias'), 2300);
+    if (r.dropped && r.dropped.includes('prime_only') && d.prime_only) setTimeout(() => toast('⚠️ Se publicó, pero la marca «Solo Prime» no se guardó: corre supabase/prime.sql en Supabase › SQL Editor'), 3200);
     if (r.dropped && r.dropped.includes('flash') && d.flash) setTimeout(() => toast('⚠️ Se publicó, pero la marca de oferta flash no se guardó: corre supabase/flash.sql en Supabase › SQL Editor'), 2900);
     if (r.dropped && r.dropped.includes('coupon') && d.coupon) setTimeout(() => toast('⚠️ Se publicó, pero el cupón de Amazon no se guardó: corre supabase/cupon.sql en Supabase › SQL Editor'), 2600);
     if (r.dropped && r.dropped.includes('bank') && d.bank) setTimeout(() => toast('⚠️ Se publicó, pero el código de banco no se guardó: corre supabase/banco.sql en Supabase › SQL Editor'), 2000);
@@ -1031,7 +1034,7 @@ const pcard = d => {
   return '<article class="pc pc-' + s + (d.pinned_at ? ' pinned' : '') + '">' +
     '<div class="pc-pic">' + pic(d) + (p ? '<span class="pc-off">−' + p + '%</span>' : '') + '</div>' +
     '<div class="pc-info">' +
-      '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + (d.flash ? '<span class="pc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span></div>' +
+      '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + (d.flash ? '<span class="pc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + (d.prime_only ? '<span class="pc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span></div>' +
       '<b class="pc-t" title="' + esc(d.title) + '">' + esc(d.title) + '</b>' +
       '<div class="pc-price">' + (hasPrice ? '<b>' + money(d.price_now) + '</b>' : '') + (hasPrice && d.price_was ? '<s>' + money(d.price_was) + '</s>' : '') + (d.code ? '<span class="pc-code" title="Código de descuento">' + esc(d.code) + '</span>' : '') + '</div>' +
       (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
@@ -1439,7 +1442,7 @@ $('app').addEventListener('click', async e => {
     if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada de primera en la tienda' : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
     return;
   }
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); $('a-flash').checked = !!d.flash; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };
