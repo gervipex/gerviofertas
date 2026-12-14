@@ -424,7 +424,7 @@ async function loadAll() {
   sharesOk = !!shq && !shq.error; for (const r of ((shq && shq.data) || [])) { (dstats[r.deal_id] = dstats[r.deal_id] || {}).shares = r.shares; }
   statsSig = JSON.stringify(st.data || []) + JSON.stringify((shq && shq.data) || []);
   if (d.error) toast(humanError(d.error));
-  deals = d.data || []; logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
+  deals = (d.data || []).map(x => x.shipping === 'prime' ? Object.assign(x, { shipping: 'gratis' }) : x); logs = a.data || []; settings = s.data || {}; profiles = p.data || []; invites = (i && i.data) || [];
   if (['Codigazo', 'Ofertix'].includes(settings.site) && (role === 'owner' || role === 'admin')) { const u = await db.from('settings').update({ site: 'GerviOfertas' }).eq('id', 1); if (!u.error) settings.site = 'GerviOfertas'; }
   if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas';
   for (const el of document.querySelectorAll('.site-name')) window.CZ.brandName(el, settings.site || 'GerviOfertas');
@@ -730,7 +730,7 @@ async function importLink() {
   if (r.coupon && r.coupon.on) { $('a-cupon').checked = true; if (r.coupon.off > 0) { $('a-cup').value = r.coupon.off; $('a-cuptype').value = r.coupon.type === 'usd' ? 'usd' : 'pct'; } cupSync(); window.CZ.calcBox('a'); filled.push('cupón de Amazon'); }
   if (r.store) { const known = window.CZ.STORES.includes(r.store); $('a-store').value = known ? r.store : 'Otra tienda'; $('a-store2').value = known ? '' : r.store; $('a-store2-l').hidden = known; flash('a-store'); filled.push('tienda'); }
   if (r.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(r.expires_on) && put('a-exp', r.expires_on)) filled.push('vencimiento');
-  if (r.shipping) { $('a-ship').value = r.shipping; flash('a-ship'); filled.push('envío'); }
+  if (r.shipping) { $('a-ship').value = r.shipping === 'prime' ? 'gratis' : r.shipping; flash('a-ship'); filled.push('envío'); }
   const amzSrc = r.link && /amazon\./i.test(r.link) ? r.link : (r.url || url);
   const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(amzSrc).hostname; } catch (e) { return ''; } })());
   // El link de la promoción lo pone el dueño (con su propio link de afiliado): no se toca.
