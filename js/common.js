@@ -572,7 +572,9 @@
       '--tm': M, '--ta': A, '--tai': inkOn(A),
       '--tb': 'light-dark(' + M + ',' + X + ')', '--tbi': 'light-dark(' + inkOn(M) + ',' + inkOn(X) + ')',
       '--tt': 'light-dark(' + M + ',' + (X === M ? 'color-mix(in srgb,' + M + ' 55%,#fff)' : X) + ')',
-      '--tr': t.btn === 'pill' ? '999px' : r
+      '--tr': t.btn === 'pill' ? '999px' : r,
+      // Cristal: toma el color principal del tema; el texto encima se lee claro u oscuro según ese color.
+      '--tg': M, '--tgi': inkOn(M), '--tgs': inkOn(M) === '#ffffff' ? '0 1px 2px #0005' : 'none'
     };
   };
   const btnCss = t => ({
@@ -581,7 +583,7 @@
     outline: 'background:transparent;color:var(--tt)!important;border:2px solid var(--tt);box-shadow:none;',
     grad: 'background:linear-gradient(110deg,var(--tm),color-mix(in srgb,var(--tm) 45%,var(--ta)) 60%,var(--ta));color:#fff!important;border:0;text-shadow:0 1px 2px #0006;',
     soft: 'background:color-mix(in srgb,var(--tt) 16%,transparent);color:var(--tt)!important;border:0;box-shadow:none;',
-    glass: 'background:linear-gradient(180deg,#ffffff59,#ffffff14 48%,#ffffff00 52%),linear-gradient(135deg,color-mix(in srgb,var(--tm) 78%,transparent),color-mix(in srgb,var(--tm) 48%,transparent));-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);color:#fff!important;border:1px solid color-mix(in srgb,var(--tm) 40%,#ffffff99);box-shadow:inset 0 1px 0 #ffffff80,inset 0 -1px 0 color-mix(in srgb,var(--tm) 50%,#0000),0 8px 22px color-mix(in srgb,var(--tm) 30%,transparent);text-shadow:0 1px 2px #0005;'
+    glass: 'background:linear-gradient(180deg,#ffffff59,#ffffff14 48%,#ffffff00 52%),linear-gradient(135deg,color-mix(in srgb,var(--tg) 78%,transparent),color-mix(in srgb,var(--tg) 48%,transparent));-webkit-backdrop-filter:blur(12px) saturate(1.8);backdrop-filter:blur(12px) saturate(1.8);color:var(--tgi)!important;border:1px solid color-mix(in srgb,var(--tg) 40%,#ffffff99);box-shadow:inset 0 1px 0 #ffffff80,inset 0 -1px 0 color-mix(in srgb,var(--tg) 50%,#0000),0 8px 22px color-mix(in srgb,var(--tg) 30%,transparent);text-shadow:var(--tgs);'
   })[themeClean(t).btn] + 'border-radius:var(--tr)!important;';
   const varsCss = t => Object.entries(themeVars(t)).map(([k, v]) => k + ':' + v).join(';');
   // where: 'panel' o 'store'. La tienda solo cambia si el tema dice "Panel y tienda".
