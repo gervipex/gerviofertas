@@ -611,16 +611,17 @@
     const dl = document.createElement('dialog'); dl.id = 'dlg-igp'; dl.className = 'igdlg igp';
     dl.innerHTML = '<div class="ig-wrap"><div class="ig-prev"><div class="igp-strip" id="igp-strip"></div><div class="igp-dots" id="igp-dots"></div><p class="meta" id="igp-note"></p></div>' +
       '<div class="ig-side"><h2 style="font-size:20px">🖼️ Publicación para Instagram</h2><p class="meta" id="igp-sub"></p>' +
+      '<fieldset class="ig-opt" id="igp-nw" hidden><legend>¿Cuántas promociones?</legend><div class="ig-chips ig-lay" id="igp-n">' + [3, 4, 5, 6, 7, 8, 10].map(n => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') + '</div></fieldset>' +
       '<fieldset class="ig-opt"><legend>Portada</legend><div class="ig-chips ig-lay" id="igp-cov">' + Object.entries(COVERS).map(([k, t]) => '<button type="button" data-cov="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
       '<label>Título de la portada<input id="igp-tt" maxlength="40" placeholder="Top 5 ofertas de hoy"></label>' +
       '<fieldset class="ig-opt"><legend>Colores</legend><div class="ig-chips" id="igp-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
       '<fieldset class="ig-opt"><legend>Estilo de cada promoción</legend><div class="ig-chips ig-lay" id="igp-lay">' + Object.entries(LAYS).map(([k, t]) => '<button type="button" data-lay="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
       '<label class="igp-ck"><input type="checkbox" id="igp-end"> Agregar imagen final «¿Te gustaron?»</label>' +
-      '<button type="button" class="btn alt" id="igp-other" hidden>🔄 Cambiar por otras promociones</button>' +
-      '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
+            '<button type="button" class="btn alt" id="igp-other" hidden>🔄 Cambiar por otras promociones</button>' +
+      '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><button type="button" class="linkbtn igp-rev" id="igp-rev"></button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
       '<div class="ig-acts"><button type="button" class="btn alt" id="igp-dl">⬇️ Descargar imágenes</button><button type="button" class="btn alt" id="igp-cp">📝 Copiar texto</button></div>' +
       '<label>Texto de la publicación<textarea id="igp-tx" rows="8"></textarea></label>' +
-      '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir</b> y elige Instagram → <b>Feed</b> (publicación). Si no aparece, descarga las imágenes y en Instagram toca <b>+</b> → Publicación → <b>Seleccionar varias</b>.</li><li>Pega el texto (ya quedó copiado).</li><li>En las publicaciones los links no se pueden tocar: deja tu página en la bio de Instagram.</li></ol></details>' +
+      '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir</b> y elige Instagram → <b>Feed</b> (publicación). Si no aparece, descarga las imágenes y en Instagram toca <b>+</b> → Publicación → <b>Seleccionar varias</b>.</li><li>Pega el texto (ya quedó copiado).</li><li>En las publicaciones los links no se pueden tocar: deja tu página en la bio de Instagram.</li><li>Si en Instagram las imágenes salen en desorden, toca <b>Descargar imágenes</b> y en Instagram elígelas tú en orden: las promociones llevan su número (2/8, 3/8…) en la pestaña del borde.</li></ol></details>' +
       '<form method="dialog"><button class="btn alt" style="width:100%">Cerrar</button></form></div></div>';
     document.body.appendChild(dl);
     let tt = null; const re = () => { saveSt(); saveP(); postRender(); };
@@ -630,8 +631,10 @@
     $('igp-end').addEventListener('change', e => { P.closing = e.target.checked; re(); });
     $('igp-tt').addEventListener('input', e => { P.title = e.target.value; clearTimeout(tt); tt = setTimeout(postRender, 400); });
     $('igp-strip').addEventListener('scroll', () => { const s = $('igp-strip'), i = Math.round(s.scrollLeft / Math.max(1, s.clientWidth)); $('igp-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+    $('igp-n').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; PG.auto = +b.dataset.n; PG.skip = new Set(); const r = autoPick(PG.auto, PG.skip); if (r.list.length) post(r.list, PG.sets, true); });
     $('igp-other').addEventListener('click', () => { PG.list.forEach(d => PG.skip.add(d.id)); const r = autoPick(PG.auto, PG.skip); if (!r.list.length) { PG.skip.clear(); return toast('No hay más promociones nuevas: estas son las que quedan'); } post(r.list, PG.sets, true); });
     $('igp-sh').addEventListener('click', postShare);
+    $('igp-rev').addEventListener('click', () => { const v = !revOn(); try { localStorage.setItem('ofx-igp-rev', v ? '1' : ''); } catch (e) {} revPaint(); toast(v ? 'Listo: se mandan al revés para que en tu Instagram la portada quede primero' : 'Listo: se mandan en el orden normal'); });
     $('igp-dl').addEventListener('click', postDownload);
     $('igp-cp').addEventListener('click', () => copy($('igp-tx').value, 'Texto copiado'));
     return dl;
@@ -641,19 +644,22 @@
     $('igp-cov').querySelectorAll('[data-cov]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cov === P.cover));
     $('igp-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
     $('igp-lay').querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === st.lay));
-    $('igp-end').checked = P.closing; $('igp-tt').placeholder = postTitle(PG.list.length);
+    revPaint(); $('igp-end').checked = P.closing; $('igp-tt').placeholder = postTitle(PG.list.length);
     const cvs = await slides(PG.list, PG.sets); if (n !== PG.n) return;
     PG.cvs = cvs; const strip = $('igp-strip'); strip.innerHTML = ''; cvs.forEach(cv => { const f = document.createElement('div'); f.className = 'igp-slide'; f.appendChild(cv); strip.appendChild(f); });
     $('igp-dots').innerHTML = cvs.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('');
     if (!$('igp-tx').dataset.edited) $('igp-tx').value = postCaption(PG.list, P.title.trim());
     $('igp-note').textContent = cvs.length + ' imágenes de 1080×1350 px. Desliza para verlas.' + (cvs.missing ? ' ' + cvs.missing + (cvs.missing === 1 ? ' foto no cargó' : ' fotos no cargaron') + ' y se usa un ícono.' : '');
-    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png' })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
+    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; const t0 = Date.now() - bl.length * 1000; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png', lastModified: t0 + i * 1000 })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
     catch (e) { sh.textContent = 'Alguna foto no permite compartir'; }
   }
+  // Algunos celulares le pasan las imágenes a Instagram al revés. Si pasa, se invierte el orden una vez y queda guardado.
+  const revOn = () => { try { return localStorage.getItem('ofx-igp-rev') === '1'; } catch (e) { return false; } };
+  const revPaint = () => { const b = $('igp-rev'); if (b) b.textContent = revOn() ? '🔁 Orden invertido para tu celular (toca para volver al normal)' : '🔁 ¿En Instagram la portada no quedó primero? Toca aquí'; };
   async function postShare() {
     if (!PG.files) return; const copied = clip($('igp-tx').value);
     if (navigator.canShare && navigator.share && navigator.canShare({ files: PG.files })) {
-      try { await copied; await navigator.share({ files: PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
+      try { await copied; await navigator.share({ files: revOn() ? PG.files.slice().reverse() : PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     await copied; postDownload();
@@ -696,7 +702,7 @@
     usePref(); PG.isAuto = !!auto; PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
     const dl = postUI(); $('igp-tt').value = ''; delete $('igp-tx').dataset.edited; $('igp-tx').oninput = e => { e.target.dataset.edited = '1'; };
     $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > 10 ? ' Se usan las primeras 10.' : '') + (auto ? autoNote() : '');
-    $('igp-other').hidden = !auto;
+    $('igp-other').hidden = !auto; $('igp-nw').hidden = !auto; $('igp-n').querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === PG.auto));
     $('igp-strip').innerHTML = '<div class="igp-slide igp-wait">Preparando…</div>'; $('igp-dots').innerHTML = '';
     if (!dl.open) dl.showModal(); postRender();
   }
@@ -760,7 +766,6 @@
       if (a === 'all') { visibleRows().forEach(d => B.sel.add(d.id)); selPaint(); }
       if (a === 'none') { B.sel.clear(); selPaint(); }
       if (a === 'start') { B.list = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
-      if (a === 'post') { const L = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean); if (!L.length) return toast('Elige al menos una promoción'); post(L, B.sets); }
       if (a === 'share') bShare();
       if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
       if (a === 'done1') { markDone(B.list[B.i].id); const ok = dl.querySelector('.igb-side'); toast('Marcada como ya subida ✓'); if (ok) b.remove(); }
@@ -821,7 +826,7 @@
       '<div class="igb-fl" id="igb-fl"></div>' +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar las que se ven</button><button type="button" class="btn alt" data-b="none">Ninguna</button><button type="button" class="btn alt" data-b="markpick" title="Si ya las subiste por tu cuenta">✓ Marcar elegidas como ya subidas</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
       (P.length ? '<div class="igg" id="igg"></div><div id="igg-pg"></div>' +
-        '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button><button type="button" class="linkbtn igd-post" data-b="post" id="igd-post">🖼️ Hacer una publicación con estas</button></div></div>'
+        '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button></div></div>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
     if (P.length) gridPaint();
   }
@@ -829,7 +834,7 @@
     const g = $('igg'); if (!g) return; const done = doneSet(), P = pool();
     $('igb-fl').innerHTML = FLT.map(f => { const n = P.filter(d => f[2](d, B.H.get(d.id))).length; return n || f[0] === 'all' ? '<button type="button" class="igf' + (B.flt === f[0] ? ' on' : '') + '" data-b="flt" data-f="' + f[0] + '">' + f[1] + ' <i>' + n + '</i></button>' : ''; }).join('');
     const all = visibleRows(), PGr = CZ.pg; PGr.of('igb', all.length, B.flt + '|' + B.q + '|' + B.showAll);
-    const rows = PGr.slice('igb', all), postedIds = posted(); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
+    const rows = PGr.slice('igb', all); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
     g.innerHTML = rows.length ? rows.map(d => {
       const h = B.H.get(d.id), r = B.rank.get(d.id), heat = Math.round(h.score / B.max * 100), hot = r <= B.top;
       return '<div class="igc' + (hot ? ' hot' : '') + '" data-sel="' + CZ.esc(d.id) + '" role="button" tabindex="0">' +
@@ -837,7 +842,7 @@
         '<div class="igc-pic">' + CZ.pic(d) + (hot ? '<em class="igb-rank">🔥 #' + r + '</em>' : '<em class="igc-r">#' + r + '</em>') + '</div>' +
         '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
         '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
-        '<span class="igb-why">' + (postedIds.has(d.id) ? '<i class="igb-post">🖼️ En publicación</i>' : '') + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
+        '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
         '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
     }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
     selPaint();
@@ -849,7 +854,6 @@
     const save = L.reduce((a, d) => a + (B.H.get(d.id).save || 0), 0);
     if ($('igk-n')) { $('igk-n').innerHTML = n + '<small> historias</small>'; $('igk-s').textContent = n ? '≈ ' + Math.max(1, Math.round(n * 0.75)) + ' min · ahorro ' + pfmt(save) : 'Toca las tarjetas para elegir'; }
     if ($('igd-q')) $('igd-q').innerHTML = n ? L.slice(0, 10).map((d, i) => '<span class="igd-t" title="' + CZ.esc(d.title) + '">' + CZ.pic(d) + '<em>' + (i + 1) + '</em><button type="button" data-b="rm" data-id="' + CZ.esc(d.id) + '" aria-label="Quitar">✕</button></span>').join('') + (n > 10 ? '<span class="igd-more">+' + (n - 10) + '</span>' : '') : '<span class="meta">Aún no eliges ninguna.</span>';
-    const pb = $('igd-post'); if (pb) { pb.hidden = !n; pb.textContent = '🖼️ Hacer una publicación con ' + (n === 1 ? 'esta' : n > 10 ? 'las primeras 10' : 'estas ' + n); }
     const go = $('igd-go'); if (go) { go.textContent = n ? 'Empezar con ' + n + (n === 1 ? ' historia' : ' historias') + ' ▶' : 'Elige al menos una'; go.disabled = !n; }
   }
   async function step() {
