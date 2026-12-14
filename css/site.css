@@ -2622,3 +2622,4 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 .ren-empty{padding:24px;text-align:center}
 @media(max-width:600px){.ren-r{grid-template-columns:auto minmax(0,1fr)}.ren-r .ren-v{grid-column:2;justify-self:start}.ren-d{flex:1 1 100%}}
 @media(max-width:600px){.dren .dsub-f{display:block;overflow:auto}.dren .dsub-l{overflow:visible}.dren .acts{position:sticky;bottom:0;background:var(--card);z-index:2}.dren .dsub-h .meta{font-size:13px}.ren-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ren-tabs .pch{flex:0 0 auto}}
+.tools .tb-l{white-space:nowrap}
