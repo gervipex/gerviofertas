@@ -1253,32 +1253,32 @@ const SUB_RULES = [
 const SUB_RX = SUB_RULES.map(([k, r]) => [k, new RegExp(r)]);
 const subNorm = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
 const subGuess = t => { t = subNorm(t); for (const [k, r] of SUB_RX) if (window.CZ.SUBK[k] && r.test(t)) return k; return null; };
-// Subcategorías «de relleno» (Otros…): esas se marcan solas; las que ya tienen una específica se muestran sin marcar.
-const SUB_GEN = new Set(['tec', 'belleza', 'hogar', 'moda', 'dep', 'bebes', 'jug', 'mascotas', 'otros']);
+// Solo las que están en «Otros» de cada categoría (Otra tecnología, Otros del hogar…): son las que no tienen subcategoría real.
+const SUB_GEN = new Set(Object.values(window.CZ.SUBS).flat().filter(x => /^Otr[ao]s?\b/.test(x[1])).map(x => x[0]));
 let subRows = [];
-const subOpts = sel => window.CZ.GROUPS.map(g => '<optgroup label="' + esc(g[1]) + '">' + window.CZ.SUBS[g[0]].map(x => '<option value="' + x[0] + '"' + (x[0] === sel ? ' selected' : '') + '>' + x[2] + ' ' + esc(x[1]) + '</option>').join('') + '</optgroup>').join('');
+const subOpts = sel => (sel ? '' : '<option value="" selected>Elige una…</option>') + window.CZ.GROUPS.map(g => '<optgroup label="' + esc(g[1]) + '">' + window.CZ.SUBS[g[0]].map(x => '<option value="' + x[0] + '"' + (x[0] === sel ? ' selected' : '') + '>' + x[2] + ' ' + esc(x[1]) + '</option>').join('') + '</optgroup>').join('');
 const subPaint = () => {
-  const n = subRows.filter(r => r.on).length;
+  subRows.forEach(r => { if (!r.k) r.on = false; }); const n = subRows.filter(r => r.on).length;
   $('sub-save').textContent = n ? 'Guardar ' + n + (n === 1 ? ' cambio' : ' cambios') : 'Guardar';
-  $('sub-save').disabled = !n; $('sub-all').checked = n && n === subRows.length;
+  $('sub-save').disabled = !n; $('sub-all').checked = n && n === subRows.filter(r => r.k).length;
 };
 $('sub-fix').addEventListener('click', () => {
   const C = window.CZ; subRows = [];
-  for (const d of deals) { const cur = C.subOf(d), k = subGuess(d.title); if (!k || k === cur) continue; subRows.push({ d, cur, k, on: SUB_GEN.has(cur) }); }
+  for (const d of deals) { const cur = C.subOf(d); if (!SUB_GEN.has(cur)) continue; let k = subGuess(d.title); if (k === cur) k = ''; subRows.push({ d, cur, k: k || '', on: !!k }); }
   subRows.sort((a, b) => (b.on - a.on) || String(a.d.title).localeCompare(String(b.d.title), 'es'));
-  const gen = subRows.filter(r => r.on).length;
-  $('sub-note').textContent = subRows.length ? 'Encontré ' + subRows.length + (subRows.length === 1 ? ' promoción' : ' promociones') + ' con una subcategoría sugerida según su título. ' + (gen ? 'Las ' + gen + ' que estaban en «Otros» ya van marcadas. ' : '') + 'Revisa, cambia la que no te guste y toca Guardar.' : 'Todas las promociones ya tienen una subcategoría que coincide con su título. No hay nada que ordenar.';
-  $('sub-list').innerHTML = subRows.map((r, i) => '<div class="dsub-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-sfi="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Cambiar esta"><div class="dsub-t"><b>' + esc(r.d.title) + '</b><small>Ahora: ' + esc(C.subName(r.d)) + (SUB_GEN.has(r.cur) ? '' : ' · ya tenía una') + '</small></div><select data-sfs="' + i + '" aria-label="Subcategoría nueva">' + subOpts(r.k) + '</select></div>').join('');
+  const gen = subRows.filter(r => r.on).length, rest = subRows.length - gen;
+  $('sub-note').textContent = subRows.length ? 'Hay ' + subRows.length + (subRows.length === 1 ? ' promoción' : ' promociones') + ' en «Otros». ' + (gen ? gen + (gen === 1 ? ' ya lleva una sugerencia según su título y va marcada. ' : ' ya llevan una sugerencia según su título y van marcadas. ') : '') + (rest ? rest + (rest === 1 ? ' no tiene sugerencia: elígela tú en la lista. ' : ' no tienen sugerencia: elígelas tú en la lista. ') : '') + 'Revisa y toca Guardar.' : 'Ninguna promoción está en «Otros». Todas ya tienen su subcategoría.';
+  $('sub-list').innerHTML = subRows.map((r, i) => '<div class="dsub-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-sfi="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Cambiar esta"><div class="dsub-t"><b>' + esc(r.d.title) + '</b><small>Ahora: ' + esc(C.SUBK[r.cur] ? C.SUBK[r.cur].name : C.subName(r.d)) + '</small></div><select data-sfs="' + i + '" aria-label="Subcategoría nueva">' + subOpts(r.k) + '</select></div>').join('');
   $('sub-all').closest('label').hidden = !subRows.length; $('sub-save').hidden = !subRows.length;
   subPaint(); const dl = $('dlg-sub'); dl.returnValue = ''; dl.showModal();
 });
 $('sub-list').addEventListener('change', e => {
   const c = e.target.closest('[data-sfi]'), s = e.target.closest('[data-sfs]');
-  if (c) { const r = subRows[+c.dataset.sfi]; r.on = c.checked; c.parentNode.classList.toggle('on', r.on); }
-  if (s) { const r = subRows[+s.dataset.sfs]; r.k = s.value; r.on = true; const cb = s.parentNode.querySelector('[data-sfi]'); cb.checked = true; s.parentNode.classList.add('on'); }
+  if (c) { const r = subRows[+c.dataset.sfi]; r.on = c.checked && !!r.k; c.checked = r.on; c.parentNode.classList.toggle('on', r.on); }
+  if (s) { const r = subRows[+s.dataset.sfs]; r.k = s.value; r.on = !!s.value; const cb = s.parentNode.querySelector('[data-sfi]'); cb.checked = r.on; s.parentNode.classList.toggle('on', r.on); }
   subPaint();
 });
-$('sub-all').addEventListener('change', e => { subRows.forEach(r => r.on = e.target.checked); $('sub-list').querySelectorAll('.dsub-r').forEach((el, i) => { el.classList.toggle('on', subRows[i].on); el.querySelector('[data-sfi]').checked = subRows[i].on; }); subPaint(); });
+$('sub-all').addEventListener('change', e => { subRows.forEach(r => r.on = e.target.checked && !!r.k); $('sub-list').querySelectorAll('.dsub-r').forEach((el, i) => { el.classList.toggle('on', subRows[i].on); el.querySelector('[data-sfi]').checked = subRows[i].on; }); subPaint(); });
 $('dlg-sub').addEventListener('close', async () => {
   if ($('dlg-sub').returnValue !== 'ok') return;
   const todo = subRows.filter(r => r.on); if (!todo.length) return;
