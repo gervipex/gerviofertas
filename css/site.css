@@ -2666,3 +2666,10 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 #ap[data-tab=col] .ap-ex,#ap[data-tab=btn] .ap-ex{display:none}
 #ap[data-tab=tie] .ap-pv,#ap[data-tab=ig] .ap-pv{display:none}
 @media(max-width:700px){.ap-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-sec{padding:12px}}
+/* Oferta flash estilo «Fuego»: degradado rojo → naranja → amarillo, letras blancas y un brillo que late. Mismo tamaño de antes. */
+.dc-fl,.pc-fl,.pd-fl,.flp .fl-ic{background:linear-gradient(100deg,#ff1744,#ff6d00 55%,#ffc400)!important;color:#fff!important;text-shadow:0 1px 1px #0004}
+.dc-fl,.pc-fl,.pd-fl{box-shadow:0 0 0 0 #ff3d0099,0 2px 8px #ff3d0066!important;animation:flPulse 1.6s ease-in-out infinite}
+@keyframes flPulse{50%{box-shadow:0 0 0 4px #ff3d0000,0 2px 14px #ff3d00aa}}
+.flp:has(input:checked){border-color:#ff6d00;background:color-mix(in srgb,#ff6d00 10%,var(--card,#fff));box-shadow:0 0 0 3px #ff6d0030}
+.flp .bkp-sw input:checked+span{background:linear-gradient(100deg,#ff1744,#ff6d00)}
+@media(prefers-reduced-motion:reduce){.dc-fl,.pc-fl,.pd-fl{animation:none}}
