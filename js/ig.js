@@ -439,7 +439,7 @@
   }
   // Pestaña «desliza» en el borde derecho de cada promoción (menos en la última imagen).
   const tab = (c, W, H, T, txt) => { const h = 120, y = H * .44; c.save(); c.shadowColor = '#0005'; c.shadowBlur = 20; c.fillStyle = T.cta; rr(c, W - 58, y, 90, h, 30); c.fill(); c.restore(); c.fillStyle = T.ctaInk; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 64, FB); c.fillText('›', W - 30, y + h / 2 - 10); font(c, '700', 20, FB); c.fillText(txt, W - 30, y + h / 2 + 36); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
-  const P = { cover: 'collage', closing: true, title: '', n: 0 };
+  const P = { cover: 'collage', closing: true, title: '', n: 0, auto: 5 };
   try { const o = JSON.parse(localStorage.getItem('ofx-igp') || '{}'); if (COVERS[o.cover]) P.cover = o.cover; if (typeof o.closing === 'boolean') P.closing = o.closing; } catch (e) {}
   const saveP = () => { try { localStorage.setItem('ofx-igp', JSON.stringify({ cover: P.cover, closing: P.closing })); } catch (e) {} };
   const postTitle = n => P.title.trim() || (n === 1 ? 'La oferta de hoy' : 'Top ' + n + ' ofertas de hoy');
@@ -588,7 +588,7 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; st.dockC = p.dockC === 'tema' ? 'tema' : 'blanco'; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; st.dockC = p.dockC === 'tema' ? 'tema' : 'blanco'; if (COVERS[p.cov]) P.cover = p.cov; if (p.end) P.closing = p.end !== 'no'; P.auto = Number(p.n) || 5; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
   let sampleN = 0;
   async function sample(cv, d, o) {
@@ -681,7 +681,7 @@
     return { list: fresh.slice(0, n), left: fresh.length, round, done: PG.all.filter(d => old.has(d.id)).length };
   }
   async function autoPost(all, settings, opts, n) {
-    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; PG.all = all || []; PG.auto = n || 5; PG.skip = new Set();
+    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; usePref(); PG.all = all || []; PG.auto = n || P.auto || 5; PG.skip = new Set();
     if (!PG.all.length) return toast('No hay promociones publicadas y vigentes');
     const r = autoPick(PG.auto, PG.skip);
     if (!r.list.length) return toast('No quedan promociones nuevas para publicar');
@@ -699,6 +699,17 @@
     $('igp-other').hidden = !auto;
     $('igp-strip').innerHTML = '<div class="igp-slide igp-wait">Preparando…</div>'; $('igp-dots').innerHTML = '';
     if (!dl.open) dl.showModal(); postRender();
+  }
+
+  // Vista previa para Ajustes › Apariencia: solo la portada, con la portada, estilo y colores dados.
+  let coverN = 0;
+  async function sampleCover(cv, list, o) {
+    const n = ++coverN, E = [];
+    for (const d of list.slice(0, 10)) { await prepare(d, o.settings || sets); E.push({ d: deal, im: img, I: info(deal) }); }
+    if (n !== coverN) return;
+    const keep = Object.assign({}, st); if (o.theme) st.theme = o.theme;
+    try { cv.width = PW; cv.height = PH; COV[COVERS[o.cover] ? o.cover : 'collage'](cv.getContext('2d'), E, THEMES[st.theme], { title: postTitle(E.length), kicker: 'Elegidas para ti · ' + today(), date: today(), store: E[0] && E[0].I.store, site: '' }); }
+    finally { Object.assign(st, keep); }
   }
 
   /* ---------- historias en lote ---------- */
@@ -876,5 +887,5 @@
     const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
-  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS, slides, postCaption, post, autoPost, COVERS };
+  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS, slides, postCaption, post, autoPost, sampleCover, COVERS };
 })();
