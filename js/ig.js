@@ -58,15 +58,15 @@
   /* Recuadro para el sticker de enlace (solo historias): un marco con borde punteado y flechas que apuntan al centro,
      así el sticker de Instagram queda «encajado» y no suelto. Se adapta a fondo claro u oscuro y al color del tema. */
   function dock(c, W, H, T, dark) {
-    const w = 660, h = 150, x = (W - w) / 2, y = H - 236, r = 44, acc = dark ? (T.cta || '#ffffff') : (T.acc || '#7c3aed');
+    const w = 580, h = 132, x = (W - w) / 2, y = H - 227, r = 34, acc = dark ? (T.cta || '#ffffff') : (T.acc || '#7c3aed');
     c.save();
     const g = c.createRadialGradient(W / 2, y + h / 2, 0, W / 2, y + h / 2, w * .6); g.addColorStop(0, acc + (dark ? '40' : '26')); g.addColorStop(1, acc + '00');
     c.fillStyle = g; c.fillRect(x - 120, y - 60, w + 240, h + 120);
     c.fillStyle = dark ? '#ffffff14' : '#ffffffd9'; rr(c, x, y, w, h, r); c.fill();
     c.lineWidth = 5; c.strokeStyle = dark ? '#ffffffb3' : acc; c.setLineDash([18, 14]); rr(c, x, y, w, h, r); c.stroke(); c.setLineDash([]);
     // esquinas marcadas, como un visor
-    c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = acc; const k = 46;
-    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([px, py, sx, sy]) => { c.beginPath(); c.moveTo(px + sx * k, py); c.lineTo(px + sx * 14, py); c.quadraticCurveTo(px, py, px, py + sy * 14); c.lineTo(px, py + sy * k); c.stroke(); });
+    c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = acc; const k = 40;
+    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([px, py, sx, sy]) => { c.beginPath(); c.moveTo(px + sx * k, py); c.lineTo(px + sx * 18, py); c.quadraticCurveTo(px, py, px, py + sy * 18); c.lineTo(px, py + sy * k); c.stroke(); });
     // flechas a los lados que apuntan al recuadro
     c.fillStyle = acc; const cy = y + h / 2;
     for (let i = 0; i < 3; i++) { const o = 34 + i * 30, a = 1 - i * .28; c.globalAlpha = a; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.strokeStyle = acc; c.stroke(); }); }
