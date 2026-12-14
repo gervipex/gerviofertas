@@ -51,6 +51,7 @@
   // Nombre para la tarjeta: el de la subcategoría nueva, o el de la categoría de siempre.
   const subName = d => subOf(d) !== d.category ? SUBK[subOf(d)].name : catName(d.category);
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
+  // «Envío gratis si tienes Prime» ya no se ofrece: las promociones que lo tenían pasan a «Elegible para envío gratis» (supabase/envio-elegible.sql).
   const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis si tienes Prime'], ['gratis', 'Elegible para envío gratis'], ['costo', 'Con costo de envío']];
   const shipTxt = (k, cost, fmt) => k === 'costo' && Number(cost) > 0 ? 'Envío ' + (fmt || money)(Number(cost)) : ({ prime: 'Envío gratis si tienes Prime', gratis: 'Elegible para envío gratis', costo: 'Con costo de envío' }[k] || '');
   const catName = k => (CATS.find(c => c[0] === k) || CATS[CATS.length - 1])[1];
@@ -265,7 +266,7 @@
     '<label>Título del producto<textarea id="' + p + '-title" class="ttl-in" rows="1" maxlength="200" required placeholder="Ej. Audífonos inalámbricos"></textarea></label>' +
     '<label>Link de la promoción <small>pega el link de Amazon y llenamos lo que se pueda</small><input id="' + p + '-link" type="url" required placeholder="https://www.amazon.com/..."></label><p class="meta autofill" id="' + p + '-auto" aria-live="polite" hidden></p>' +
     '<div class="row"><label>Tienda<select id="' + p + '-store">' + STORES.map(s => '<option>' + s + '</option>').join('') + '</select></label><label id="' + p + '-store2-l" hidden>Nombre de la tienda<input id="' + p + '-store2" maxlength="40" placeholder="Ej. Tienda Pepe"></label></div>' +
-    '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
+    '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '"' + (x[0] === 'prime' ? ' hidden' : '') + '>' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
     '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
     '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date" data-dp></label></div>' + catPickHTML(p) +
@@ -412,7 +413,8 @@
   const hideOf = d => d && d.hide && typeof d.hide === 'object' ? d.hide : {};
   // Prepara la promoción para mostrarla: aplica lo oculto y el descuento del código.
   // Envío con costo: se suma al precio que se muestra (el % de descuento sigue siendo el del producto).
-  const showDeal = d => { const x = showDeal0(d); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
+  // «Envío gratis si tienes Prime» se muestra como «Elegible para envío gratis» (se dejó de usar).
+  const showDeal = d => { let x = showDeal0(d); if (x && x.shipping === 'prime') x = Object.assign({}, x, { shipping: 'gratis' }); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
   const showDeal0 = d => {
     const h = hideOf(d); if (!Object.keys(h).some(k => h[k])) return withCode(d);
     let x = Object.assign({}, d);

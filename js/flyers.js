@@ -17,7 +17,7 @@
     { kicker: '🔥 Solo hoy', title: 'Ofertas de hasta -80%', body: 'Descuentos revisados a mano en tecnología, hogar, belleza y más.', cta: 'Ver descuentos', link: '#off', theme: 'rojo', art: '', image_url: IMG('descuento') },
     { kicker: '🎟️ Códigos exclusivos', title: 'Copia el código y ahorra más', body: 'Toca el cupón, se copia solo y lo pegas al pagar en Amazon.', cta: 'Ver códigos', link: '#ofertas', theme: 'morado', art: '', image_url: IMG('codigos') },
     { kicker: '✨ Todos los días', title: 'Nuevas ofertas cada día', body: 'Publicamos promociones frescas desde temprano. Vuelve mañana por más.', cta: 'Ver lo nuevo', link: '#ofertas', theme: 'azul', art: '', image_url: IMG('nuevas') },
-    { kicker: '🚚 Sin costo de envío', title: 'Envío gratis si tienes Prime y más', body: 'Filtra las ofertas con envío gratis y recibe en casa sin pagar extra.', cta: 'Ver ofertas', link: '#ofertas', theme: 'verde', art: '', image_url: IMG('envio') },
+    { kicker: '🚚 Sin costo de envío', title: 'Ofertas elegibles para envío gratis', body: 'Filtra las ofertas con envío gratis y recibe en casa sin pagar extra.', cta: 'Ver ofertas', link: '#ofertas', theme: 'verde', art: '', image_url: IMG('envio') },
     { kicker: '🎄 Temporada navideña', title: 'Regalos con descuento para todos', body: 'Ideas de regalo rebajadas para Navidad y fin de año.', cta: 'Ver regalos', link: '#ofertas', theme: 'noche', art: '', image_url: IMG('navidad') },
     { kicker: '📸 Síguenos', title: 'Ofertas al instante en Instagram', body: 'Síguenos y entérate primero de cada promoción y código nuevo.', cta: 'Seguir', link: '', theme: 'naranja', art: '', image_url: IMG('siguenos') }
   ];
