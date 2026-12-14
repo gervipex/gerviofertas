@@ -605,7 +605,7 @@
   }
 
   /* ---------- ventana de la publicación (carrusel) ---------- */
-  const PG = { list: [], sets: {}, cvs: [], files: null, n: 0 };
+  const PG = { list: [], all: [], sets: {}, cvs: [], files: null, n: 0, skip: new Set(), auto: 5 };
   function postUI() {
     if ($('dlg-igp')) return $('dlg-igp');
     const dl = document.createElement('dialog'); dl.id = 'dlg-igp'; dl.className = 'igdlg igp';
@@ -616,6 +616,7 @@
       '<fieldset class="ig-opt"><legend>Colores</legend><div class="ig-chips" id="igp-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
       '<fieldset class="ig-opt"><legend>Estilo de cada promoción</legend><div class="ig-chips ig-lay" id="igp-lay">' + Object.entries(LAYS).map(([k, t]) => '<button type="button" data-lay="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
       '<label class="igp-ck"><input type="checkbox" id="igp-end"> Agregar imagen final «¿Te gustaron?»</label>' +
+      '<button type="button" class="btn alt" id="igp-other" hidden>🔄 Cambiar por otras promociones</button>' +
       '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
       '<div class="ig-acts"><button type="button" class="btn alt" id="igp-dl">⬇️ Descargar imágenes</button><button type="button" class="btn alt" id="igp-cp">📝 Copiar texto</button></div>' +
       '<label>Texto de la publicación<textarea id="igp-tx" rows="8"></textarea></label>' +
@@ -629,6 +630,7 @@
     $('igp-end').addEventListener('change', e => { P.closing = e.target.checked; re(); });
     $('igp-tt').addEventListener('input', e => { P.title = e.target.value; clearTimeout(tt); tt = setTimeout(postRender, 400); });
     $('igp-strip').addEventListener('scroll', () => { const s = $('igp-strip'), i = Math.round(s.scrollLeft / Math.max(1, s.clientWidth)); $('igp-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+    $('igp-other').addEventListener('click', () => { PG.list.forEach(d => PG.skip.add(d.id)); const r = autoPick(PG.auto, PG.skip); if (!r.list.length) { PG.skip.clear(); return toast('No hay más promociones nuevas: estas son las que quedan'); } post(r.list, PG.sets, true); });
     $('igp-sh').addEventListener('click', postShare);
     $('igp-dl').addEventListener('click', postDownload);
     $('igp-cp').addEventListener('click', () => copy($('igp-tx').value, 'Texto copiado'));
@@ -660,24 +662,41 @@
     if (!PG.files) return; for (const f of PG.files) { saveBlob(f, f.name); await new Promise(r => setTimeout(r, 350)); }
     markPosted(); toast(PG.files.length + ' imágenes descargadas ✅');
   }
-  // Promociones que ya salieron en una publicación (con fecha), para no repetirlas en la siguiente.
+  // Promociones que ya salieron en una publicación. Igual que las historias en lote: se guardan en la base
+  // (tabla ig_posts) y no se repiten hasta que salgan todas. Sin la tabla se guardan en este dispositivo.
   const POSTED_KEY = 'ofx-igp-done';
-  const posted = () => { try { const o = JSON.parse(localStorage.getItem(POSTED_KEY) || '{}'), lim = Date.now() - 7 * 864e5, out = {}; for (const k in o) if (o[k] > lim) out[k] = o[k]; return out; } catch (e) { return {}; } };
-  const markPosted = () => { const o = posted(), t = Date.now(); PG.list.forEach(d => { o[d.id] = t; }); try { localStorage.setItem(POSTED_KEY, JSON.stringify(o)); } catch (e) {} };
+  const localPosted = () => { try { const o = JSON.parse(localStorage.getItem(POSTED_KEY) || '{}'); return new Map(Object.entries(o)); } catch (e) { return new Map(); } };
+  const saveLocal = m => { try { localStorage.setItem(POSTED_KEY, JSON.stringify(Object.fromEntries(m))); } catch (e) {} };
+  const useDb = () => !!(B.opts && B.opts.markPost && B.opts.postOk && B.opts.postOk());
+  const posted = () => useDb() ? B.opts.posted() : localPosted();
+  const markPosted = () => { const ids = PG.list.map(d => d.id); if (useDb()) B.opts.markPost(ids); else { const m = localPosted(), t = new Date().toISOString(); ids.forEach(id => m.set(id, t)); saveLocal(m); } };
+  const resetPosted = ids => { if (useDb()) return B.opts.resetPosts(ids); const m = localPosted(); ids.forEach(id => m.delete(id)); saveLocal(m); };
   // Publicación automática: elige sola las más candentes (descuento, ahorro, clics, me gusta, código, novedad y urgencia)
-  // y deja por fuera las que ya salieron en una publicación en los últimos 7 días.
-  function autoPost(all, settings, opts, n) {
-    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; n = n || 5;
-    const old = posted(), H = new Map((all || []).map(d => [d.id, hotInfo(d)]));
-    const rank = (all || []).slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score), fresh = rank.filter(d => !old[d.id]);
-    const L = (fresh.length >= Math.min(n, 3) ? fresh : rank).slice(0, n);
-    if (!L.length) return toast('No hay promociones publicadas y vigentes');
-    post(L, settings);
+  // entre las que todavía no han salido en una publicación. Cuando ya salieron todas, empieza otra ronda.
+  function autoPick(n, skip) {
+    const old = posted(), H = new Map(PG.all.map(d => [d.id, hotInfo(d)]));
+    const rank = PG.all.slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score);
+    let fresh = rank.filter(d => !old.has(d.id) && !skip.has(d.id)), round = false;
+    if (!fresh.length && !skip.size) { round = true; resetPosted(rank.map(d => d.id)); fresh = rank; }
+    return { list: fresh.slice(0, n), left: fresh.length, round, done: PG.all.filter(d => old.has(d.id)).length };
   }
-  async function post(list, settings) {
-    usePref(); PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
+  async function autoPost(all, settings, opts, n) {
+    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; PG.all = all || []; PG.auto = n || 5; PG.skip = new Set();
+    if (!PG.all.length) return toast('No hay promociones publicadas y vigentes');
+    const r = autoPick(PG.auto, PG.skip);
+    if (!r.list.length) return toast('No quedan promociones nuevas para publicar');
+    if (r.round) toast('Ya habían salido todas en publicaciones: empezamos una nueva ronda 🔁');
+    post(r.list, settings, true);
+  }
+  function autoNote() {
+    const old = posted(), done = PG.all.filter(d => old.has(d.id)).length, left = PG.all.length - done;
+    return ' Elegidas solas: las más candentes que todavía no han salido en una publicación (' + done + ' de ' + PG.all.length + ' ya salieron, quedan ' + left + ').';
+  }
+  async function post(list, settings, auto) {
+    usePref(); PG.isAuto = !!auto; PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
     const dl = postUI(); $('igp-tt').value = ''; delete $('igp-tx').dataset.edited; $('igp-tx').oninput = e => { e.target.dataset.edited = '1'; };
-    $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > 10 ? ' Se usan las primeras 10.' : '');
+    $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > 10 ? ' Se usan las primeras 10.' : '') + (auto ? autoNote() : '');
+    $('igp-other').hidden = !auto;
     $('igp-strip').innerHTML = '<div class="igp-slide igp-wait">Preparando…</div>'; $('igp-dots').innerHTML = '';
     if (!dl.open) dl.showModal(); postRender();
   }
@@ -799,7 +818,7 @@
     const g = $('igg'); if (!g) return; const done = doneSet(), P = pool();
     $('igb-fl').innerHTML = FLT.map(f => { const n = P.filter(d => f[2](d, B.H.get(d.id))).length; return n || f[0] === 'all' ? '<button type="button" class="igf' + (B.flt === f[0] ? ' on' : '') + '" data-b="flt" data-f="' + f[0] + '">' + f[1] + ' <i>' + n + '</i></button>' : ''; }).join('');
     const all = visibleRows(), PGr = CZ.pg; PGr.of('igb', all.length, B.flt + '|' + B.q + '|' + B.showAll);
-    const rows = PGr.slice('igb', all); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
+    const rows = PGr.slice('igb', all), postedIds = posted(); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
     g.innerHTML = rows.length ? rows.map(d => {
       const h = B.H.get(d.id), r = B.rank.get(d.id), heat = Math.round(h.score / B.max * 100), hot = r <= B.top;
       return '<div class="igc' + (hot ? ' hot' : '') + '" data-sel="' + CZ.esc(d.id) + '" role="button" tabindex="0">' +
@@ -807,7 +826,7 @@
         '<div class="igc-pic">' + CZ.pic(d) + (hot ? '<em class="igb-rank">🔥 #' + r + '</em>' : '<em class="igc-r">#' + r + '</em>') + '</div>' +
         '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
         '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
-        '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
+        '<span class="igb-why">' + (postedIds.has(d.id) ? '<i class="igb-post">🖼️ En publicación</i>' : '') + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
         '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
     }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
     selPaint();

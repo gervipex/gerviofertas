@@ -6,7 +6,7 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
-let igOk = true, igShared = new Set();
+let igOk = true, igShared = new Set(), igpOk = true, igPosted = new Map();
 let cals = [], calOk = true;
 let sharesOk = false, statsSig = '';
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
@@ -412,11 +412,13 @@ async function loadAll() {
     db.rpc('share_counts').then(r => r, e => ({ error: e }))
   ]).catch(e => [{ error: e }, { error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
+  const igpq = db.from('ig_posts').select('deal_id,posted_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
   const caq = db.from('calendario').select('*').order('day').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st, shq], fl, ig, ca] = await Promise.all([Promise.all(q), soc, flq, igq, caq, dashLoad().catch(() => {}), loadTheme()]);
+  const [[d, a, s, p, i], [c, st, shq], fl, ig, ca, igp] = await Promise.all([Promise.all(q), soc, flq, igq, caq, igpq, dashLoad().catch(() => {}), loadTheme()]);
   calOk = !ca.error; cals = ca.data || [];
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
+  igpOk = !(igp && igp.error); igPosted = new Map(((igp && igp.data) || []).map(r => [r.deal_id, r.posted_at]));
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
@@ -1119,6 +1121,7 @@ function renderAdmin() {
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
+    if (!igpOk) miss.push(['publicaciones.sql', 'promociones que ya salieron en publicaciones de Instagram']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);
@@ -1393,8 +1396,15 @@ $('dlg-ren').addEventListener('close', async () => {
   else toast('📅 ' + ok + (ok === 1 ? ' promoción renovada' : ' promociones renovadas') + ' hasta el ' + dShort(exp));
   if (ok) { db.rpc('log_action', { msg: 'Renovó la fecha de ' + ok + (ok === 1 ? ' promoción' : ' promociones') + ' hasta el ' + exp }); notifyDeals(); await loadAll(); renderAdmin(); }
 });
-$('ig-post').addEventListener('click', () => { if (window.IG && window.IG.autoPost) window.IG.autoPost(deals.filter(d => d.status === 'pub' && live(d)), settings, { stats: dstats }); });
-$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
+// Publicaciones: igual que las historias, se guarda en la base cuáles ya salieron para no repetirlas.
+const igpMarks = {
+  posted: () => igPosted, postOk: () => igpOk,
+  markPost: async ids => { const t = new Date().toISOString(); ids.forEach(id => igPosted.set(id, t)); if (!igpOk) return; const r = await db.from('ig_posts').upsert(ids.map(id => ({ deal_id: id, posted_at: t }))); if (r.error) toast(humanError(r.error)); },
+  unmarkPost: async id => { igPosted.delete(id); if (igpOk) await db.from('ig_posts').delete().eq('deal_id', id); },
+  resetPosts: async ids => { ids.forEach(id => igPosted.delete(id)); if (igpOk && ids.length) await db.from('ig_posts').delete().in('deal_id', ids); }
+};
+$('ig-post').addEventListener('click', () => { if (window.IG && window.IG.autoPost) window.IG.autoPost(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ stats: dstats }, igpMarks)); });
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks, igpMarks)); });
 // Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
 const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
 const IGI = {
