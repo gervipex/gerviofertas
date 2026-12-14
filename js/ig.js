@@ -618,7 +618,7 @@
       '<fieldset class="ig-opt"><legend>Estilo de cada promoción</legend><div class="ig-chips ig-lay" id="igp-lay">' + Object.entries(LAYS).map(([k, t]) => '<button type="button" data-lay="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
       '<label class="igp-ck"><input type="checkbox" id="igp-end"> Agregar imagen final «¿Te gustaron?»</label>' +
             '<button type="button" class="btn alt" id="igp-other" hidden>🔄 Cambiar por otras promociones</button>' +
-      '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
+      '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><button type="button" class="linkbtn igp-rev" id="igp-rev"></button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
       '<div class="ig-acts"><button type="button" class="btn alt" id="igp-dl">⬇️ Descargar imágenes</button><button type="button" class="btn alt" id="igp-cp">📝 Copiar texto</button></div>' +
       '<label>Texto de la publicación<textarea id="igp-tx" rows="8"></textarea></label>' +
       '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir</b> y elige Instagram → <b>Feed</b> (publicación). Si no aparece, descarga las imágenes y en Instagram toca <b>+</b> → Publicación → <b>Seleccionar varias</b>.</li><li>Pega el texto (ya quedó copiado).</li><li>En las publicaciones los links no se pueden tocar: deja tu página en la bio de Instagram.</li></ol></details>' +
@@ -634,6 +634,7 @@
     $('igp-n').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; PG.auto = +b.dataset.n; PG.skip = new Set(); const r = autoPick(PG.auto, PG.skip); if (r.list.length) post(r.list, PG.sets, true); });
     $('igp-other').addEventListener('click', () => { PG.list.forEach(d => PG.skip.add(d.id)); const r = autoPick(PG.auto, PG.skip); if (!r.list.length) { PG.skip.clear(); return toast('No hay más promociones nuevas: estas son las que quedan'); } post(r.list, PG.sets, true); });
     $('igp-sh').addEventListener('click', postShare);
+    $('igp-rev').addEventListener('click', () => { const v = !revOn(); try { localStorage.setItem('ofx-igp-rev', v ? '1' : ''); } catch (e) {} revPaint(); toast(v ? 'Listo: se mandan al revés para que en tu Instagram la portada quede primero' : 'Listo: se mandan en el orden normal'); });
     $('igp-dl').addEventListener('click', postDownload);
     $('igp-cp').addEventListener('click', () => copy($('igp-tx').value, 'Texto copiado'));
     return dl;
@@ -643,19 +644,22 @@
     $('igp-cov').querySelectorAll('[data-cov]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cov === P.cover));
     $('igp-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
     $('igp-lay').querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === st.lay));
-    $('igp-end').checked = P.closing; $('igp-tt').placeholder = postTitle(PG.list.length);
+    revPaint(); $('igp-end').checked = P.closing; $('igp-tt').placeholder = postTitle(PG.list.length);
     const cvs = await slides(PG.list, PG.sets); if (n !== PG.n) return;
     PG.cvs = cvs; const strip = $('igp-strip'); strip.innerHTML = ''; cvs.forEach(cv => { const f = document.createElement('div'); f.className = 'igp-slide'; f.appendChild(cv); strip.appendChild(f); });
     $('igp-dots').innerHTML = cvs.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('');
     if (!$('igp-tx').dataset.edited) $('igp-tx').value = postCaption(PG.list, P.title.trim());
     $('igp-note').textContent = cvs.length + ' imágenes de 1080×1350 px. Desliza para verlas.' + (cvs.missing ? ' ' + cvs.missing + (cvs.missing === 1 ? ' foto no cargó' : ' fotos no cargaron') + ' y se usa un ícono.' : '');
-    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png' })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
+    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; const t0 = Date.now() - bl.length * 1000; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png', lastModified: t0 + i * 1000 })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
     catch (e) { sh.textContent = 'Alguna foto no permite compartir'; }
   }
+  // Algunos celulares le pasan las imágenes a Instagram al revés. Si pasa, se invierte el orden una vez y queda guardado.
+  const revOn = () => { try { return localStorage.getItem('ofx-igp-rev') === '1'; } catch (e) { return false; } };
+  const revPaint = () => { const b = $('igp-rev'); if (b) b.textContent = revOn() ? '🔁 Orden invertido para tu celular (toca para volver al normal)' : '🔁 ¿En Instagram la portada no quedó primero? Toca aquí'; };
   async function postShare() {
     if (!PG.files) return; const copied = clip($('igp-tx').value);
     if (navigator.canShare && navigator.share && navigator.canShare({ files: PG.files })) {
-      try { await copied; await navigator.share({ files: PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
+      try { await copied; await navigator.share({ files: revOn() ? PG.files.slice().reverse() : PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     await copied; postDownload();
