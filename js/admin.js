@@ -1023,13 +1023,31 @@ const pcard = d => {
       '</div>' +
     '</div></article>';
 };
-// Filtro por categoría: solo las categorías que tienen promociones, con cuántas hay.
-const pcatFill = () => {
-  const sel = $('pcat'), cur = sel.value, c = {}; for (const d of deals) c[d.category] = (c[d.category] || 0) + 1;
-  const ks = Object.keys(c).sort((a, b) => a === 'otros' ? 1 : b === 'otros' ? -1 : window.CZ.catName(a).localeCompare(window.CZ.catName(b), 'es'));
-  sel.innerHTML = '<option value="">Todas las categorías (' + deals.length + ')</option>' + ks.map(k => '<option value="' + esc(k) + '"' + (k === cur ? ' selected' : '') + '>' + esc(window.CZ.catName(k)) + ' (' + c[k] + ')</option>').join('');
-  if (cur && !c[cur]) sel.value = ''; sel.classList.toggle('on', !!sel.value); return sel.value;
+// Filtro por categoría como el menú de la tienda: grupos con ícono y, al elegir uno, sus subcategorías. Cada botón dice cuántas hay.
+const PCF = { g: '', s: '' };
+const pcfIn = (d, g, s) => { const C = window.CZ; if (g && C.groupOf(d.category)[0] !== g) return false; if (!s) return true; const k = C.subOf(d); return s === '_' ? !C.SUBS[g].some(x => x[0] === k) : k === s; };
+const pcfRender = base => {
+  const C = window.CZ, gc = {}, sc = {}; let none = 0;
+  for (const d of base) { const g = C.groupOf(d.category)[0]; gc[g] = (gc[g] || 0) + 1; if (g === PCF.g) { const k = C.subOf(d); if (C.SUBS[g].some(x => x[0] === k)) sc[k] = (sc[k] || 0) + 1; else none++; } }
+  const n = v => '<em>' + (v || 0) + '</em>';
+  const gb = C.GROUPS.map(g => '<button type="button" class="pcf-b' + (gc[g[0]] ? '' : ' z') + '" data-pcfg="' + g[0] + '" aria-pressed="' + (PCF.g === g[0]) + '"><span class="ci">' + (C.ICON[g[2]] || C.ICON.otros) + '</span><span>' + esc(g[1]) + '</span>' + n(gc[g[0]]) + '</button>').join('');
+  let sub = '';
+  if (PCF.g) {
+    const G = C.GROUPS.find(g => g[0] === PCF.g), list = C.SUBS[PCF.g].filter(x => sc[x[0]] || PCF.s === x[0]);
+    sub = '<div class="pcf-s"><button type="button" class="pcf-c" data-pcfs="" aria-pressed="' + !PCF.s + '">Todo ' + esc(G[1]) + n(gc[PCF.g]) + '</button>' +
+      list.map(x => '<button type="button" class="pcf-c" data-pcfs="' + x[0] + '" aria-pressed="' + (PCF.s === x[0]) + '"><span class="cp-e">' + x[2] + '</span>' + esc(x[1]) + n(sc[x[0]]) + '</button>').join('') +
+      (none || PCF.s === '_' ? '<button type="button" class="pcf-c" data-pcfs="_" aria-pressed="' + (PCF.s === '_') + '"><span class="cp-e">·</span>Sin subcategoría' + n(none) + '</button>' : '') +
+      (list.length || none ? '' : '<span class="meta">Aún no hay promociones en ' + esc(G[1]) + '.</span>') + '</div>';
+  }
+  $('pro-cats').innerHTML = '<div class="pcf-g"><button type="button" class="pcf-b" data-pcfg="" aria-pressed="' + !PCF.g + '"><span class="ci">🏷️</span><span>Todas</span>' + n(base.length) + '</button>' + gb + '</div>' + sub;
+  $('pro-cats').querySelectorAll('.pcf-g,.pcf-s').forEach(r => { const b = r.querySelector('[aria-pressed=true]'); if (b && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, b.offsetLeft - r.offsetLeft - 24); });
 };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-pcfg],[data-pcfs]'); if (!b || !b.closest('#pro-cats')) return;
+  if ('pcfg' in b.dataset) { const g = b.dataset.pcfg; PCF.g = PCF.g === g ? '' : g; PCF.s = ''; }
+  else { const s = b.dataset.pcfs; PCF.s = PCF.s === s ? '' : s; }
+  renderAdmin();
+});
 const proKpi = () => {
   const c = { pub: 0, pend: 0, soon: 0, clicks: 0 }, now = Date.now();
   for (const d of deals) { const s = stOf(d); if (s === 'pub') c.pub++; if (s === 'pend') c.pend++; if (s === 'pub' && d.expires_on && (new Date(d.expires_on + 'T23:59:59') - now) < 3 * 864e5) c.soon++; c.clicks += Number((dstats[d.id] || {}).clicks || 0); }
@@ -1090,7 +1108,7 @@ function renderAdmin() {
     try { renderDash(); } catch (e) { console.error('Resumen', e); }
   }
   if (sec === 'rev') $('rev-list').innerHTML = pend.length ? (PG.of('rev', pend.length), '<div class="pc-grid">' + PG.slice('rev', pend).map(pcard).join('') + '</div>' + PG.html('rev', pend.length)) : emptyBox('No hay envíos por revisar. Cuando un visitante envíe una promoción, aparecerá aquí.');
-  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value, cf = pcatFill(); const v = deals.filter(d => (f === 'all' || stOf(d) === f) && (!cf || d.category === cf) && (!q || (d.title + ' ' + d.code).toLowerCase().includes(q))).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f + '|' + cf); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
+  if (sec === 'pro') { if ($('pro-chips')) $('pro-chips').innerHTML = proChips(); if ($('pro-kpi')) $('pro-kpi').innerHTML = proKpi(); const q = $('pq').value.trim().toLowerCase(), f = $('pst').value, base = deals.filter(d => (f === 'all' || stOf(d) === f) && (!q || (d.title + ' ' + (d.code || '') + ' ' + window.CZ.subName(d) + ' ' + window.CZ.groupOf(d.category)[1]).toLowerCase().includes(q))); pcfRender(base); const cf = PCF.g + '/' + PCF.s; const v = base.filter(d => pcfIn(d, PCF.g, PCF.s)).sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0)); PG.of('pro', v.length, q + '|' + f + '|' + cf); $('pro-list').innerHTML = v.length ? '<div class="pc-grid">' + PG.slice('pro', v).map(pcard).join('') + '</div>' + PG.html('pro', v.length) : emptyBox(deals.length ? 'No hay promociones con ese filtro.' : 'Aún no hay promociones. Usa "Publicar" para montar la primera.'); }
   if (sec === 'fly') renderFlyAdmin();
   if (sec === 'cal') renderCal();
   if (sec === 'com') {
@@ -1116,7 +1134,7 @@ function renderAdmin() {
   }
   if (sec === 'me') { renderMfa(); renderProf(); }
 }
-$('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin); $('pcat').addEventListener('change', renderAdmin);
+$('pq').addEventListener('input', renderAdmin); $('pst').addEventListener('change', renderAdmin);
 $('cst').addEventListener('change', renderAdmin);
 $('com-list').addEventListener('click', async e => {
   const h = e.target.closest('[data-ch]'), x = e.target.closest('[data-cdel]');
