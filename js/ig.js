@@ -442,7 +442,7 @@
   const doneSet = () => { const s = new Set(localDone()); if (B.opts && B.opts.shared) for (const id of B.opts.shared) s.add(id); return s; };
   const markDone = id => { if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
   const unmark = id => { if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
-  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5, flt: 'all', q: '', sel: null };
+  let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5, flt: 'all', q: '', sel: null, skip: new Set() };
   // Puntaje "candente": descuento, ahorro en dólares, clics, me gusta, código, envío, novedad y urgencia.
   const SORTS = [['hot', '🔥 Más candentes'], ['off', '💸 Mayor descuento'], ['save', '💰 Más ahorro'], ['clicks', '👆 Más clics'], ['new', '🆕 Más recientes']];
   const hotInfo = d => {
@@ -491,6 +491,7 @@
       if (a === 'next') { if (B.tapped === B.list[B.i].id) markDone(B.tapped); B.tapped = null; if (B.i < B.list.length - 1) { B.i++; step(); } else finish(); }
       if (a === 'prev' && B.i > 0) { B.i--; step(); }
       if (a === 'pick') pickList(true);
+      if (a === 'again') { B.list.forEach(d => B.skip.add(d.id)); B.sel = null; pickList(false); }
       if (a === 'best') { pickBest(); toast('Elegimos las ' + B.top + ' más candentes 🔥'); }
       if (a === 'toggle') { B.showAll = !B.showAll; pickList(true); }
       if (a === 'unmark') { unmark(b.dataset.id); pickList(true); }
@@ -516,7 +517,7 @@
   function togglePick(id) { B.sel.has(id) ? B.sel.delete(id) : B.sel.add(id); selPaint(); }
   // Marca solo las N mejores (por puntaje candente).
   function pickBest() {
-    const rows = pool().slice().sort((a, b) => B.H.get(b.id).score - B.H.get(a.id).score).slice(0, B.top);
+    const rows = pool().filter(d => !B.skip.has(d.id)).sort((a, b) => B.H.get(b.id).score - B.H.get(a.id).score).slice(0, B.top);
     B.sel = new Set(rows.map(d => d.id)); B.flt = 'all'; pickList(true);
   }
   function pickList(keepSel) {
@@ -524,7 +525,7 @@
     B.H = new Map(B.all.map(d => [d.id, hotInfo(d)]));
     const P = pool(), ranked = P.slice().sort((a, b) => B.H.get(b.id).score - B.H.get(a.id).score);
     B.rank = new Map(ranked.map((d, i) => [d.id, i + 1])); B.max = Math.max(1, ...ranked.map(d => B.H.get(d.id).score));
-    if (!keepSel || !B.sel) B.sel = new Set(ranked.slice(0, B.top).map(d => d.id));
+    if (!keepSel || !B.sel) B.sel = new Set(ranked.filter(d => !B.skip.has(d.id)).slice(0, B.top).map(d => d.id)); // las de la tanda que acabas de terminar no vuelven a quedar marcadas
     for (const id of [...B.sel]) if (!P.some(d => d.id === id)) B.sel.delete(id);
     const nAll = B.all.length, nDone = B.all.filter(d => done.has(d.id)).length, pctDone = nAll ? Math.round(nDone / nAll * 100) : 0;
     // Historias compartidas por día (últimos 7 días)
@@ -600,11 +601,11 @@
   function finish() {
     const done = doneSet(), k = B.list.filter(d => done.has(d.id)).length;
     $('igb-h').textContent = '¡Listo!';
-    $('igb-body').innerHTML = '<div class="igb-end"><div style="font-size:64px">🎉</div><p>Compartiste <b>' + k + ' de ' + B.list.length + '</b> historias.</p><button type="button" class="btn igb-big" data-b="pick">Volver a la lista</button></div>';
+    $('igb-body').innerHTML = '<div class="igb-end"><div style="font-size:64px">🎉</div><p>Compartiste <b>' + k + ' de ' + B.list.length + '</b> historias.</p><button type="button" class="btn igb-big" data-b="again">Volver a la lista</button></div>';
   }
   function config(opts) { B.opts = Object.assign({}, B.opts || {}, opts); }
   function batch(all, settings, opts) {
-    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); usePref(); B.showAll = false; B.flt = 'all'; B.q = '';
+    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); usePref(); B.showAll = false; B.flt = 'all'; B.q = ''; B.skip = new Set();
     const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
