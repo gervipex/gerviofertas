@@ -2497,3 +2497,26 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-g .cp-b{min-height:32px;padding:5px 9px}
 .catpick .cp-b.sm{min-height:30px;padding:4px 9px 4px 4px}
 @media(max-width:699px){.catpick .cp-g .cp-b{min-height:32px}}
+/* Vence el entre Código de descuento y Cupón de Amazon */
+@media(min-width:700px){
+ #fa label:has(#a-store),#fa #a-store2-l,#fa label:has(#a-ship){grid-column:span 3!important;order:3}
+ #fa:has(#a-store2-l:not([hidden])) label:has(#a-store),#fa #a-store2-l,#fa:has(#a-store2-l:not([hidden])) label:has(#a-ship){grid-column:span 2!important}
+ #fa label:has(#a-code),#fa label:has(#a-exp),#fa .cupf{grid-column:span 2!important;order:4}
+}
+@media(min-width:700px){
+ #fa .cupf{order:5}
+ #fa #a-bank{order:6}
+ #fa label:has(#a-was),#fa label:has(#a-now),#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now),#fa #a-cop,#fa #a-calc{order:7}
+ #fa label:has(#a-desc){order:8}
+ #fa #a-err{order:9}#fa .acts{order:10}
+ #fa .cupw{display:grid!important;grid-template-columns:auto minmax(40px,1fr) 58px;gap:6px}
+ #fa .cupw>*{min-width:0}
+ #fa .cupw select{padding-left:8px;padding-right:4px}
+}
+@media(min-width:700px) and (max-width:1439px){
+ #fa .cupsw i{display:none}
+ #fa .cupsw{padding:0 7px;gap:4px}
+ #fa .cupw{grid-template-columns:auto minmax(44px,1fr) 50px;gap:4px}
+ #fa .cupw input[type=number]{padding-left:6px;padding-right:2px}
+}
+@media(min-width:700px){#fa .cupw select{width:100%!important;flex:none!important;min-width:0}#fa .cupw input[type=number]{width:100%!important}}
