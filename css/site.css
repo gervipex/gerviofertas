@@ -2467,3 +2467,29 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-b,.catpick .cp-g .cp-b,.catpick .cp-b.sm{justify-content:center;text-align:center}
 .catpick .cp-b.sm{padding:1px 6px}
 @media(max-width:699px){.catpick .cp-g .cp-b{justify-content:center}}
+/* Botones al tamaño del texto: sin espacio de sobra a los lados */
+.catpick .cp-g .cp-b{flex:0 0 auto;padding:2px 7px}
+.catpick .cp-br{display:none}
+.catpick .cp-l{display:flex;flex-wrap:wrap;gap:4px}
+.catpick .cp-b.sm{flex:0 0 auto;padding:1px 7px 1px 3px}
+@media(max-width:699px){.catpick .cp-g{display:flex}}
+/* Sin «Cuánto descuenta el código»: el código ya trae su descuento */
+#fa label:has(#a-coff){display:none!important}
+@media(min-width:700px){
+ #fa label:has(#a-code){grid-column:span 3!important;order:4}
+ #fa .cupf{grid-column:span 3!important;order:4}
+ #fa #a-bank{order:5}
+ #fa label:has(#a-was),#fa label:has(#a-now),#fa:has(.cupf) label:has(#a-was),#fa:has(.cupf) label:has(#a-now){grid-column:span 3!important;order:6}
+ #fa #a-cop,#fa #a-calc{order:6}
+ #fa label:has(#a-desc){order:7}
+}
+@media(max-width:699px){
+ #fa label:has(#a-store),#fa #a-store2-l,#fa label:has(#a-ship){order:1}
+ #fa label:has(#a-code),#fa label:has(#a-exp){order:2;grid-column:span 1!important}
+ #fa label:has(#a-was),#fa label:has(#a-now){order:3}
+ #fa #a-cop,#fa #a-calc,#fa .cupf{order:4}
+ #fa .catpick{order:5}
+ #fa label:has(#a-desc){order:6}
+ #fa .imgpick,#fa #a-bank{order:7}
+ #fa #a-err{order:8}#fa .acts{order:9}
+}
