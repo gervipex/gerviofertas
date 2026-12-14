@@ -118,8 +118,8 @@
 
   // Categoría y subcategoría con botones: primero el grupo, luego la subcategoría.
   const catPickHTML = p => '<div class="catpick" id="' + p + '-cpick"><span class="cp-t">Categoría</span>' +
-    '<div class="cp-g" role="group" aria-label="Categoría">' + GROUPS.map(g => '<button type="button" class="cp-b" data-cpg="' + g[0] + '" aria-pressed="false"><span class="ci">' + (ICON[g[2]] || ICON.otros) + '</span>' + g[1] + '</button>').join('') + '</div>' +
-    '<div class="cp-s" id="' + p + '-cps" hidden></div><p class="cp-ok" id="' + p + '-cpok" hidden></p>' +
+    '<div class="cp-g" role="group" aria-label="Categoría">' + GROUPS.map((g, i) => (i === 4 ? '<i class="cp-br" aria-hidden="true"></i>' : '') + '<button type="button" class="cp-b" data-cpg="' + g[0] + '" aria-pressed="false"><span class="ci">' + (ICON[g[2]] || ICON.otros) + '</span>' + g[1] + '</button>').join('') + '</div>' +
+    '<div class="cp-s" id="' + p + '-cps" hidden></div>' +
     '<select id="' + p + '-cat" hidden tabindex="-1" aria-hidden="true"><option value=""></option>' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select><input type="hidden" id="' + p + '-sub"></div>';
   // Pinta los botones según lo guardado en la categoría (select oculto) y la subcategoría (campo oculto).
   const catPickSync = (p, g) => {
@@ -129,10 +129,9 @@
     if (k && groupOf(k)[0] !== g) { $(p + '-cat').value = ''; $(p + '-sub').value = ''; return catPickSync(p, g); }
     box.dataset.g = g || '';
     for (const b of box.querySelectorAll('[data-cpg]')) b.setAttribute('aria-pressed', b.dataset.cpg === g);
-    const G = GROUPS.find(x => x[0] === g), s = $(p + '-cps'), ok = $(p + '-cpok');
-    s.hidden = !G; ok.hidden = !(G && k);
-    if (G) s.innerHTML = '<b>Subcategoría de ' + G[1] + '</b><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + (x[0] === k ? '✓ ' : '') + x[1] + '</button>').join('') + '</div>';
-    if (G && k) ok.textContent = '✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name;
+    const G = GROUPS.find(x => x[0] === g), s = $(p + '-cps');
+    s.hidden = !G;
+    if (G) s.innerHTML = '<div class="cp-h"><b>Subcategoría de ' + G[1] + '</b>' + (k ? '<span class="cp-ok">✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name + '</span>' : '') + '</div><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + (x[0] === k ? '✓ ' : '') + x[1] + '</button>').join('') + '</div>';
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cpg],[data-cps]'); if (!b) return;
@@ -152,7 +151,7 @@
     '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
     '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
-    catPickHTML(p) + '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
+    '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' + catPickHTML(p) +
     '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
     '<fieldset class="imgpick"><legend>Imagen <small>opcional</small></legend>' +
       (withImage ? '<div class="imgtabs" role="tablist"><button type="button" role="tab" data-imgtab="url" aria-selected="true">Pegar link</button><button type="button" role="tab" data-imgtab="file" aria-selected="false">Subir archivo</button></div>' : '') +
