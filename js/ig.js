@@ -55,25 +55,25 @@
   const storeUrl = d => CZ.withTag(d.link, sets.affiliate_tag);
   const theLink = d => st.link === 'store' ? storeUrl(d) : siteUrl(d);
 
-  /* Recuadro para el sticker de enlace (solo historias): un marco con borde punteado y flechas que apuntan al centro,
-     así el sticker de Instagram queda «encajado» y no suelto. Se adapta a fondo claro u oscuro y al color del tema. */
+  /* Botón para el sticker de enlace (solo historias): un botón de color del tema, sin texto. En Instagram se pone encima
+     el sticker de enlace en su estilo transparente y queda como un botón de verdad. Flechas a los lados lo señalan. */
   function dock(c, W, H, T, dark) {
-    const w = 580, h = 132, x = (W - w) / 2, y = H - 227, r = 34, acc = dark ? (T.cta || '#ffffff') : (T.acc || '#7c3aed');
+    const w = 600, h = 124, x = (W - w) / 2, y = H - 222, r = h / 2, acc = T.acc || '#7c3aed', cy = y + h / 2;
     c.save();
-    const g = c.createRadialGradient(W / 2, y + h / 2, 0, W / 2, y + h / 2, w * .6); g.addColorStop(0, acc + (dark ? '40' : '26')); g.addColorStop(1, acc + '00');
-    c.fillStyle = g; c.fillRect(x - 120, y - 60, w + 240, h + 120);
-    c.fillStyle = dark ? '#ffffff14' : '#ffffffd9'; rr(c, x, y, w, h, r); c.fill();
-    c.lineWidth = 5; c.strokeStyle = dark ? '#ffffffb3' : acc; c.setLineDash([18, 14]); rr(c, x, y, w, h, r); c.stroke(); c.setLineDash([]);
-    // esquinas marcadas, como un visor
-    c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = acc; const k = 40;
-    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([px, py, sx, sy]) => { c.beginPath(); c.moveTo(px + sx * k, py); c.lineTo(px + sx * 18, py); c.quadraticCurveTo(px, py, px, py + sy * 18); c.lineTo(px, py + sy * k); c.stroke(); });
-    // flechas a los lados que apuntan al recuadro
-    c.fillStyle = acc; const cy = y + h / 2;
-    for (let i = 0; i < 3; i++) { const o = 34 + i * 30, a = 1 - i * .28; c.globalAlpha = a; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.strokeStyle = acc; c.stroke(); }); }
-    c.globalAlpha = 1;
-    c.fillStyle = dark ? '#ffffff99' : (T.acc || '#7c3aed') + 'aa'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 30, FB); c.fillText('🔗 Pon aquí el enlace', W / 2, cy + 2);
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.restore();
+    c.shadowColor = acc + 'aa'; c.shadowBlur = 50; c.shadowOffsetY = 14;
+    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, acc); g.addColorStop(1, shade(acc, -.28));
+    c.fillStyle = g; rr(c, x, y, w, h, r); c.fill(); c.shadowColor = 'transparent';
+    // brillo de arriba y borde fino, como un botón
+    const hl = c.createLinearGradient(0, y, 0, y + h * .55); hl.addColorStop(0, '#ffffff55'); hl.addColorStop(1, '#ffffff00');
+    c.fillStyle = hl; rr(c, x + 6, y + 5, w - 12, h * .5, r - 6); c.fill();
+    c.lineWidth = 3; c.strokeStyle = '#ffffff66'; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5); c.stroke();
+    // flechas a los lados que apuntan al botón
+    const fc = dark ? '#ffffff' : acc;
+    for (let i = 0; i < 3; i++) { const o = 34 + i * 30; c.globalAlpha = 1 - i * .28; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = fc; c.stroke(); }); }
+    c.restore();
   }
+  // Aclara (+) u oscurece (−) un color #rrggbb.
+  const shade = (h, k) => { const n = parseInt(h.slice(1, 7), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return '#' + [n >> 16, n >> 8 & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); };
 
   /* ---------- dibujo principal ---------- */
   function draw(cv) {
