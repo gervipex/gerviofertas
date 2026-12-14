@@ -381,6 +381,7 @@
   }
   // Un toque desde la lista: usa las últimas opciones elegidas.
   async function quick(d, settings) {
+    usePref();
     toast('Preparando la imagen…');
     deal = CZ.showDeal(d); sets = settings || {};
     const copied = clip(theLink(d));
@@ -389,8 +390,12 @@
     await copied; return sendFile(b, fileName(), () => markDone(d.id));
   }
 
+  // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; } };
+  // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
+  async function sample(cv, d, o) { const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, fmt: o.fmt || 'story' }); try { await prepare(d, o.settings || sets); draw(cv); } finally { Object.assign(st, keep); } }
   async function open(d, settings) {
-    const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
+    usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
     $('ig-fmt').value = st.fmt; $('ig-cta').value = st.cta; $('ig-link').value = st.link;
     if (!dl.open) dl.showModal();
     const real = await prepare(d, settings);
@@ -566,9 +571,9 @@
   }
   function config(opts) { B.opts = Object.assign({}, B.opts || {}, opts); }
   function batch(all, settings, opts) {
-    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); B.showAll = false; B.flt = 'all'; B.q = '';
+    B.all = all || []; B.sets = settings || {}; B.opts = Object.assign({}, B.opts || {}, opts || {}); usePref(); B.showAll = false; B.flt = 'all'; B.q = '';
     const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
-  window.IG = { open, quick, caption, batch, config, localDone };
+  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS };
 })();
