@@ -32,7 +32,24 @@
     ['pets', 'Mascotas', 'mascotas', ['mascotas']],
     ['mas', 'Más', 'otros', ['libros', 'oficina', 'auto', 'viajes', 'otros']]
   ];
-  const groupOf = k => GROUPS.find(g => g[3].includes(k)) || GROUPS[GROUPS.length - 1];
+  // Subcategorías de cada grupo: [clave, nombre, ícono, categoría que se guarda].
+  // Si la clave es una categoría de siempre, la promoción solo guarda esa categoría; si es nueva, guarda además «subcat».
+  const SUBS = {
+    tecno: [['cel', 'Celulares y accesorios', '📱', 'cel'], ['compu', 'Computación', '💻', 'compu'], ['audio', 'Audio y audífonos', '🎧', 'audio'], ['gamer', 'Videojuegos y gaming', '🎮', 'gamer'], ['tv', 'Televisores y video', '📺', 'tec'], ['tablets', 'Tablets y lectores', '📖', 'tec'], ['smartwatch', 'Relojes inteligentes', '⌚', 'tec'], ['camaras', 'Cámaras y drones', '📷', 'tec'], ['cargadores', 'Cargadores y cables', '🔌', 'tec'], ['smarthome', 'Casa inteligente', '📡', 'tec'], ['tec', 'Otra tecnología', '🔋', 'tec']],
+    bcuid: [['maquillaje', 'Maquillaje', '💄', 'maquillaje'], ['facial', 'Cuidado facial', '🧴', 'facial'], ['capilar', 'Cuidado capilar', '💇', 'capilar'], ['secadores', 'Secadores y planchas', '💨', 'capilar'], ['manos', 'Manos y uñas', '💅', 'manos'], ['corporal', 'Cuidado del cuerpo', '🛁', 'belleza'], ['afeitado', 'Afeitado y depilación', '🪒', 'personal'], ['personal', 'Cuidado personal', '🪥', 'personal'], ['perfumes', 'Perfumes', '🌸', 'perfumes'], ['belleza', 'Otros de belleza', '✨', 'belleza']],
+    casa: [['cocina', 'Cocina', '🍳', 'hogar'], ['electro', 'Electrodomésticos', '🧺', 'electro'], ['muebles', 'Muebles', '🛋️', 'hogar'], ['deco', 'Decoración', '🖼️', 'hogar'], ['cama', 'Cama y baño', '🛏️', 'hogar'], ['limpieza', 'Limpieza y organización', '🧹', 'hogar'], ['luces', 'Iluminación', '💡', 'hogar'], ['herram', 'Herramientas', '🔧', 'herram'], ['jardin', 'Jardín y exteriores', '🌱', 'jardin'], ['hogar', 'Otros del hogar', '🏠', 'hogar']],
+    vestir: [['mujer', 'Ropa de mujer', '👚', 'moda'], ['hombre', 'Ropa de hombre', '👔', 'moda'], ['ninos', 'Ropa de niños', '🧒', 'moda'], ['interior', 'Ropa interior y pijamas', '🩲', 'moda'], ['ropadep', 'Ropa deportiva', '🩱', 'moda'], ['calzado', 'Zapatos y tenis', '👟', 'moda'], ['gafas', 'Gafas de sol', '🕶️', 'moda'], ['bolsos', 'Bolsos y accesorios', '👜', 'bolsos'], ['joyas', 'Joyería y relojes', '💍', 'joyas'], ['moda', 'Otra ropa y calzado', '👕', 'moda']],
+    vida: [['salud', 'Salud y suplementos', '💊', 'salud'], ['proteina', 'Proteínas y nutrición deportiva', '🥤', 'salud'], ['botiquin', 'Botiquín y bienestar', '🩹', 'salud'], ['masajes', 'Masajes y relajación', '💆', 'salud'], ['equipos', 'Equipos de ejercicio', '🏋️', 'dep'], ['ciclismo', 'Ciclismo', '🚴', 'dep'], ['camping', 'Camping y aire libre', '⛺', 'dep'], ['dep', 'Otros de deportes', '⚽', 'dep']],
+    peques: [['panales', 'Pañales y aseo del bebé', '🧷', 'bebes'], ['alimbebe', 'Alimentación del bebé', '🍼', 'bebes'], ['coches', 'Coches y sillas', '🚼', 'bebes'], ['ropabebe', 'Ropa de bebé', '👶', 'bebes'], ['bebes', 'Otros de bebé', '👣', 'bebes'], ['jug', 'Juguetes', '🧸', 'jug'], ['mesa', 'Juegos de mesa', '🎲', 'jug'], ['munecas', 'Muñecas y figuras', '🪆', 'jug']],
+    pets: [['perros', 'Perros', '🐶', 'mascotas'], ['gatos', 'Gatos', '🐱', 'mascotas'], ['comidapet', 'Comida y snacks', '🦴', 'mascotas'], ['accpet', 'Camas, juguetes y accesorios', '🧶', 'mascotas'], ['higpet', 'Higiene y salud', '🧼', 'mascotas'], ['mascotas', 'Otras mascotas', '🐾', 'mascotas']],
+    mas: [['libros', 'Libros', '📚', 'libros'], ['oficina', 'Oficina y papelería', '✏️', 'oficina'], ['auto', 'Automotriz', '🚗', 'auto'], ['viajes', 'Viajes y maletas', '🧳', 'viajes'], ['arte', 'Arte y manualidades', '🎨', 'otros'], ['musica', 'Instrumentos musicales', '🎸', 'otros'], ['fiestas', 'Fiestas y regalos', '🎁', 'otros'], ['otros', 'Otros', '🏷️', 'otros']]
+  };
+  const SUBK = {}; for (const g in SUBS) for (const x of SUBS[g]) SUBK[x[0]] = { k: x[0], name: x[1], emo: x[2], cat: x[3], g };
+  const groupOf = k => GROUPS.find(g => g[3].includes(k)) || (SUBK[k] && GROUPS.find(g => g[0] === SUBK[k].g)) || GROUPS[GROUPS.length - 1];
+  // La subcategoría de una promoción: la nueva si la tiene, si no su categoría de siempre.
+  const subOf = d => d.subcat && SUBK[d.subcat] && SUBK[d.subcat].cat === d.category ? d.subcat : d.category;
+  // Nombre para la tarjeta: el de la subcategoría nueva, o el de la categoría de siempre.
+  const subName = d => subOf(d) !== d.category ? SUBK[subOf(d)].name : catName(d.category);
   const STORES = ['Amazon', 'Mercado Libre', 'Walmart', 'AliExpress', 'SHEIN', 'Temu', 'Falabella', 'Éxito', 'Alkosto', 'eBay', 'Otra tienda'];
   const SHIP = [['', 'No especificado'], ['prime', 'Envío gratis si tienes Prime'], ['gratis', 'Envío gratis (ej. compras desde US$35)'], ['costo', 'Con costo de envío']];
   const shipTxt = (k, cost, fmt) => k === 'costo' && Number(cost) > 0 ? 'Envío ' + (fmt || money)(Number(cost)) : ({ prime: 'Envío gratis si tienes Prime', gratis: 'Envío gratis', costo: 'Con costo de envío' }[k] || '');
@@ -99,6 +116,33 @@
   const toast = m => { const t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); };
   const $ = id => document.getElementById(id);
 
+  // Categoría y subcategoría con botones: primero el grupo, luego la subcategoría.
+  const catPickHTML = p => '<div class="catpick" id="' + p + '-cpick"><span class="cp-t">Categoría</span>' +
+    '<div class="cp-g" role="group" aria-label="Categoría">' + GROUPS.map(g => '<button type="button" class="cp-b" data-cpg="' + g[0] + '" aria-pressed="false"><span class="ci">' + (ICON[g[2]] || ICON.otros) + '</span>' + g[1] + '</button>').join('') + '</div>' +
+    '<div class="cp-s" id="' + p + '-cps" hidden></div><p class="cp-ok" id="' + p + '-cpok" hidden></p>' +
+    '<select id="' + p + '-cat" hidden tabindex="-1" aria-hidden="true"><option value=""></option>' + CATS.map(c => '<option value="' + c[0] + '">' + c[1] + '</option>').join('') + '</select><input type="hidden" id="' + p + '-sub"></div>';
+  // Pinta los botones según lo guardado en la categoría (select oculto) y la subcategoría (campo oculto).
+  const catPickSync = (p, g) => {
+    const box = $(p + '-cpick'); if (!box) return;
+    const cat = $(p + '-cat').value, sub = $(p + '-sub').value, k = sub && SUBK[sub] && SUBK[sub].cat === cat ? sub : cat;
+    if (!g) g = box.dataset.g || (k ? groupOf(k)[0] : '');
+    if (k && groupOf(k)[0] !== g) { $(p + '-cat').value = ''; $(p + '-sub').value = ''; return catPickSync(p, g); }
+    box.dataset.g = g || '';
+    for (const b of box.querySelectorAll('[data-cpg]')) b.setAttribute('aria-pressed', b.dataset.cpg === g);
+    const G = GROUPS.find(x => x[0] === g), s = $(p + '-cps'), ok = $(p + '-cpok');
+    s.hidden = !G; ok.hidden = !(G && k);
+    if (G) s.innerHTML = '<b>Subcategoría de ' + G[1] + '</b><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + (x[0] === k ? '✓ ' : '') + x[1] + '</button>').join('') + '</div>';
+    if (G && k) ok.textContent = '✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name;
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cpg],[data-cps]'); if (!b) return;
+    const box = b.closest('.catpick'), p = box.id.slice(0, -6), sel = $(p + '-cat');
+    if (b.dataset.cpg) { if (box.dataset.g !== b.dataset.cpg) { sel.value = ''; $(p + '-sub').value = ''; } catPickSync(p, b.dataset.cpg); }
+    else { const x = SUBK[b.dataset.cps]; sel.value = x.cat; $(p + '-sub').value = x.k === x.cat ? '' : x.k; catPickSync(p); if ($(p + '-err')) $(p + '-err').textContent = ''; }
+    sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  document.addEventListener('reset', e => { const box = e.target.querySelector && e.target.querySelector('.catpick'); if (box) { box.dataset.g = ''; const p = box.id.slice(0, -6); setTimeout(() => { $(p + '-sub').value = ''; catPickSync(p, ''); }, 0); } }, true);
+
   // Formulario de promoción, compartido por "Enviar promo" y el panel.
   const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
     '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
@@ -108,7 +152,7 @@
     '<label>Envío<span class="pwrow shiprow"><select id="' + p + '-ship">' + SHIP.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><input id="' + p + '-shipc" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Costo US$" aria-label="Costo del envío en dólares" title="Costo del envío (US$). Se activa con «Con costo de envío»" disabled></span></label>' +
     '<div class="row"><label>Código de descuento <small>opcional</small><input id="' + p + '-code" maxlength="40" placeholder="Ej. AHORRA20" autocapitalize="characters"></label><label>Cuánto descuenta el código <small>opcional</small><span class="pwrow"><input id="' + p + '-coff" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ej. 20"><select id="' + p + '-ctype" aria-label="Tipo de descuento"><option value="pct">%</option><option value="usd">US$</option></select></span></label></div>' +
     '<div class="row"><label>Precio antes <small>en dólares (USD), opcional</small><input id="' + p + '-was" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label><label>Precio ahora <small>en dólares (USD), opcional</small><input id="' + p + '-now" type="number" min="0" step="0.01" inputmode="decimal" placeholder="US$"></label></div><p class="meta cop-hint" id="' + p + '-cop" aria-live="polite"></p><div class="calc" id="' + p + '-calc" aria-live="polite" hidden></div>' +
-    '<div class="row"><label>Categoría<select id="' + p + '-cat" required><option value="" selected disabled hidden>Elige una categoría</option>' + CATS.slice().sort((a, b) => a[0] === 'otros' ? 1 : b[0] === 'otros' ? -1 : a[1].localeCompare(b[1], 'es')).map(c => '<option value="' + c[0] + '"' + '' + '>' + c[1] + '</option>').join('') + '</select></label><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
+    catPickHTML(p) + '<div class="row"><label>Vence el <small>opcional</small><input id="' + p + '-exp" type="date"></label></div>' +
     '<label>Descripción <small>opcional, hasta 2000 caracteres. Puedes usar varias líneas</small><textarea id="' + p + '-desc" maxlength="2000" rows="7" class="desc-in"></textarea><span class="meta counter" id="' + p + '-desc-n">0 / 2000</span></label>' +
     '<fieldset class="imgpick"><legend>Imagen <small>opcional</small></legend>' +
       (withImage ? '<div class="imgtabs" role="tablist"><button type="button" role="tab" data-imgtab="url" aria-selected="true">Pegar link</button><button type="button" role="tab" data-imgtab="file" aria-selected="false">Subir archivo</button></div>' : '') +
@@ -123,7 +167,7 @@
     const title = $(p + '-title').value.trim(), link = $(p + '-link').value.trim();
     if (title.length < 3) { $(p + '-title').focus(); return err('Escribe el título del producto.'); }
     if (!/^https?:\/\/\S+\.\S+/i.test(link)) { $(p + '-link').focus(); return err('Pega un link completo que empiece por https://'); }
-    if (!$(p + '-cat').value) { $(p + '-cat').focus(); return err('Elige la categoría.'); }
+    if (!$(p + '-cat').value) { const b = $(p + '-cpick'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); return err(b && b.dataset.g ? 'Elige la subcategoría.' : 'Elige la categoría.'); }
     const iu = $(p + '-imgurl').value.trim();
     if (iu && !/^https:\/\/\S+$/i.test(iu)) { $(p + '-imgurl').focus(); return err('El link de la imagen debe empezar por https://'); }
     const num = id => $(p + '-' + id).value === '' ? null : Number($(p + '-' + id).value);
@@ -135,6 +179,7 @@
       code_type: $(p + '-ctype').value === 'usd' ? 'usd' : 'pct',
       price_was: num('was'), price_now: num('now'),
       category: $(p + '-cat').value,
+      subcat: $(p + '-sub') && $(p + '-sub').value ? $(p + '-sub').value : null,
       expires_on: $(p + '-exp').value || null,
       description: $(p + '-desc').value.trim(),
       shipping: $(p + '-ship').value,
@@ -146,6 +191,7 @@
   const fillForm = (p, d) => {
     const map = { title: 'title', link: 'link', code: 'code', was: 'price_was', now: 'price_now', cat: 'category', exp: 'expires_on', desc: 'description' };
     for (const k in map) $(p + '-' + k).value = d[map[k]] ?? '';
+    if ($(p + '-sub')) { $(p + '-sub').value = d.subcat && SUBK[d.subcat] && SUBK[d.subcat].cat === d.category ? d.subcat : ''; $(p + '-cpick').dataset.g = ''; catPickSync(p); }
     setTimeout(() => fitTitle(p), 0);
     if ($(p + '-img')) $(p + '-img').value = '';
     $(p + '-imgurl').value = d.image_url || ''; imgPreview(p);
@@ -187,7 +233,7 @@
   const shipSync = p => { const s = $(p + '-ship'), c = $(p + '-shipc'); if (!s || !c) return; const on = s.value === 'costo'; c.disabled = !on; if (!on) c.value = ''; };
   document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-ship$/); if (m) { shipSync(m[1]); if (e.target.value === 'costo') $(m[1] + '-shipc').focus(); } });
   document.addEventListener('reset', e => { const f = e.target; setTimeout(() => f.querySelectorAll('[id$="-ship"]').forEach(s => shipSync(s.id.slice(0, -5))), 0); }, true);
-  const noStoreCol = e => e && /ship_cost|store|shipping|code_off|code_type|hide|pinned|bank|coupon|images/i.test(e.message || '') && /column|schema/i.test(e.message || '');
+  const noStoreCol = e => e && /subcat|ship_cost|store|shipping|code_off|code_type|hide|pinned|bank|coupon|images/i.test(e.message || '') && /column|schema/i.test(e.message || '');
   // Título: crece con el texto (hasta 200 letras) y no acepta saltos de línea.
   const fitTitle = p => { const t = typeof p === 'string' ? $(p + '-title') : p; if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
   document.addEventListener('input', e => { const t = e.target; if (t.classList && t.classList.contains('ttl-in')) { if (/\n/.test(t.value)) t.value = t.value.replace(/\s*\n+\s*/g, ' '); fitTitle(t); } });
@@ -199,7 +245,7 @@
     const dropped = [];
     // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
     if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
-    const opt = ['images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
+    const opt = ['subcat', 'images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
     for (let i = 0; i < opt.length; i++) { if (!(r.error && noStoreCol(r.error))) break; const m = r.error.message || ''; const k = opt.find(k => k in x && new RegExp('\\b' + k + '\\b').test(m)) || opt.find(k => k in x); if (!k) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
@@ -472,5 +518,5 @@
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
   const theme = { split: themeSplit, THEMES, BTNS, CORNERS, NOTICES, MENUS, HOWTOS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
-  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
+  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, SUBS, SUBK, subOf, subName, catPickSync, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();
