@@ -99,6 +99,7 @@
     const px = M, pw = W - M * 2;
     c.save(); c.shadowColor = '#0006'; c.shadowBlur = 50; c.shadowOffsetY = 24; c.fillStyle = '#fff'; rr(c, px, y, pw, photoH, 44); c.fill(); c.restore();
     if (img) { c.save(); rr(c, px, y, pw, photoH, 44); c.clip(); const pad = 50, bw = pw - pad * 2, bh = photoH - pad * 2, s = Math.min(bw / img.width, bh / img.height); const iw = img.width * s, ih = img.height * s; c.drawImage(img, px + (pw - iw) / 2, y + (photoH - ih) / 2, iw, ih); c.restore(); }
+    if (d.prime_only) pill(c, px + 28, y + 28, '⭐ SOLO PRIME', 30, '#0b63ce', '#fff', 26);
     if (ship) { const sp = pill(c, px + 28, y + photoH - 28 - 60, (d.shipping === 'costo' ? '📦 ' : '🚚 ') + ship, 30, d.shipping === 'costo' ? '#5d5866' : '#0a7d43', '#fff', 26); void sp; }
     if (dl !== null && dl >= 0 && dl <= 7) pill(c, px + pw - 28, y + photoH - 28 - 60, dl === 0 ? '⏰ ¡Último día!' : '⏰ Vence en ' + dl + (dl === 1 ? ' día' : ' días'), 30, '#e8293f', '#fff', 26, 'right');
     if (off > 0) {
@@ -148,6 +149,7 @@
   const bolt = (c, x, y, h, col) => { c.save(); c.translate(x, y); c.scale(h / 24, h / 24); c.fillStyle = col; c.beginPath(); c.moveTo(13.5, 2); c.lineTo(4, 13.6); c.lineTo(10.6, 13.6); c.lineTo(9.6, 22); c.lineTo(20, 9.8); c.lineTo(13.1, 9.8); c.closePath(); c.fill(); c.restore(); };
   const facts = d => {
     const out = [], ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), dl = d._hexp ? null : CZ.daysLeft(d.expires_on), cup = CZ.cupOf ? CZ.cupOf(d) : null;
+    if (d.prime_only) out.push(['⭐', 'Precio solo con Prime']);
     if (ship) out.push([d.shipping === 'costo' ? '📦' : '🚚', ship]);
     if (dl !== null && dl >= 0 && dl <= 7) out.push(['⏰', dl === 0 ? 'Termina hoy' : dl === 1 ? 'Termina mañana' : 'Termina en ' + dl + ' días']);
     if (cup) out.push(['✂️', cup.off ? 'Cupón −' + CZ.cupTxt(cup) + ' en Amazon' : 'Aplica el cupón en Amazon']);
@@ -312,6 +314,7 @@
     const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
     const L = [];
     if (d.flash) L.push('⚡ OFERTA FLASH · dura poco, ¡corre! ⚡');
+    if (d.prime_only) L.push('⭐ SOLO PRIME · este precio es solo para miembros Prime');
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');
     if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (window.CZ.withTxt(d) ? ' ' + window.CZ.withTxt(d) : ''));
@@ -507,7 +510,7 @@
     return dl;
   }
   /* ---------- Lista para elegir: tableros, filtros y tarjetas ---------- */
-  const FLT = [['all', 'Todas', () => true], ['flash', '⚡ Flash', d => !!d.flash], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
+  const FLT = [['all', 'Todas', () => true], ['flash', '⚡ Flash', d => !!d.flash], ['prime', '⭐ Solo Prime', d => !!d.prime_only], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
   const pfmt = v => { const r = B.sets && B.sets.currency !== 'usd' ? (rate || Number(B.sets.cop_rate) || 0) : 0; return r ? CZ.cop(v, r) : CZ.money(v); };
   const pool = () => { const done = doneSet(); return B.showAll ? B.all : B.all.filter(d => !done.has(d.id)); };
   const visibleRows = () => {

@@ -714,3 +714,6 @@ grant execute on function public.add_share(uuid), public.share_counts() to anon,
 alter table public.deals add column if not exists subcat text;
 alter table public.deals drop constraint if exists deals_subcat_check;
 alter table public.deals add constraint deals_subcat_check check (subcat is null or subcat ~ '^[a-z]{2,20}$');
+
+-- Oferta solo Prime (ver supabase/prime.sql).
+alter table public.deals add column if not exists prime_only boolean not null default false;
