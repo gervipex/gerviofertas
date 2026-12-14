@@ -2558,3 +2558,20 @@ html.dp-open body::after{content:"";position:fixed;inset:0;background:#0f0a1666;
 .dp-pop button{min-height:0;width:auto;margin:0;box-sizing:border-box}.dp-pop .dp-d{width:100%}.dp-q{white-space:nowrap}
 #fa .dp-f{min-height:38px;height:38px;font-size:14px}.dp-f:not(.has) .dp-t{font-weight:400}
 #fa .dp-f{background:var(--card)}@media(max-width:699px){.dp-f{gap:6px;padding:6px 10px}.dp-p{padding:2px 7px}}
+/* Promociones del panel: filtro por categoría como el menú de la tienda */
+#s-pro .tools{grid-template-columns:minmax(0,1fr) minmax(0,220px) auto}
+@media(max-width:700px){#s-pro .tools{grid-template-columns:minmax(0,1fr) auto}}
+.pcf{display:grid;gap:8px}
+.pcf-g,.pcf-s{display:flex;flex-wrap:wrap;gap:6px}
+.pcf-b,.pcf-c{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:500;line-height:1.2;cursor:pointer;white-space:nowrap}
+.pcf-b .ci{display:inline-grid;place-items:center;width:20px;height:20px;font-size:15px}.pcf-b .ci svg{width:18px;height:18px}
+.pcf-b em,.pcf-c em{font-style:normal;font-size:11.5px;font-weight:700;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--mute);text-align:center}
+.pcf-b.z{opacity:.5}
+.pcf-c{border-radius:999px;min-height:32px;font-size:13px;padding:4px 10px 4px 6px}.pcf-c:first-child{padding-left:10px}
+.pcf-c .cp-e{font-size:15px}
+.pcf-s{padding:8px;border-radius:12px;background:light-dark(#f7f4fd,#1a1226);border:1px dashed light-dark(#d9ccf5,#3a2d5c)}
+.pcf-b[aria-pressed=true],.pcf-c[aria-pressed=true]{background:light-dark(#ede9fe,#2e1f4d);border-color:#7c3aed;color:light-dark(#5b21b6,#d8c8ff);font-weight:700}
+.pcf-b[aria-pressed=true] em,.pcf-c[aria-pressed=true] em{background:#7c3aed;color:#fff}
+@media(hover:hover){.pcf-b:not([aria-pressed=true]):hover,.pcf-c:not([aria-pressed=true]):hover{border-color:#7c3aed}}
+@media(max-width:699px){.pcf-g,.pcf-s{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding-bottom:2px}.pcf-g::-webkit-scrollbar,.pcf-s::-webkit-scrollbar{display:none}.pcf-s{padding:6px}}
+.pcf-b,.pcf-c{flex:0 0 auto}
