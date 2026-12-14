@@ -95,7 +95,7 @@
   function draw(cv) {
     const d = deal, T = THEMES[st.theme], F = FORMATS[st.fmt], W = F.w, H = F.h, story = st.fmt === 'story';
     cv.width = W; cv.height = H; const c = cv.getContext('2d');
-    if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); if (story) dock(c, W, H, T, st.lay === 'tarjeta' ? T.ink === '#ffffff' : false); return; }
+    if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); if (story && st.dock !== 'no') dock(c, W, H, T, st.lay === 'tarjeta' ? T.ink === '#ffffff' : false); return; }
     const off = CZ.pct(d), hot = off > 50, M = 70;
 
     // Fondo
@@ -176,7 +176,7 @@
     c.textAlign = 'center'; c.fillStyle = T.mute; font(c, '500', 26, FB);
     c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, H - (story ? 34 : 36));
     c.textAlign = 'left';
-    if (story) dock(c, W, H, T, T.ink === '#ffffff');
+    if (story && st.dock !== 'no') dock(c, W, H, T, T.ink === '#ffffff');
   }
 
 
@@ -460,12 +460,12 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = p.dock === 'no' ? 'no' : 'si'; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
   let sampleN = 0;
   async function sample(cv, d, o) {
     const n = ++sampleN; await prepare(d, o.settings || sets); if (n !== sampleN) return; // solo dibuja el último pedido
-    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story' }); try { draw(cv); } finally { Object.assign(st, keep); }
+    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story', dock: o.dock === 'no' ? 'no' : 'si' }); try { draw(cv); } finally { Object.assign(st, keep); }
   }
   async function open(d, settings) {
     usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
