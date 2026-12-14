@@ -206,19 +206,19 @@
   const photo = (c, x, y, w, h, pad) => { if (!img) return null; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s, r = { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih }; c.drawImage(img, r.x, r.y, iw, ih); return r; };
   // Quita el fondo blanco de la foto (lo vuelve transparente) para que el producto quede integrado al fondo elegido.
   // Se hace pixel a pixel una sola vez por foto; funciona igual en todos los teléfonos (antes se usaba «multiplicar», que algunos no dibujan).
-  let cutKey = null, cutImg = null;
+  const cutCache = new WeakMap(); // una sola vez por foto, también cuando el carrusel dibuja varias
   const cutout = im => {
-    if (!im) return im; if (cutKey === im) return cutImg || im;
-    cutKey = im; cutImg = null;
+    if (!im) return im; if (cutCache.has(im)) return cutCache.get(im) || im;
+    let out = null;
     try {
       const s = Math.min(1, 1000 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * s)), h = Math.max(1, Math.round(im.height * s));
       if (w < 8 || h < 8) return im;
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
       const D = x.getImageData(0, 0, w, h), p = D.data;
       for (let i = 0; i < p.length; i += 4) { const m = Math.min(p[i], p[i + 1], p[i + 2]); if (m >= 248) p[i + 3] = 0; else if (m > 228) p[i + 3] = Math.round(p[i + 3] * (248 - m) / 20); }
-      x.putImageData(D, 0, 0); cutImg = cv;
-    } catch (e) { cutImg = null; }
-    return cutImg || im;
+      x.putImageData(D, 0, 0); out = cv;
+    } catch (e) { out = null; }
+    cutCache.set(im, out); return out || im;
   };
   // «Escenario» para la foto: luz suave, un círculo del color del tema detrás y sombra en el piso.
   // La foto se mezcla (multiplicar): el fondo blanco de las fotos de Amazon desaparece y el producto queda integrado, sin verse pegado.
@@ -349,6 +349,131 @@
     }
   };
 
+  /* ---------- publicaciones (carrusel para el feed) ----------
+     Varias promociones en una sola publicación 4:5: portada + una imagen por promoción + cierre. Instagram acepta hasta 20 imágenes. */
+  const COVERS = { collage: 'Collage', lista: 'Lista', destacada: 'Destacada' };
+  const PW = 1080, PH = 1350;
+  const fondo = (c, W, H, T) => {
+    const g = c.createLinearGradient(0, 0, W * .4, H); g.addColorStop(0, T.bg[0]); g.addColorStop(.55, T.bg[1]); g.addColorStop(1, T.bg[2]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    [[W * .9, H * .1, 520, T.glow[0]], [W * .05, H * .6, 600, T.glow[1]]].forEach(([x, y, r, col]) => { const rg = c.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, col.slice(0, 7) + '00'); c.fillStyle = rg; c.fillRect(0, 0, W, H); });
+    c.save(); c.strokeStyle = T.dots; c.lineWidth = 26; for (let x = -H; x < W; x += 110) { c.beginPath(); c.moveTo(x, H); c.lineTo(x + H * .6, 0); c.stroke(); } c.restore();
+  };
+  // Producto recortado (sin fondo blanco) centrado en un recuadro, con sombrita en el piso.
+  const prod = (c, im, x, y, w, h, pad) => {
+    if (!im) return; const cu = cutout(im), bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / cu.width, bh / cu.height), iw = cu.width * s, ih = cu.height * s, cx = x + w / 2, fy = y + (h + ih) / 2 - 4;
+    const sg = c.createRadialGradient(cx, fy, 0, cx, fy, iw * .42); sg.addColorStop(0, '#00000024'); sg.addColorStop(1, '#00000000'); c.save(); c.translate(cx, fy); c.scale(1, .14); c.translate(-cx, -fy); c.fillStyle = sg; c.beginPath(); c.arc(cx, fy, iw * .42, 0, 7); c.fill(); c.restore();
+    c.drawImage(cu, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+  };
+  const fitFont = (c, txt, maxW, size, min, w, f) => { font(c, w || '700', size, f); while (c.measureText(txt).width > maxW && size > min) { size -= 2; font(c, w || '700', size, f); } return size; };
+  const offBadge = (c, x, y, r, off, T) => { c.save(); c.translate(x, y); c.rotate(-.16); c.shadowColor = '#0006'; c.shadowBlur = 20; c.shadowOffsetY = 8; c.fillStyle = T.badge; star(c, 0, 0, r, r * .84, 16, 0); c.fill(); c.shadowColor = 'transparent'; c.fillStyle = T.badgeInk; c.textAlign = 'center'; c.textBaseline = 'middle'; fitFont(c, '-' + off + '%', r * 1.5, r * .62, 20); c.fillText('-' + off + '%', 0, 2); c.restore(); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
+  const today = () => { const t = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const swipe = (c, x, y, txt, size, bg, ink) => { c.save(); c.shadowColor = bg; c.shadowBlur = 36; pill(c, x, y, txt, size, bg, ink, size * 1.2, 'center'); c.restore(); return pill(c, x, y, txt, size, bg, ink, size * 1.2, 'center'); };
+  const COV = {
+    // Collage: título grande y hasta 4 productos en recuadros blancos.
+    collage(c, L, T, o) {
+      const W = PW, H = PH, M = 64, n = L.length; fondo(c, W, H, T);
+      brand(c, M, 92, T.ink, T.price, 40); pill(c, W - M, 56, '🛒 ' + (o.store || 'Amazon'), 28, T.chip, T.ink, 24, 'right');
+      let y = 196; font(c, '700', 30, FB); c.fillStyle = T.price; c.fillText(o.kicker.toUpperCase(), M, y);
+      fitFont(c, o.title, W - M * 2, 100, 56); c.fillStyle = T.ink; c.fillText(o.title, M, y + 100); y += 150;
+      const k = Math.min(n, 4), cols = k === 1 ? 1 : 2, rows = Math.ceil(k / cols), gap = 26, top = y, bot = H - 150, cw = (W - M * 2 - gap * (cols - 1)) / cols, chh = (bot - top - gap * (rows - 1)) / rows;
+      L.slice(0, k).forEach((e, i) => {
+        const x = M + (i % cols) * (cw + gap), yy = top + Math.floor(i / cols) * (chh + gap), w = k === 3 && i === 2 ? W - M * 2 : cw;
+        c.save(); c.shadowColor = '#0005'; c.shadowBlur = 34; c.shadowOffsetY = 14; c.fillStyle = '#fff'; rr(c, x, yy, w, chh, 34); c.fill(); c.restore();
+        c.save(); rr(c, x, yy, w, chh, 34); c.clip(); prod(c, e.im, x, yy, w, chh - 50, 34); c.restore();
+        if (e.I.now) pill(c, x + 20, yy + chh - 74, e.I.now, 30, '#16121d', '#fff', 22);
+        if (e.I.off > 0) offBadge(c, x + w - 62, yy + 62, 58, e.I.off, T);
+      });
+      swipe(c, W / 2, H - 116, n > 4 ? '+' + (n - 4) + ' más · Desliza ➜' : 'Desliza para verlas ➜', 36, T.cta, T.ctaInk);
+    },
+    // Lista: encabezado de color y una fila por promoción con foto, precio y descuento. Sirve sola como publicación.
+    lista(c, L, T, o) {
+      const W = PW, H = PH, M = 56, BD = T.band || T.bg, BA = T.bandAcc || T.price, topH = 330;
+      c.fillStyle = '#f6f3ef'; c.fillRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, W, topH); g.addColorStop(0, BD[0]); g.addColorStop(1, BD[1]); c.fillStyle = g; c.fillRect(0, 0, W, topH);
+      brand(c, M + 8, 88, '#ffffff', BA, 38); if (o.store) { font(c, '700', 26, FB); c.textAlign = 'right'; c.fillStyle = '#ffffffcc'; c.fillText('🛒 ' + o.store, W - M - 8, 100); c.textAlign = 'left'; }
+      const ts = fitFont(c, o.title, W - M * 2 - 16, 84, 52); c.fillStyle = '#ffffff'; c.fillText(o.title, M + 8, 214);
+      font(c, '700', 28, FB); c.fillStyle = BA; c.fillText(o.kicker.toUpperCase(), M + 8, 214 + 56); void ts;
+      const k = Math.min(L.length, 5), top = topH - 40, bot = H - 140, gap = 16, rh = Math.min(200, (bot - top - gap * (k - 1)) / k);
+      L.slice(0, k).forEach((e, i) => {
+        const y = top + i * (rh + gap), x = M, w = W - M * 2, th = rh - 24;
+        c.save(); c.shadowColor = '#0002'; c.shadowBlur = 24; c.shadowOffsetY = 8; c.fillStyle = '#fff'; rr(c, x, y, w, rh, 28); c.fill(); c.restore();
+        c.fillStyle = T.soft; rr(c, x + 12, y + 12, th, th, 20); c.fill(); prod(c, e.im, x + 12, y + 12, th, th, 12);
+        c.fillStyle = T.acc; c.beginPath(); c.arc(x + 30, y + 30, 22, 0, 7); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 24); c.fillText(i + 1, x + 30, y + 31); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        const tx = x + th + 40, tw = w - th - 40 - 170;
+        font(c, '600', 30, FB); c.fillStyle = '#16121d'; wrap(c, e.d.title, tw, 2).forEach((l, j) => c.fillText(l, tx, y + 52 + j * 38));
+        let px = tx; if (e.I.now) { font(c, '700', 46); c.fillStyle = T.acc; c.fillText(e.I.now, tx, y + rh - 26); px += c.measureText(e.I.now).width + 16;
+          if (e.I.was) { font(c, '500', 26, FB); c.fillStyle = '#8a8392'; c.fillText(e.I.was, px, y + rh - 30); const ww = c.measureText(e.I.was).width; c.strokeStyle = '#8a8392'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(px - 2, y + rh - 39); c.lineTo(px + ww + 2, y + rh - 39); c.stroke(); px += ww + 16; } }
+        if (e.d.code) { font(c, '700', 20, FB); if (px + c.measureText('🎟️ ' + e.d.code).width + 28 <= tx + tw + 20) pill(c, px, y + rh - 64, '🎟️ ' + e.d.code, 20, '#ffe14d', '#241534', 14); }
+        if (e.I.off > 0) { const bw = 136, bh = 70; c.fillStyle = T.acc; rr(c, x + w - bw - 20, y + (rh - bh) / 2, bw, bh, 18); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 40); c.fillText('-' + e.I.off + '%', x + w - 20 - bw / 2, y + rh / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+      });
+      const more = L.length - k; swipe(c, W / 2, H - 112, (more > 0 ? '+' + more + ' más · ' : '') + 'Desliza y guarda 🔖', 34, '#16121d', '#ffffff');
+    },
+    // Destacada: la mejor promoción en grande, el descuento gigante y las demás en circulitos abajo.
+    destacada(c, L, T, o) {
+      const W = PW, H = PH, M = 64, e = L[0]; fondo(c, W, H, T);
+      brand(c, M, 92, T.ink, T.price, 40); if (o.store) pill(c, W - M, 56, '🛒 ' + o.store, 28, T.chip, T.ink, 24, 'right');
+      fitFont(c, o.title, W - M * 2, 92, 54); c.fillStyle = T.ink; c.fillText(o.title, M, 236);
+      font(c, '700', 30, FB); c.fillStyle = T.price; c.fillText(o.kicker.toUpperCase(), M, 290);
+      const R = 262, cx = W / 2 + 40, cy = 610;
+      c.save(); c.shadowColor = '#0006'; c.shadowBlur = 60; c.shadowOffsetY = 20; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill(); c.restore();
+      c.save(); c.beginPath(); c.arc(cx, cy, R, 0, 7); c.clip(); prod(c, e.im, cx - R, cy - R, R * 2, R * 2, 96); c.restore();
+      if (e.I.off > 0) offBadge(c, M + 120, 450, 112, e.I.off, T);
+      let y = cy + R + 64; font(c, '700', 42); c.fillStyle = T.ink; c.textAlign = 'center'; const tl = wrap(c, e.d.title, W - M * 2 - 40, 1); c.fillText(tl[0], W / 2, y);
+      if (e.I.now) { y += 72; font(c, '700', 64); c.fillStyle = T.price; c.fillText(e.I.now, W / 2, y); }
+      c.textAlign = 'left';
+      const rest = L.slice(1, 5), more = L.length - 1 - rest.length, r = 54, gap = 24, tot = rest.length * (r * 2 + gap) + (more > 0 ? r * 2 + gap : 0) - gap; let x = W / 2 - tot / 2 + r; const by = H - 222;
+      rest.forEach(q => { c.save(); c.shadowColor = '#0005'; c.shadowBlur = 18; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, by, r, 0, 7); c.fill(); c.restore(); c.save(); c.beginPath(); c.arc(x, by, r, 0, 7); c.clip(); prod(c, q.im, x - r, by - r, r * 2, r * 2, 18); c.restore(); x += r * 2 + gap; });
+      if (more > 0) { c.fillStyle = T.chip; c.beginPath(); c.arc(x, by, r, 0, 7); c.fill(); c.fillStyle = T.ink; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 40); c.fillText('+' + more, x, by + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
+      swipe(c, W / 2, H - 120, L.length > 1 ? 'Desliza: ' + L.length + ' ofertas ➜' : 'Desliza ➜', 36, T.cta, T.ctaInk);
+    }
+  };
+  // Última imagen del carrusel: invita a guardar, compartir y seguir.
+  function closing(c, T, o) {
+    const W = PW, H = PH; fondo(c, W, H, T);
+    if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, W / 2 - 110, 120, 220, 220);
+    c.textAlign = 'center'; font(c, '700', 60); c.fillStyle = T.ink; c.fillText('Gervi', W / 2 - c.measureText('Ofertas').width / 2, 420); c.fillStyle = T.price; c.fillText('Ofertas', W / 2 + c.measureText('Gervi').width / 2, 420);
+    font(c, '700', 84); c.fillStyle = T.ink; c.fillText('¿Te gustaron?', W / 2, 590); c.textAlign = 'left';
+    const rows = [['🔖', 'Guarda esta publicación'], ['📤', 'Compártela con quien la necesita'], ['🔔', 'Síguenos para más ofertas cada día']];
+    rows.forEach(([ic, t], i) => { const y = 670 + i * 118, x = 120, w = W - 240; c.fillStyle = T.chip; rr(c, x, y, w, 96, 48); c.fill(); font(c, '700', 44, FB); c.fillStyle = T.ink; c.textBaseline = 'middle'; c.fillText(ic, x + 34, y + 50); font(c, '600', 36, FB); c.fillText(t, x + 110, y + 50); c.textBaseline = 'alphabetic'; });
+    swipe(c, W / 2, 1060, '🔗 Todos los links en la bio', 44, T.cta, T.ctaInk);
+    c.textAlign = 'center'; font(c, '600', 30, FB); c.fillStyle = T.mute; c.fillText(o.site, W / 2, H - 90); font(c, '500', 24, FB); c.fillText('Precios sujetos a cambios', W / 2, H - 48); c.textAlign = 'left';
+  }
+  // Pestaña «desliza» en el borde derecho de cada promoción (menos en la última imagen).
+  const tab = (c, W, H, T, txt) => { const h = 120, y = H * .44; c.save(); c.shadowColor = '#0005'; c.shadowBlur = 20; c.fillStyle = T.cta; rr(c, W - 58, y, 90, h, 30); c.fill(); c.restore(); c.fillStyle = T.ctaInk; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 64, FB); c.fillText('›', W - 30, y + h / 2 - 10); font(c, '700', 20, FB); c.fillText(txt, W - 30, y + h / 2 + 36); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
+  const P = { cover: 'collage', closing: true, title: '', n: 0, auto: 5 };
+  try { const o = JSON.parse(localStorage.getItem('ofx-igp') || '{}'); if (COVERS[o.cover]) P.cover = o.cover; if (typeof o.closing === 'boolean') P.closing = o.closing; } catch (e) {}
+  const saveP = () => { try { localStorage.setItem('ofx-igp', JSON.stringify({ cover: P.cover, closing: P.closing })); } catch (e) {} };
+  const postTitle = n => P.title.trim() || (n === 1 ? 'La oferta de hoy' : 'Top ' + n + ' ofertas de hoy');
+  // Dibuja todas las imágenes del carrusel. Devuelve una lista de lienzos (canvas) de 1080×1350.
+  async function slides(list, settings, o) {
+    o = Object.assign({ cover: P.cover, closing: P.closing }, o || {});
+    const keep = Object.assign({}, st); Object.assign(st, { fmt: 'post', cta: 'bio' }); if (o.lay) st.lay = o.lay; if (o.theme) st.theme = o.theme;
+    const T = THEMES[st.theme], out = [], E = [];
+    try {
+      for (const d of list) { const real = await prepare(d, settings); E.push({ d: deal, im: img, I: info(deal), real }); }
+      const opts = { title: o.title || postTitle(list.length), kicker: 'Elegidas para ti · ' + today(), date: today(), store: E[0] && E[0].I.store, site: location.host + location.pathname.replace(/admin(\.html)?\/?$/, '') };
+      const cv0 = document.createElement('canvas'); cv0.width = PW; cv0.height = PH; COV[o.cover](cv0.getContext('2d'), E, T, opts); out.push(cv0);
+      E.forEach((e, i) => { deal = e.d; img = e.im; const cv = document.createElement('canvas'); draw(cv); const c = cv.getContext('2d'); if (i < E.length - 1 || o.closing) tab(c, PW, PH, T, (i + 2) + '/' + (E.length + 1 + (o.closing ? 1 : 0))); out.push(cv); });
+      if (o.closing) { const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; closing(cv.getContext('2d'), T, opts); out.push(cv); }
+    } finally { Object.assign(st, keep); }
+    out.missing = E.filter(e => !e.real).length;
+    return out;
+  }
+  // Texto para pegar en la publicación: todas las promociones numeradas, un solo link (la bio) y hashtags.
+  function postCaption(list, title) {
+    const N = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+    const L = ['🔥 ' + (title || postTitle(list.length)).toUpperCase() + ' 🔥', 'Desliza ➡️ y guarda 🔖 para no perderlas.', ''];
+    list.forEach((d0, i) => {
+      const d = CZ.showDeal(d0), I = info(d); let t = String(d.title || '').replace(/\s+/g, ' ').trim(); if (t.length > 70) t = t.slice(0, 68).replace(/[\s,.;:-]+\S*$/, '') + '…';
+      L.push((N[i] || (i + 1) + '.') + ' ' + t);
+      const bits = []; if (I.now) bits.push('💰 ' + I.now + (rate ? ' COP' : '') + (I.was ? ' (antes ' + I.was + ')' : '')); if (I.off > 0) bits.push('-' + I.off + '%'); if (bits.length) L.push('    ' + bits.join(' · '));
+      if (d.code) L.push('    🎟️ Código: ' + d.code); if (d.prime_only) L.push('    ⭐ Solo Prime');
+    });
+    L.push('', '🔗 Los links de todas están en la bio: ' + location.host + location.pathname.replace(/admin(\.html)?\/?$/, ''), '', 'Precios sujetos a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.');
+    const cats = [...new Set(list.map(d => CZ.catName ? CZ.catName(d.category) : '').filter(Boolean))].slice(0, 3).map(n => '#' + n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''));
+    L.push(['#gerviofertas', '#ofertas', '#descuentos', '#amazon', '#ofertasdeldia', '#colombia'].concat(cats.filter(h => h.length > 3 && h !== '#otros')).join(' '));
+    return L.join('\n');
+  }
+
   /* ---------- texto para la publicación ---------- */
   function caption(d) {
     const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
@@ -463,7 +588,7 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; st.dockC = p.dockC === 'tema' ? 'tema' : 'blanco'; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; st.dockC = p.dockC === 'tema' ? 'tema' : 'blanco'; if (COVERS[p.cov]) P.cover = p.cov; if (p.end) P.closing = p.end !== 'no'; P.auto = Number(p.n) || 5; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
   let sampleN = 0;
   async function sample(cv, d, o) {
@@ -477,6 +602,114 @@
     const real = await prepare(d, settings);
     render();
     $('ig-note').textContent = real ? 'Vista previa. La imagen final mide ' + FORMATS[st.fmt].w + '×' + FORMATS[st.fmt].h + ' px.' : 'No se pudo cargar la foto del producto; se usa un ícono. Puedes cambiar el link de la imagen en Editar.';
+  }
+
+  /* ---------- ventana de la publicación (carrusel) ---------- */
+  const PG = { list: [], all: [], sets: {}, cvs: [], files: null, n: 0, skip: new Set(), auto: 5 };
+  function postUI() {
+    if ($('dlg-igp')) return $('dlg-igp');
+    const dl = document.createElement('dialog'); dl.id = 'dlg-igp'; dl.className = 'igdlg igp';
+    dl.innerHTML = '<div class="ig-wrap"><div class="ig-prev"><div class="igp-strip" id="igp-strip"></div><div class="igp-dots" id="igp-dots"></div><p class="meta" id="igp-note"></p></div>' +
+      '<div class="ig-side"><h2 style="font-size:20px">🖼️ Publicación para Instagram</h2><p class="meta" id="igp-sub"></p>' +
+      '<fieldset class="ig-opt"><legend>Portada</legend><div class="ig-chips ig-lay" id="igp-cov">' + Object.entries(COVERS).map(([k, t]) => '<button type="button" data-cov="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
+      '<label>Título de la portada<input id="igp-tt" maxlength="40" placeholder="Top 5 ofertas de hoy"></label>' +
+      '<fieldset class="ig-opt"><legend>Colores</legend><div class="ig-chips" id="igp-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
+      '<fieldset class="ig-opt"><legend>Estilo de cada promoción</legend><div class="ig-chips ig-lay" id="igp-lay">' + Object.entries(LAYS).map(([k, t]) => '<button type="button" data-lay="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
+      '<label class="igp-ck"><input type="checkbox" id="igp-end"> Agregar imagen final «¿Te gustaron?»</label>' +
+      '<button type="button" class="btn alt" id="igp-other" hidden>🔄 Cambiar por otras promociones</button>' +
+      '<button type="button" class="btn ig-share" id="igp-sh" disabled>Preparando…</button><p class="meta" style="margin-top:-6px">En el celular abre el menú para compartir con todas las imágenes y el texto ya copiado. En computador las descarga.</p>' +
+      '<div class="ig-acts"><button type="button" class="btn alt" id="igp-dl">⬇️ Descargar imágenes</button><button type="button" class="btn alt" id="igp-cp">📝 Copiar texto</button></div>' +
+      '<label>Texto de la publicación<textarea id="igp-tx" rows="8"></textarea></label>' +
+      '<details class="ig-help"><summary>¿Cómo la publico?</summary><ol><li>Toca <b>Compartir</b> y elige Instagram → <b>Feed</b> (publicación). Si no aparece, descarga las imágenes y en Instagram toca <b>+</b> → Publicación → <b>Seleccionar varias</b>.</li><li>Pega el texto (ya quedó copiado).</li><li>En las publicaciones los links no se pueden tocar: deja tu página en la bio de Instagram.</li></ol></details>' +
+      '<form method="dialog"><button class="btn alt" style="width:100%">Cerrar</button></form></div></div>';
+    document.body.appendChild(dl);
+    let tt = null; const re = () => { saveSt(); saveP(); postRender(); };
+    $('igp-cov').addEventListener('click', e => { const b = e.target.closest('[data-cov]'); if (b) { P.cover = b.dataset.cov; re(); } });
+    $('igp-th').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { st.theme = b.dataset.th; re(); } });
+    $('igp-lay').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (b) { st.lay = b.dataset.lay; re(); } });
+    $('igp-end').addEventListener('change', e => { P.closing = e.target.checked; re(); });
+    $('igp-tt').addEventListener('input', e => { P.title = e.target.value; clearTimeout(tt); tt = setTimeout(postRender, 400); });
+    $('igp-strip').addEventListener('scroll', () => { const s = $('igp-strip'), i = Math.round(s.scrollLeft / Math.max(1, s.clientWidth)); $('igp-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+    $('igp-other').addEventListener('click', () => { PG.list.forEach(d => PG.skip.add(d.id)); const r = autoPick(PG.auto, PG.skip); if (!r.list.length) { PG.skip.clear(); return toast('No hay más promociones nuevas: estas son las que quedan'); } post(r.list, PG.sets, true); });
+    $('igp-sh').addEventListener('click', postShare);
+    $('igp-dl').addEventListener('click', postDownload);
+    $('igp-cp').addEventListener('click', () => copy($('igp-tx').value, 'Texto copiado'));
+    return dl;
+  }
+  async function postRender() {
+    const n = ++PG.n, sh = $('igp-sh'); sh.disabled = true; sh.textContent = 'Preparando…'; PG.files = null;
+    $('igp-cov').querySelectorAll('[data-cov]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cov === P.cover));
+    $('igp-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
+    $('igp-lay').querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === st.lay));
+    $('igp-end').checked = P.closing; $('igp-tt').placeholder = postTitle(PG.list.length);
+    const cvs = await slides(PG.list, PG.sets); if (n !== PG.n) return;
+    PG.cvs = cvs; const strip = $('igp-strip'); strip.innerHTML = ''; cvs.forEach(cv => { const f = document.createElement('div'); f.className = 'igp-slide'; f.appendChild(cv); strip.appendChild(f); });
+    $('igp-dots').innerHTML = cvs.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('');
+    if (!$('igp-tx').dataset.edited) $('igp-tx').value = postCaption(PG.list, P.title.trim());
+    $('igp-note').textContent = cvs.length + ' imágenes de 1080×1350 px. Desliza para verlas.' + (cvs.missing ? ' ' + cvs.missing + (cvs.missing === 1 ? ' foto no cargó' : ' fotos no cargaron') + ' y se usa un ícono.' : '');
+    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png' })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
+    catch (e) { sh.textContent = 'Alguna foto no permite compartir'; }
+  }
+  async function postShare() {
+    if (!PG.files) return; const copied = clip($('igp-tx').value);
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: PG.files })) {
+      try { await copied; await navigator.share({ files: PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    await copied; postDownload();
+  }
+  async function postDownload() {
+    if (!PG.files) return; for (const f of PG.files) { saveBlob(f, f.name); await new Promise(r => setTimeout(r, 350)); }
+    markPosted(); toast(PG.files.length + ' imágenes descargadas ✅');
+  }
+  // Promociones que ya salieron en una publicación. Igual que las historias en lote: se guardan en la base
+  // (tabla ig_posts) y no se repiten hasta que salgan todas. Sin la tabla se guardan en este dispositivo.
+  const POSTED_KEY = 'ofx-igp-done';
+  const localPosted = () => { try { const o = JSON.parse(localStorage.getItem(POSTED_KEY) || '{}'); return new Map(Object.entries(o)); } catch (e) { return new Map(); } };
+  const saveLocal = m => { try { localStorage.setItem(POSTED_KEY, JSON.stringify(Object.fromEntries(m))); } catch (e) {} };
+  const useDb = () => !!(B.opts && B.opts.markPost && B.opts.postOk && B.opts.postOk());
+  const posted = () => useDb() ? B.opts.posted() : localPosted();
+  const markPosted = () => { const ids = PG.list.map(d => d.id); if (useDb()) B.opts.markPost(ids); else { const m = localPosted(), t = new Date().toISOString(); ids.forEach(id => m.set(id, t)); saveLocal(m); } };
+  const resetPosted = ids => { if (useDb()) return B.opts.resetPosts(ids); const m = localPosted(); ids.forEach(id => m.delete(id)); saveLocal(m); };
+  // Publicación automática: elige sola las más candentes (descuento, ahorro, clics, me gusta, código, novedad y urgencia)
+  // entre las que todavía no han salido en una publicación. Cuando ya salieron todas, empieza otra ronda.
+  function autoPick(n, skip) {
+    const old = posted(), H = new Map(PG.all.map(d => [d.id, hotInfo(d)]));
+    const rank = PG.all.slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score);
+    let fresh = rank.filter(d => !old.has(d.id) && !skip.has(d.id)), round = false;
+    if (!fresh.length && !skip.size) { round = true; resetPosted(rank.map(d => d.id)); fresh = rank; }
+    return { list: fresh.slice(0, n), left: fresh.length, round, done: PG.all.filter(d => old.has(d.id)).length };
+  }
+  async function autoPost(all, settings, opts, n) {
+    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; usePref(); PG.all = all || []; PG.auto = n || P.auto || 5; PG.skip = new Set();
+    if (!PG.all.length) return toast('No hay promociones publicadas y vigentes');
+    const r = autoPick(PG.auto, PG.skip);
+    if (!r.list.length) return toast('No quedan promociones nuevas para publicar');
+    if (r.round) toast('Ya habían salido todas en publicaciones: empezamos una nueva ronda 🔁');
+    post(r.list, settings, true);
+  }
+  function autoNote() {
+    const old = posted(), done = PG.all.filter(d => old.has(d.id)).length, left = PG.all.length - done;
+    return ' Elegidas solas: las más candentes que todavía no han salido en una publicación (' + done + ' de ' + PG.all.length + ' ya salieron, quedan ' + left + ').';
+  }
+  async function post(list, settings, auto) {
+    usePref(); PG.isAuto = !!auto; PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
+    const dl = postUI(); $('igp-tt').value = ''; delete $('igp-tx').dataset.edited; $('igp-tx').oninput = e => { e.target.dataset.edited = '1'; };
+    $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > 10 ? ' Se usan las primeras 10.' : '') + (auto ? autoNote() : '');
+    $('igp-other').hidden = !auto;
+    $('igp-strip').innerHTML = '<div class="igp-slide igp-wait">Preparando…</div>'; $('igp-dots').innerHTML = '';
+    if (!dl.open) dl.showModal(); postRender();
+  }
+
+  // Vista previa para Ajustes › Apariencia: solo la portada, con la portada, estilo y colores dados.
+  let coverN = 0;
+  async function sampleCover(cv, list, o) {
+    const n = ++coverN, E = [];
+    for (const d of list.slice(0, 10)) { await prepare(d, o.settings || sets); E.push({ d: deal, im: img, I: info(deal) }); }
+    if (n !== coverN) return;
+    const keep = Object.assign({}, st); if (o.theme) st.theme = o.theme;
+    try { cv.width = PW; cv.height = PH; COV[COVERS[o.cover] ? o.cover : 'collage'](cv.getContext('2d'), E, THEMES[st.theme], { title: postTitle(E.length), kicker: 'Elegidas para ti · ' + today(), date: today(), store: E[0] && E[0].I.store, site: '' }); }
+    finally { Object.assign(st, keep); }
   }
 
   /* ---------- historias en lote ---------- */
@@ -527,6 +760,7 @@
       if (a === 'all') { visibleRows().forEach(d => B.sel.add(d.id)); selPaint(); }
       if (a === 'none') { B.sel.clear(); selPaint(); }
       if (a === 'start') { B.list = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean); if (!B.list.length) return toast('Elige al menos una promoción'); B.i = 0; step(); }
+      if (a === 'post') { const L = [...B.sel].map(id => B.all.find(d => d.id === id)).filter(Boolean); if (!L.length) return toast('Elige al menos una promoción'); post(L, B.sets); }
       if (a === 'share') bShare();
       if (a === 'copy') copy(CZ.withTag(B.list[B.i].link, B.sets.affiliate_tag), 'Link copiado ✅');
       if (a === 'done1') { markDone(B.list[B.i].id); const ok = dl.querySelector('.igb-side'); toast('Marcada como ya subida ✓'); if (ok) b.remove(); }
@@ -587,7 +821,7 @@
       '<div class="igb-fl" id="igb-fl"></div>' +
       '<div class="igb-tools"><button type="button" class="btn alt" data-b="all">Marcar las que se ven</button><button type="button" class="btn alt" data-b="none">Ninguna</button><button type="button" class="btn alt" data-b="markpick" title="Si ya las subiste por tu cuenta">✓ Marcar elegidas como ya subidas</button>' + (nDone ? '<button type="button" class="btn alt" data-b="toggle">' + (B.showAll ? 'Ocultar las ya compartidas' : 'Ver también las ya compartidas (' + nDone + ')') + '</button>' : '') + '</div>' +
       (P.length ? '<div class="igg" id="igg"></div><div id="igg-pg"></div>' +
-        '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button></div></div>'
+        '<div class="igb-dock"><div class="igd-q" id="igd-q"></div><div class="igd-r"><button type="button" class="btn igd-go" data-b="start" id="igd-go">Empezar ▶</button><button type="button" class="linkbtn igd-post" data-b="post" id="igd-post">🖼️ Hacer una publicación con estas</button></div></div>'
         : '<div class="igb-end"><div style="font-size:56px">🎉</div><p>' + (B.all.length ? 'Ya compartiste todas las promociones activas. Cuando publiques nuevas aparecerán aquí.' : 'No hay promociones publicadas y vigentes.') + '</p></div>');
     if (P.length) gridPaint();
   }
@@ -595,7 +829,7 @@
     const g = $('igg'); if (!g) return; const done = doneSet(), P = pool();
     $('igb-fl').innerHTML = FLT.map(f => { const n = P.filter(d => f[2](d, B.H.get(d.id))).length; return n || f[0] === 'all' ? '<button type="button" class="igf' + (B.flt === f[0] ? ' on' : '') + '" data-b="flt" data-f="' + f[0] + '">' + f[1] + ' <i>' + n + '</i></button>' : ''; }).join('');
     const all = visibleRows(), PGr = CZ.pg; PGr.of('igb', all.length, B.flt + '|' + B.q + '|' + B.showAll);
-    const rows = PGr.slice('igb', all); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
+    const rows = PGr.slice('igb', all), postedIds = posted(); if ($('igg-pg')) $('igg-pg').innerHTML = PGr.html('igb', all.length);
     g.innerHTML = rows.length ? rows.map(d => {
       const h = B.H.get(d.id), r = B.rank.get(d.id), heat = Math.round(h.score / B.max * 100), hot = r <= B.top;
       return '<div class="igc' + (hot ? ' hot' : '') + '" data-sel="' + CZ.esc(d.id) + '" role="button" tabindex="0">' +
@@ -603,7 +837,7 @@
         '<div class="igc-pic">' + CZ.pic(d) + (hot ? '<em class="igb-rank">🔥 #' + r + '</em>' : '<em class="igc-r">#' + r + '</em>') + '</div>' +
         '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
         '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
-        '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
+        '<span class="igb-why">' + (postedIds.has(d.id) ? '<i class="igb-post">🖼️ En publicación</i>' : '') + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
         '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
     }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
     selPaint();
@@ -615,6 +849,7 @@
     const save = L.reduce((a, d) => a + (B.H.get(d.id).save || 0), 0);
     if ($('igk-n')) { $('igk-n').innerHTML = n + '<small> historias</small>'; $('igk-s').textContent = n ? '≈ ' + Math.max(1, Math.round(n * 0.75)) + ' min · ahorro ' + pfmt(save) : 'Toca las tarjetas para elegir'; }
     if ($('igd-q')) $('igd-q').innerHTML = n ? L.slice(0, 10).map((d, i) => '<span class="igd-t" title="' + CZ.esc(d.title) + '">' + CZ.pic(d) + '<em>' + (i + 1) + '</em><button type="button" data-b="rm" data-id="' + CZ.esc(d.id) + '" aria-label="Quitar">✕</button></span>').join('') + (n > 10 ? '<span class="igd-more">+' + (n - 10) + '</span>' : '') : '<span class="meta">Aún no eliges ninguna.</span>';
+    const pb = $('igd-post'); if (pb) { pb.hidden = !n; pb.textContent = '🖼️ Hacer una publicación con ' + (n === 1 ? 'esta' : n > 10 ? 'las primeras 10' : 'estas ' + n); }
     const go = $('igd-go'); if (go) { go.textContent = n ? 'Empezar con ' + n + (n === 1 ? ' historia' : ' historias') + ' ▶' : 'Elige al menos una'; go.disabled = !n; }
   }
   async function step() {
@@ -652,5 +887,5 @@
     const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
-  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS };
+  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS, slides, postCaption, post, autoPost, sampleCover, COVERS };
 })();

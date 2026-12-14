@@ -6,7 +6,7 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
-let igOk = true, igShared = new Set();
+let igOk = true, igShared = new Set(), igpOk = true, igPosted = new Map();
 let cals = [], calOk = true;
 let sharesOk = false, statsSig = '';
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
@@ -30,7 +30,7 @@ function apTabSet(k) {
   apTab = k;
   for (const b of $('ap-tabs').children) b.setAttribute('aria-selected', b.dataset.t === k);
   for (const x of $('ap').querySelectorAll('.ap-sec')) x.hidden = x.dataset.t !== k;
-  if (k === 'ig') apExK = 'ig'; else if (k === 'tie' && apExK === 'ig') apExK = 'how';
+  if (k === 'ig') { if (apExK !== 'igp') apExK = 'ig'; } else if (k === 'tie' && (apExK === 'ig' || apExK === 'igp')) apExK = 'how';
   $('ap').dataset.tab = k;
 }
 const AX_PTR = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
@@ -45,6 +45,16 @@ function apHowEx(v) {
 }
 function apEx(t) {
   const ex = $('ap-ex'); if (!ex) return;
+  if (apExK === 'igp') {
+    const C = TH.IGCOVS.find(x => x[0] === t.igCov), K = TH.IGTHS.find(x => x[0] === t.igTh);
+    ex.style.cssText = TH.varsCss(t);
+    ex.innerHTML = '<div class="ap-exh"><b>Ejemplo</b><em>Publicación · portada ' + esc(C ? C[1] : '') + ' · ' + esc(K ? K[1] : '') + '</em><small>carrusel</small></div><div class="ap-exb ap-igx ap-igpx"><canvas id="ap-igcv" width="1080" height="1350"></canvas></div><p class="ap-exc">Así sale la portada con tus promociones más candentes. Al guardar, queda como la portada elegida; en la ventana de la publicación todavía puedes cambiarla.</p>';
+    const L = deals.filter(x => x.status === 'pub' && live(x)).sort((x, y) => (y.image_url ? 1 : 0) - (x.image_url ? 1 : 0) || String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at))).slice(0, Number(t.igN) || 5);
+    if (window.IG && window.IG.sampleCover) window.IG.sampleCover($('ap-igcv'), L.length ? L : [{ id: '__ej', title: 'Audífonos inalámbricos con cancelación de ruido', price_was: 90, price_now: 55, category: 'audio', store: 'Amazon', shipping: 'prime' }], { cover: t.igCov, lay: t.igLay, theme: t.igTh, bg: t.igBg, settings });
+    const row = $('ap-ign').closest('.ap-row');
+    if (matchMedia('(max-width:900px)').matches) { if (ex.previousElementSibling !== row) row.after(ex); } else if (ex.parentNode !== $('ap-side')) $('ap-side').appendChild(ex);
+    return;
+  }
   if (apExK === 'ig') {
     const L = TH.IGLAYS.find(x => x[0] === t.igLay), C = TH.IGTHS.find(x => x[0] === t.igTh), F = TH.IGBGS.find(x => x[0] === t.igBg);
     ex.style.cssText = TH.varsCss(t);
@@ -78,7 +88,7 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-mode', TH.MODES, t.mode); segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto); segs('ap-igl', TH.IGLAYS, t.igLay); segs('ap-igt', TH.IGTHS, t.igTh); segs('ap-igb', TH.IGBGS, t.igBg); segs('ap-igd', TH.IGDOCKS, t.igDock); segs('ap-igdc', TH.IGDOCKCS, t.igDockC); $('ap-igdc').closest('.ap-row').hidden = t.igDock === 'no';
+  segs('ap-mode', TH.MODES, t.mode); segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto); segs('ap-igl', TH.IGLAYS, t.igLay); segs('ap-igt', TH.IGTHS, t.igTh); segs('ap-igb', TH.IGBGS, t.igBg); segs('ap-igd', TH.IGDOCKS, t.igDock); segs('ap-igdc', TH.IGDOCKCS, t.igDockC); segs('ap-igc', TH.IGCOVS, t.igCov); segs('ap-ige', TH.IGENDS, t.igEnd); segs('ap-ign', TH.IGNS, t.igN); $('ap-igdc').closest('.ap-row').hidden = t.igDock === 'no';
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t) + (t.mode === 'auto' ? '' : ';color-scheme:' + t.mode);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
@@ -412,11 +422,13 @@ async function loadAll() {
     db.rpc('share_counts').then(r => r, e => ({ error: e }))
   ]).catch(e => [{ error: e }, { error: e }, { error: e }]);
   const igq = db.from('ig_shares').select('deal_id,shared_at').then(r => r, e => ({ error: e }));
+  const igpq = db.from('ig_posts').select('deal_id,posted_at').then(r => r, e => ({ error: e }));
   const flq = db.from('flyers').select('*').order('position').order('created_at').then(r => r, e => ({ error: e }));
   const caq = db.from('calendario').select('*').order('day').then(r => r, e => ({ error: e }));
-  const [[d, a, s, p, i], [c, st, shq], fl, ig, ca] = await Promise.all([Promise.all(q), soc, flq, igq, caq, dashLoad().catch(() => {}), loadTheme()]);
+  const [[d, a, s, p, i], [c, st, shq], fl, ig, ca, igp] = await Promise.all([Promise.all(q), soc, flq, igq, caq, igpq, dashLoad().catch(() => {}), loadTheme()]);
   calOk = !ca.error; cals = ca.data || [];
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
+  igpOk = !(igp && igp.error); igPosted = new Map(((igp && igp.data) || []).map(r => [r.deal_id, r.posted_at]));
   flyOk = !fl.error; flys = fl.data || [];
   socialOk = !c.error;
   comments = c.data || [];
@@ -1119,6 +1131,7 @@ function renderAdmin() {
     if (!socialOk) miss.push(['social.sql', 'me gusta y comentarios']);
     if (!flyOk) miss.push(['flyers.sql', 'banners de la portada']);
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
+    if (!igpOk) miss.push(['publicaciones.sql', 'promociones que ya salieron en publicaciones de Instagram']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);
@@ -1183,7 +1196,7 @@ const igMarks = {
   mark: async id => { igShared.add(id); if (!igOk) return; const r = await db.from('ig_shares').upsert({ deal_id: id, shared_at: new Date().toISOString() }); if (r.error) toast(humanError(r.error)); },
   unmark: async id => { igShared.delete(id); if (igOk) await db.from('ig_shares').delete().eq('deal_id', id); }
 };
-if (window.IG) window.IG.config(Object.assign({}, igMarks, { pref: () => { const sp = TH.split(themeSaved || TH.cached() || localTheme()), t = TH.clean(sp.panel || sp.store || {}); return { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock, dockC: t.igDockC }; } }));
+if (window.IG) window.IG.config(Object.assign({}, igMarks, { pref: () => { const sp = TH.split(themeSaved || TH.cached() || localTheme()), t = TH.clean(sp.panel || sp.store || {}); return { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock, dockC: t.igDockC, cov: t.igCov, end: t.igEnd, n: t.igN }; } }));
 // Las marcas que quedaron guardadas solo en este navegador pasan a la base de datos.
 let igMigrated = false;
 async function igMigrate() {
@@ -1393,7 +1406,15 @@ $('dlg-ren').addEventListener('close', async () => {
   else toast('📅 ' + ok + (ok === 1 ? ' promoción renovada' : ' promociones renovadas') + ' hasta el ' + dShort(exp));
   if (ok) { db.rpc('log_action', { msg: 'Renovó la fecha de ' + ok + (ok === 1 ? ' promoción' : ' promociones') + ' hasta el ' + exp }); notifyDeals(); await loadAll(); renderAdmin(); }
 });
-$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
+// Publicaciones: igual que las historias, se guarda en la base cuáles ya salieron para no repetirlas.
+const igpMarks = {
+  posted: () => igPosted, postOk: () => igpOk,
+  markPost: async ids => { const t = new Date().toISOString(); ids.forEach(id => igPosted.set(id, t)); if (!igpOk) return; const r = await db.from('ig_posts').upsert(ids.map(id => ({ deal_id: id, posted_at: t }))); if (r.error) toast(humanError(r.error)); },
+  unmarkPost: async id => { igPosted.delete(id); if (igpOk) await db.from('ig_posts').delete().eq('deal_id', id); },
+  resetPosts: async ids => { ids.forEach(id => igPosted.delete(id)); if (igpOk && ids.length) await db.from('ig_posts').delete().in('deal_id', ids); }
+};
+$('ig-post').addEventListener('click', () => { if (window.IG && window.IG.autoPost) window.IG.autoPost(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ stats: dstats }, igpMarks)); });
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks, igpMarks)); });
 // Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
 const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
 const IGI = {
@@ -1569,7 +1590,7 @@ $('ap').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv') || b.closest('.ap-ex')) return;
   if (b.closest('#ap-tabs')) { apTabSet(b.dataset.t); apRender(); return; }
   const t = apDraft;
-  if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc'; else if (b.closest('#ap-igl') || b.closest('#ap-igt') || b.closest('#ap-igb') || b.closest('#ap-igd') || b.closest('#ap-igdc')) apExK = 'ig';
+  if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc'; else if (b.closest('#ap-igl') || b.closest('#ap-igt') || b.closest('#ap-igb') || b.closest('#ap-igd') || b.closest('#ap-igdc')) apExK = 'ig'; else if (b.closest('#ap-igc') || b.closest('#ap-ige') || b.closest('#ap-ign')) apExK = 'igp';
   if (b.closest('#ap-scope')) t.scope = b.dataset.v;
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-mode')) t.mode = b.dataset.v;
@@ -1583,6 +1604,9 @@ $('ap').addEventListener('click', e => {
   else if (b.closest('#ap-igb')) t.igBg = b.dataset.v;
   else if (b.closest('#ap-igd')) t.igDock = b.dataset.v;
   else if (b.closest('#ap-igdc')) t.igDockC = b.dataset.v;
+  else if (b.closest('#ap-igc')) t.igCov = b.dataset.v;
+  else if (b.closest('#ap-ige')) t.igEnd = b.dataset.v;
+  else if (b.closest('#ap-ign')) t.igN = b.dataset.v;
   else return;
   apRender();
 });
@@ -1593,7 +1617,7 @@ async function saveTheme(nt, msg) {
   if (nt) nt = Object.assign({}, nt, { scope: undefined });
   const t = pn || st ? { panel: sc === 'store' ? sp.panel : nt, store: sc === 'panel' ? sp.store : nt } : null;
   // La guía de la tienda vale igual sin importar a qué se aplique el tema.
-  if (t && nt) for (const k of ['panel', 'store']) if (t[k]) t[k] = Object.assign({}, t[k], { howto: nt.howto, igLay: nt.igLay, igTh: nt.igTh, igBg: nt.igBg, igDock: nt.igDock, igDockC: nt.igDockC });
+  if (t && nt) for (const k of ['panel', 'store']) if (t[k]) t[k] = Object.assign({}, t[k], { howto: nt.howto, igLay: nt.igLay, igTh: nt.igTh, igBg: nt.igBg, igDock: nt.igDock, igDockC: nt.igDockC, igCov: nt.igCov, igEnd: nt.igEnd, igN: nt.igN });
   if (themeMissing) { try { t ? localStorage.setItem('ofx-theme-local', JSON.stringify(t)) : localStorage.removeItem('ofx-theme-local'); } catch (e) {} }
   else {
     const { error } = await db.from('settings').update({ theme: t, updated_at: new Date().toISOString() }).eq('id', 1);

@@ -570,13 +570,17 @@
   const HOWTOS = [['a', 'Guía completa'], ['b', 'Dentro de la publicación'], ['c', 'Paso a paso']];
   const MODES = [['light', 'Claro'], ['dark', 'Oscuro'], ['auto', 'Automático']];
   const NOTICES = [['a', 'Aviso limpio'], ['b', 'Tarjeta con producto'], ['c', 'Dentro de Publicar']];
-  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a', menu: '0', howto: 'a', mode: 'light', igLay: 'bloque', igTh: 'morado', igDock: 'cupon', igDockC: 'blanco', igBg: 'limpio' };
+  const THEME_DEF = { scope: 'panel', preset: 'gervi', main: '#6d28d9', accent: '#f59e0b', btn: 'grad', corner: 'round', notice: 'a', menu: '0', howto: 'a', mode: 'light', igLay: 'bloque', igTh: 'morado', igDock: 'cupon', igDockC: 'blanco', igBg: 'limpio', igCov: 'collage', igEnd: 'si', igN: '5' };
   // Imagen de Instagram: estilo y colores que vienen elegidos (se pueden cambiar en Ajustes › Apariencia).
   const IGLAYS = [['clasico', 'Clásico'], ['minimal', 'Minimal'], ['bloque', 'Bloque'], ['tarjeta', 'Tarjeta']];
   const IGBGS = [['limpio', 'Limpio'], ['degradado', 'Degradado'], ['color', 'Color']];
   const IGDOCKS = [['cupon', 'Cupón'], ['tecla', 'Tecla 3D'], ['inclinado', 'Inclinado'], ['no', 'Sin botón']];
   const IGDOCKCS = [['blanco', 'Blanco'], ['tema', 'Color del tema']];
   const IGTHS = [['morado', 'Morado'], ['fuego', 'Fuego'], ['noche', 'Noche'], ['claro', 'Claro']];
+  // Publicaciones (carrusel): portada, imagen final y cuántas promociones elige sola la «Publicación del día».
+  const IGCOVS = [['collage', 'Collage'], ['lista', 'Lista'], ['destacada', 'Destacada']];
+  const IGENDS = [['si', 'Con imagen final'], ['no', 'Sin imagen final']];
+  const IGNS = [['3', '3'], ['5', '5'], ['7', '7'], ['10', '10']];
   const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
   const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
   const inkOn = h => lum(h) > .4 ? '#151019' : '#ffffff';
@@ -588,6 +592,7 @@
     if (!HOWTOS.some(c => c[0] === t.howto)) t.howto = THEME_DEF.howto;
     if (!MODES.some(c => c[0] === t.mode)) t.mode = THEME_DEF.mode;
     if (!IGLAYS.some(c => c[0] === t.igLay)) t.igLay = THEME_DEF.igLay; if (!IGTHS.some(c => c[0] === t.igTh)) t.igTh = THEME_DEF.igTh; if (!IGBGS.some(c => c[0] === t.igBg)) t.igBg = THEME_DEF.igBg; if (!IGDOCKS.some(c => c[0] === t.igDock)) t.igDock = THEME_DEF.igDock; if (!IGDOCKCS.some(c => c[0] === t.igDockC)) t.igDockC = THEME_DEF.igDockC;
+    if (!IGCOVS.some(c => c[0] === t.igCov)) t.igCov = THEME_DEF.igCov; if (!IGENDS.some(c => c[0] === t.igEnd)) t.igEnd = THEME_DEF.igEnd; t.igN = String(t.igN || ''); if (!IGNS.some(c => c[0] === t.igN)) t.igN = THEME_DEF.igN;
     t.menu = String(t.menu == null ? '0' : t.menu); if (!MENUS.some(c => c[0] === t.menu)) t.menu = THEME_DEF.menu;
     t.scope = ['all', 'store'].includes(t.scope) ? t.scope : 'panel'; return t;
   };
@@ -655,6 +660,6 @@
     return { missing: false, theme: t };
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
-  const theme = { split: themeSplit, THEMES, BTNS, CORNERS, MODES, IGLAYS, IGTHS, IGBGS, IGDOCKS, IGDOCKCS, isDark, NOTICES, MENUS, HOWTOS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
+  const theme = { split: themeSplit, THEMES, BTNS, CORNERS, MODES, IGLAYS, IGTHS, IGBGS, IGDOCKS, IGDOCKCS, IGCOVS, IGENDS, IGNS, isDark, NOTICES, MENUS, HOWTOS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
   window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, SUBS, SUBK, subOf, subName, catPickSync, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();
