@@ -10,7 +10,7 @@
     morado: { name: 'Morado', acc: '#7c3aed', soft: '#f3ecff', bg: ['#5b2d8c', '#2a1640', '#160b24'], glow: ['#c13dff55', '#ff3d8b44'], ink: '#ffffff', mute: '#d9c8ee', price: '#ffe14d', badge: '#e8293f', badgeInk: '#ffffff', cta: '#ffb020', ctaInk: '#241534', chip: '#ffffff22', dots: '#ffffff14' },
     fuego: { name: 'Fuego', acc: '#e8293f', soft: '#fff0ea', bg: ['#ff7a1a', '#e8293f', '#8e0f2a'], glow: ['#ffe14d66', '#ff3d8b55'], ink: '#ffffff', mute: '#ffe3d1', price: '#fff3a0', badge: '#ffe14d', badgeInk: '#a3112b', cta: '#ffffff', ctaInk: '#c2122f', chip: '#00000026', dots: '#ffffff1c' },
     noche: { name: 'Noche', acc: '#2747d6', soft: '#eaf0ff', bg: ['#1b2a6b', '#0e1538', '#070a1c'], glow: ['#3dd6ff44', '#7b5cff55'], ink: '#ffffff', mute: '#b9c4ee', price: '#5ef2c2', badge: '#5ef2c2', badgeInk: '#08122e', cta: '#5ef2c2', ctaInk: '#08122e', chip: '#ffffff1f', dots: '#ffffff12' },
-    claro: { name: 'Claro', acc: '#e8293f', soft: '#fff4e8', bg: ['#fffaf2', '#ffe9d2', '#ffd9b8'], glow: ['#ffb02055', '#ff3d8b33'], ink: '#241534', mute: '#6b5a73', price: '#e8293f', badge: '#241534', badgeInk: '#ffe14d', cta: '#e8293f', ctaInk: '#ffffff', chip: '#2415340f', dots: '#2415340d' }
+    claro: { name: 'Claro', acc: '#e8293f', soft: '#fff1e4', bg: ['#fff7ee', '#ffe2c6', '#ffbf96'], glow: ['#ff8a3d55', '#ff3d8b40'], band: ['#ff7a3d', '#e8293f'], bandAcc: '#ffe14d', ink: '#241534', mute: '#6b5a73', price: '#e8293f', badge: '#241534', badgeInk: '#ffe14d', cta: '#e8293f', ctaInk: '#ffffff', chip: '#2415340f', dots: '#2415340d' }
   };
   const CTAS = { enlace: 'Toca el enlace 👇', bio: 'Link en la bio 🔗', desliza: 'Desliza hacia arriba ⬆️', dm: 'Escríbenos "QUIERO" 💬' };
   const LAYS = { clasico: 'Clásico', minimal: 'Minimal', bloque: 'Bloque', tarjeta: 'Tarjeta' };
@@ -162,6 +162,22 @@
   };
   // Foto centrada dentro de un recuadro (con margen).
   const photo = (c, x, y, w, h, pad) => { if (!img) return null; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s, r = { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih }; c.drawImage(img, r.x, r.y, iw, ih); return r; };
+  // Quita el fondo blanco de la foto (lo vuelve transparente) para que el producto quede integrado al fondo elegido.
+  // Se hace pixel a pixel una sola vez por foto; funciona igual en todos los teléfonos (antes se usaba «multiplicar», que algunos no dibujan).
+  let cutKey = null, cutImg = null;
+  const cutout = im => {
+    if (!im) return im; if (cutKey === im) return cutImg || im;
+    cutKey = im; cutImg = null;
+    try {
+      const s = Math.min(1, 1000 / Math.max(im.width, im.height)), w = Math.max(1, Math.round(im.width * s)), h = Math.max(1, Math.round(im.height * s));
+      if (w < 8 || h < 8) return im;
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+      const D = x.getImageData(0, 0, w, h), p = D.data;
+      for (let i = 0; i < p.length; i += 4) { const m = Math.min(p[i], p[i + 1], p[i + 2]); if (m >= 248) p[i + 3] = 0; else if (m > 228) p[i + 3] = Math.round(p[i + 3] * (248 - m) / 20); }
+      x.putImageData(D, 0, 0); cutImg = cv;
+    } catch (e) { cutImg = null; }
+    return cutImg || im;
+  };
   // «Escenario» para la foto: luz suave, un círculo del color del tema detrás y sombra en el piso.
   // La foto se mezcla (multiplicar): el fondo blanco de las fotos de Amazon desaparece y el producto queda integrado, sin verse pegado.
   const stage = (c, x, y, w, h, T, pad) => {
@@ -173,7 +189,7 @@
     else { c.fillStyle = T.acc; c.globalAlpha = .3; c.fillRect(x, y, w, h); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.globalAlpha = .55; c.fillRect(x, y, w, h); c.globalAlpha = 1; }
     let r = null; if (img) { const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height); r = { w: img.width * s, h: img.height * s }; r.x = x + (w - r.w) / 2; r.y = y + (h - r.h) / 2; }
     if (r) { const fy = Math.min(y + h - 14, r.y + r.h * .95), fw = r.w * .4; const sg = c.createRadialGradient(cx, fy, 0, cx, fy, fw); sg.addColorStop(0, '#00000026'); sg.addColorStop(1, '#00000000'); c.save(); c.translate(cx, fy); c.scale(1, .14); c.translate(-cx, -fy); c.fillStyle = sg; c.beginPath(); c.arc(cx, fy, fw, 0, 7); c.fill(); c.restore(); }
-    c.globalCompositeOperation = 'multiply'; photo(c, x, y, w, h, pad); c.restore();
+    const keepImg = img; img = cutout(img); photo(c, x, y, w, h, pad); img = keepImg; c.restore();
   };
   const brand = (c, x, y, ink, acc, size) => { if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, x - 4, y - size * .9, size * 1.5, size * 1.5); font(c, '700', size); c.textAlign = 'left'; c.fillStyle = ink; c.fillText('Gervi', x + size * 1.5, y + size * .35); c.fillStyle = acc; c.fillText('Ofertas', x + size * 1.5 + c.measureText('Gervi').width, y + size * .35); };
   // Etiqueta de arriba: flash (amarilla con rayo) o la urgencia normal.
@@ -235,16 +251,16 @@
     bloque(c, d, T, W, H, story) {
       const I = info(d), A = T.acc, M = 70, ink = '#16121d', mute = '#6f6878';
       const topH = story ? 640 : 430, pw = story ? 470 : 330, px = W - M - pw, py = topH - pw * (story ? .5 : .62);
-      const g = c.createLinearGradient(0, 0, W, topH); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = g; c.fillRect(0, 0, W, topH);
-      let y = story ? 100 : 66; brand(c, M, y, '#ffffff', T.price, 40);
+      const g = c.createLinearGradient(0, 0, W, topH); const BD = T.band || T.bg, BA = T.bandAcc || T.price; g.addColorStop(0, BD[0]); g.addColorStop(1, BD[1]); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = g; c.fillRect(0, 0, W, topH);
+      let y = story ? 100 : 66; brand(c, M, y, '#ffffff', BA, 40);
       if (I.store) { font(c, '700', 28, FB); c.textAlign = 'right'; c.fillStyle = '#ffffffcc'; c.fillText('🛒 ' + I.store, W - M, y + 14); c.textAlign = 'left'; }
-      y += story ? 70 : 46; topTag(c, d, I, M, y, story ? 32 : 26, '#ffffff', T.bg[1]);
+      y += story ? 70 : 46; topTag(c, d, I, M, y, story ? 32 : 26, '#ffffff', BD[1]);
       y += story ? 96 : 70;
       // Descuento gigante a la izquierda, sin chocar con la foto
       const maxW = px - M - 24; let fs = story ? 220 : 160; const big0 = I.off > 0 ? '−' + I.off + '%' : (I.now || '¡Oferta!');
       font(c, '700', fs); while (c.measureText(big0).width > maxW && fs > 60) { fs -= 6; font(c, '700', fs); }
       c.fillStyle = '#ffffff'; c.fillText(big0, M - 4, y + fs * .82);
-      if (I.off > 0) { font(c, '700', story ? 32 : 26, FB); c.fillStyle = T.price; c.fillText('DE DESCUENTO', M, y + fs * .82 + (story ? 54 : 42)); }
+      if (I.off > 0) { font(c, '700', story ? 32 : 26, FB); c.fillStyle = BA; c.fillText('DE DESCUENTO', M, y + fs * .82 + (story ? 54 : 42)); }
       c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); c.save(); rr(c, px, py, pw, pw, 44); c.clip(); stage(c, px, py, pw, pw, T, 40); c.restore();
       const reserve = story ? 250 : 0, ctaH = story ? 108 : 88;
       y = Math.max(py + pw, topH) + (story ? 46 : 30);
@@ -406,7 +422,11 @@
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
   const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
-  async function sample(cv, d, o) { const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story' }); try { await prepare(d, o.settings || sets); draw(cv); } finally { Object.assign(st, keep); } }
+  let sampleN = 0;
+  async function sample(cv, d, o) {
+    const n = ++sampleN; await prepare(d, o.settings || sets); if (n !== sampleN) return; // solo dibuja el último pedido
+    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story' }); try { draw(cv); } finally { Object.assign(st, keep); }
+  }
   async function open(d, settings) {
     usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
     $('ig-fmt').value = st.fmt; $('ig-cta').value = st.cta; $('ig-link').value = st.link;
