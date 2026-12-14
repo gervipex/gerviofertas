@@ -2434,3 +2434,17 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
  #fa label:has(#a-code),#fa label:has(#a-coff){grid-column:span 3}
 }
 @media(max-width:699px){.catpick .cp-br{display:none}.catpick{order:0}#fa label:has(#a-exp){grid-column:1/-1}.catpick .cp-g{display:grid;grid-template-columns:1fr 1fr}.catpick .cp-l{grid-template-columns:1fr 1fr}.catpick .cp-b.sm{font-size:12.5px}}
+/* Botones de categoría y subcategoría compactos, con ícono */
+.catpick{gap:6px}
+.catpick .cp-g{gap:6px}
+.catpick .cp-g .cp-b{min-height:34px;padding:4px 10px;font-size:13.5px;border-radius:10px;gap:6px}
+.catpick .cp-br{margin-bottom:-6px}
+.catpick .cp-b .ci{width:18px;height:18px}.catpick .cp-b .ci svg{width:16px;height:16px}
+.catpick .cp-s{padding:8px 10px}
+.catpick .cp-h{margin-bottom:6px}
+.catpick .cp-l{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.catpick .cp-b.sm{justify-content:flex-start;text-align:left;min-height:32px;padding:3px 9px 3px 6px;border-radius:9px;font-size:13px;gap:6px}
+.catpick .cp-b.sm .cp-e{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:6px;background:light-dark(#f3f0fa,#2a2140);font-size:14px;line-height:1}
+.catpick .cp-b.sm .cp-n{min-width:0;line-height:1.15}
+.catpick .cp-b.sm[aria-pressed=true] .cp-e{background:#7c3aed;filter:none}
+@media(max-width:699px){.catpick .cp-g .cp-b{justify-content:flex-start;font-size:13px}.catpick .cp-l{grid-template-columns:1fr 1fr}.catpick .cp-b.sm{font-size:12.5px}}

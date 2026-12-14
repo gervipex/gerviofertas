@@ -131,7 +131,7 @@
     for (const b of box.querySelectorAll('[data-cpg]')) b.setAttribute('aria-pressed', b.dataset.cpg === g);
     const G = GROUPS.find(x => x[0] === g), s = $(p + '-cps');
     s.hidden = !G;
-    if (G) s.innerHTML = '<div class="cp-h"><b>Subcategoría de ' + G[1] + '</b>' + (k ? '<span class="cp-ok">✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name + '</span>' : '') + '</div><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '">' + (x[0] === k ? '✓ ' : '') + x[1] + '</button>').join('') + '</div>';
+    if (G) s.innerHTML = '<div class="cp-h"><b>Subcategoría de ' + G[1] + '</b>' + (k ? '<span class="cp-ok">✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name + '</span>' : '') + '</div><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '"><span class="cp-e" aria-hidden="true">' + x[2] + '</span><span class="cp-n">' + x[1] + '</span></button>').join('') + '</div>';
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cpg],[data-cps]'); if (!b) return;
