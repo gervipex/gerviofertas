@@ -2493,3 +2493,7 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
  #fa .imgpick,#fa #a-bank{order:7}
  #fa #a-err{order:8}#fa .acts{order:9}
 }
+/* Un poco más de alto, parejo arriba y abajo */
+.catpick .cp-g .cp-b{min-height:32px;padding:5px 9px}
+.catpick .cp-b.sm{min-height:30px;padding:4px 9px 4px 4px}
+@media(max-width:699px){.catpick .cp-g .cp-b{min-height:32px}}
