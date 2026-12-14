@@ -16,7 +16,7 @@
   const LAYS = { clasico: 'Clásico', minimal: 'Minimal', bloque: 'Bloque', tarjeta: 'Tarjeta' };
   const FORMATS = { story: { w: 1080, h: 1920, name: 'Historia 9:16' }, post: { w: 1080, h: 1350, name: 'Publicación 4:5' } };
 
-  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'store', lay: 'clasico' }, imgKey = '', ready = null;
+  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'store', lay: 'clasico', bg: 'limpio' }, imgKey = '', ready = null;
   try { const o = JSON.parse(localStorage.getItem('ofx-ig') || '{}'); for (const k of Object.keys(st)) if (typeof o[k] === 'string') st[k] = o[k]; if (o.v !== 2) st.link = 'store'; } catch (e) {}
   if (!THEMES[st.theme]) st.theme = 'morado'; if (!CTAS[st.cta]) st.cta = 'enlace'; if (!FORMATS[st.fmt]) st.fmt = 'story'; if (!LAYS[st.lay]) st.lay = 'clasico';
   const saveSt = () => { try { localStorage.setItem('ofx-ig', JSON.stringify(Object.assign({ v: 2 }, st))); } catch (e) {} };
@@ -161,7 +161,20 @@
     return { off, now, was, save, tag, with: CZ.withTxt(d) || '', store: d._hmeta ? '' : d.store || 'Amazon', facts: facts(d) };
   };
   // Foto centrada dentro de un recuadro (con margen).
-  const photo = (c, x, y, w, h, pad) => { if (!img) return; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s; c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); };
+  const photo = (c, x, y, w, h, pad) => { if (!img) return null; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s, r = { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih }; c.drawImage(img, r.x, r.y, iw, ih); return r; };
+  // «Escenario» para la foto: luz suave, un círculo del color del tema detrás y sombra en el piso.
+  // La foto se mezcla (multiplicar): el fondo blanco de las fotos de Amazon desaparece y el producto queda integrado, sin verse pegado.
+  const stage = (c, x, y, w, h, T, pad) => {
+    const mode = st.bg || 'limpio';
+    c.save(); rr(c, x, y, w, h, 0); c.clip();
+    const cx = x + w / 2; pad = Math.round(pad * .55);
+    if (mode === 'limpio') { c.fillStyle = '#ffffff'; c.fillRect(x, y, w, h); }
+    else if (mode === 'degradado') { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, T.soft); g.addColorStop(1, '#ffffff'); c.fillStyle = g; c.fillRect(x, y, w, h); }
+    else { c.fillStyle = T.acc; c.globalAlpha = .3; c.fillRect(x, y, w, h); c.globalAlpha = 1; c.fillStyle = '#ffffff'; c.globalAlpha = .55; c.fillRect(x, y, w, h); c.globalAlpha = 1; }
+    let r = null; if (img) { const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height); r = { w: img.width * s, h: img.height * s }; r.x = x + (w - r.w) / 2; r.y = y + (h - r.h) / 2; }
+    if (r) { const fy = Math.min(y + h - 14, r.y + r.h * .95), fw = r.w * .4; const sg = c.createRadialGradient(cx, fy, 0, cx, fy, fw); sg.addColorStop(0, '#00000026'); sg.addColorStop(1, '#00000000'); c.save(); c.translate(cx, fy); c.scale(1, .14); c.translate(-cx, -fy); c.fillStyle = sg; c.beginPath(); c.arc(cx, fy, fw, 0, 7); c.fill(); c.restore(); }
+    c.globalCompositeOperation = 'multiply'; photo(c, x, y, w, h, pad); c.restore();
+  };
   const brand = (c, x, y, ink, acc, size) => { if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, x - 4, y - size * .9, size * 1.5, size * 1.5); font(c, '700', size); c.textAlign = 'left'; c.fillStyle = ink; c.fillText('Gervi', x + size * 1.5, y + size * .35); c.fillStyle = acc; c.fillText('Ofertas', x + size * 1.5 + c.measureText('Gervi').width, y + size * .35); };
   // Etiqueta de arriba: flash (amarilla con rayo) o la urgencia normal.
   const topTag = (c, d, I, x, y, size, bg, ink, align) => {
@@ -207,7 +220,7 @@
       const ch = chipsH(c, I.facts, W - M * 2, story ? 30 : 26), big = story ? 136 : 108;
       const bottom = tl.length * tlh + 30 + (I.now ? big + (I.was ? big * .5 : 0) + (I.with ? big * .36 : 0) + 30 : 0) + (ch ? ch + 34 : 0) + (d.code ? (story ? 104 : 90) + 30 : 0) + ctaH + 40 + reserve + (story ? 60 : 84);
       const ph = Math.max(360, H - y - bottom);
-      c.fillStyle = '#efece7'; rr(c, M, y, W - M * 2, ph, 40); c.fill(); photo(c, M, y, W - M * 2, ph, 60);
+      c.save(); rr(c, M, y, W - M * 2, ph, 40); c.clip(); stage(c, M, y, W - M * 2, ph, T, 64); c.restore();
       topTag(c, d, I, M + 28, y + 28, story ? 30 : 26, ink, '#ffffff');
       if (I.off > 0) { const r = story ? 112 : 92, cx = W - M - r + 10, cy = y + ph - r + 10; c.save(); c.shadowColor = A + '66'; c.shadowBlur = 30; c.fillStyle = A; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.restore(); c.fillStyle = '#fff'; c.textAlign = 'center'; font(c, '700', r * .62); c.fillText('−' + I.off + '%', cx, cy + r * .16); font(c, '700', r * .2, FB); c.fillText('DESCUENTO', cx, cy + r * .5); c.textAlign = 'left'; }
       y += ph + 40;
@@ -232,7 +245,7 @@
       font(c, '700', fs); while (c.measureText(big0).width > maxW && fs > 60) { fs -= 6; font(c, '700', fs); }
       c.fillStyle = '#ffffff'; c.fillText(big0, M - 4, y + fs * .82);
       if (I.off > 0) { font(c, '700', story ? 32 : 26, FB); c.fillStyle = T.price; c.fillText('DE DESCUENTO', M, y + fs * .82 + (story ? 54 : 42)); }
-      c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); photo(c, px, py, pw, pw, 36);
+      c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); c.save(); rr(c, px, py, pw, pw, 44); c.clip(); stage(c, px, py, pw, pw, T, 40); c.restore();
       const reserve = story ? 250 : 0, ctaH = story ? 108 : 88;
       y = Math.max(py + pw, topH) + (story ? 46 : 30);
       font(c, '700', story ? 54 : 44); const tl = wrap(c, d.title, W - M * 2, 2), tlh = story ? 64 : 52;
@@ -252,19 +265,19 @@
       topTag(c, d, I, W - 70, y - 30, story ? 28 : 24, T.ink, T.bg[1], 'right');
       y += story ? 66 : 46;
       const reserve = story ? 250 : 0, ctaH = story ? 108 : 92, X = 56, CW = W - X * 2, P = 44;
-      font(c, '700', story ? 54 : 46); const tl = wrap(c, d.title, CW - P * 2, story ? 3 : 2), tlh = story ? 62 : 54;
+      font(c, '700', story ? 52 : 44); const tl = wrap(c, d.title, CW - P * 2, 2), tlh = story ? 60 : 52;
       const big = story ? 130 : 100, ch = chipsH(c, I.facts, CW - P * 2, story ? 28 : 24), codeH = d.code ? (story ? 118 : 100) : 0;
       const inner = tl.length * tlh + 24 + (I.now ? big + (I.was ? big * .5 : 0) + (I.with ? big * .36 : 0) + 24 : 0) + (ch ? ch + 24 : 0);
       const CH = H - y - reserve - ctaH - (story ? 90 : 96) - 30;
       const ph = Math.max(300, CH - inner - codeH - P * 2);
       c.save(); c.shadowColor = '#0007'; c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = '#ffffff'; rr(c, X, y, CW, CH, 48); c.fill(); c.restore();
       c.save(); rr(c, X, y, CW, CH, 48); c.clip();
-      c.fillStyle = '#f3f1ee'; c.fillRect(X, y, CW, ph); photo(c, X, y, CW, ph, 50);
+      stage(c, X, y, CW, ph, T, 60);
       if (I.off > 0) { c.save(); c.translate(X + CW, y); c.rotate(Math.PI / 4); const rh = story ? 84 : 70; c.fillStyle = A; c.fillRect(-260, 118, 520, rh); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', story ? 46 : 38); c.fillText('−' + I.off + '%', 0, 118 + rh / 2 + 2); c.restore(); }
       c.restore();
       if (I.store) pill(c, X + 24, y + ph - 70, '🛒 ' + I.store, 26, '#ffffffee', ink, 22);
       let iy = y + ph + P - 6; const ix = X + P;
-      c.fillStyle = ink; font(c, '700', story ? 54 : 46); tl.forEach((l, i) => c.fillText(l, ix, iy + tlh * (i + 1) - 12)); iy += tl.length * tlh + 24;
+      c.fillStyle = ink; font(c, '700', story ? 52 : 44); tl.forEach((l, i) => c.fillText(l, ix, iy + tlh * (i + 1) - 12)); iy += tl.length * tlh + 24;
       if (I.now) iy += priceBlock(c, I, ix, iy, A, mute, '#0a7d43', big) + 24;
       if (ch) { chipsRow(c, I.facts, ix, iy, CW - P * 2, story ? 28 : 24, T.soft, ink); iy += ch + 24; }
       if (d.code) { // talón del cupón con perforación
@@ -391,9 +404,9 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
-  async function sample(cv, d, o) { const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, fmt: o.fmt || 'story' }); try { await prepare(d, o.settings || sets); draw(cv); } finally { Object.assign(st, keep); } }
+  async function sample(cv, d, o) { const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story' }); try { await prepare(d, o.settings || sets); draw(cv); } finally { Object.assign(st, keep); } }
   async function open(d, settings) {
     usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
     $('ig-fmt').value = st.fmt; $('ig-cta').value = st.cta; $('ig-link').value = st.link;

@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/panel-180.png"><link rel="manifest" href="manifest-panel.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gervi Panel"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#241534">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261214ig2">
-<link rel="stylesheet" href="css/login.css?v=20261214ig2">
+<link rel="stylesheet" href="css/site.css?v=20261214ap1">
+<link rel="stylesheet" href="css/login.css?v=20261214ap1">
 </head>
 <body class="adm">
 
@@ -230,17 +230,27 @@
     <div class="ap-h"><h2>Apariencia</h2><p class="meta" id="ap-note" style="margin:0">Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.</p></div>
     <div class="ap-g">
      <div class="ap-f">
-      <div class="ap-row"><span class="ap-l">Aplicar a</span><div class="seg" id="ap-scope"><button type="button" data-v="panel">Solo el panel</button><button type="button" data-v="store">Solo la tienda</button><button type="button" data-v="all">Panel y tienda</button></div></div>
-      <div class="ap-row"><span class="ap-l">Tema de colores</span><div class="ap-th" id="ap-th"></div></div>
-      <div class="ap-row"><span class="ap-l">Colores a tu gusto</span><div class="ap-cc"><label>Principal<input type="color" id="ap-m"></label><label>Acento<input type="color" id="ap-a"></label></div></div>
-      <div class="ap-row"><span class="ap-l">Modo <small class="meta">Automático sigue el modo claro u oscuro de cada teléfono</small></span><div class="seg" id="ap-mode"></div></div>
-      <div class="ap-row"><span class="ap-l">Estilo de botones</span><div class="seg" id="ap-btn"></div></div>
-      <div class="ap-row"><span class="ap-l">Esquinas</span><div class="seg" id="ap-cor"></div></div>
-      <div class="ap-row"><span class="ap-l">Estilo del menú <small class="meta">se ve al instante en el menú</small></span><div class="seg ap-wrap" id="ap-menu"></div></div>
-      <div class="ap-row"><span class="ap-l">Guía «Cómo aplicar» en la tienda <small class="meta">cómo se explica el código</small></span><div class="seg ap-wrap" id="ap-how"></div></div>
-      <div class="ap-row"><span class="ap-l">Aviso al publicar <small class="meta">toca uno para ver el ejemplo</small></span><div class="seg" id="ap-ntc"></div></div>
-      <div class="ap-row"><span class="ap-l">Estilo de Instagram <small class="meta">el que viene elegido en historias y posts · toca uno para ver el ejemplo</small></span><div class="seg ap-wrap" id="ap-igl"></div></div>
-      <div class="ap-row"><span class="ap-l">Colores de Instagram</span><div class="seg ap-wrap" id="ap-igt"></div></div>
+      <div class="ap-row ap-where"><span class="ap-l">¿Dónde se aplica? <small class="meta">colores, botones y menú van al panel, a la tienda o a los dos</small></span><div class="seg" id="ap-scope"><button type="button" data-v="panel">Solo el panel</button><button type="button" data-v="store">Solo la tienda</button><button type="button" data-v="all">Panel y tienda</button></div></div>
+      <div class="ap-tabs" id="ap-tabs" role="tablist" aria-label="Partes de la apariencia"><button type="button" role="tab" data-t="col" aria-selected="true"><i>🎨</i><b>Colores</b><small>tema y modo</small></button><button type="button" role="tab" data-t="btn" aria-selected="false"><i>🔘</i><b>Botones y menú</b><small>forma y estilo</small></button><button type="button" role="tab" data-t="tie" aria-selected="false"><i>🛍️</i><b>Tienda y avisos</b><small>guía y aviso</small></button><button type="button" role="tab" data-t="ig" aria-selected="false"><i>📸</i><b>Instagram</b><small>historias y posts</small></button></div>
+      <section class="ap-sec" data-t="col"><div class="ap-sh"><b>🎨 Colores</b><p class="meta">Los colores de todo: encabezado, botones y detalles.</p></div>
+        <div class="ap-row"><span class="ap-l">Tema de colores</span><div class="ap-th" id="ap-th"></div></div>
+        <div class="ap-row"><span class="ap-l">Colores a tu gusto</span><div class="ap-cc"><label>Principal<input type="color" id="ap-m"></label><label>Acento<input type="color" id="ap-a"></label></div></div>
+        <div class="ap-row"><span class="ap-l">Modo <small class="meta">Automático sigue el modo claro u oscuro de cada teléfono</small></span><div class="seg" id="ap-mode"></div></div>
+      </section>
+      <section class="ap-sec" data-t="btn" hidden><div class="ap-sh"><b>🔘 Botones y menú</b><p class="meta">Cómo se ven los botones, sus esquinas y el menú.</p></div>
+        <div class="ap-row"><span class="ap-l">Estilo de botones</span><div class="seg" id="ap-btn"></div></div>
+        <div class="ap-row"><span class="ap-l">Esquinas</span><div class="seg" id="ap-cor"></div></div>
+        <div class="ap-row"><span class="ap-l">Estilo del menú <small class="meta">se ve al instante en el menú</small></span><div class="seg ap-wrap" id="ap-menu"></div></div>
+      </section>
+      <section class="ap-sec" data-t="tie" hidden><div class="ap-sh"><b>🛍️ Tienda y avisos</b><p class="meta">Lo que ve el cliente al aplicar un código y el aviso que sale al publicar.</p></div>
+        <div class="ap-row"><span class="ap-l">Guía «Cómo aplicar» en la tienda <small class="meta">cómo se explica el código</small></span><div class="seg ap-wrap" id="ap-how"></div></div>
+        <div class="ap-row"><span class="ap-l">Aviso al publicar <small class="meta">toca uno para ver el ejemplo</small></span><div class="seg" id="ap-ntc"></div></div>
+      </section>
+      <section class="ap-sec" data-t="ig" hidden><div class="ap-sh"><b>📸 Imagen de Instagram</b><p class="meta">El estilo que viene elegido al crear historias y posts.</p></div>
+        <div class="ap-row"><span class="ap-l">Estilo de Instagram <small class="meta">el que viene elegido en historias y posts · toca uno para ver el ejemplo</small></span><div class="seg ap-wrap" id="ap-igl"></div></div>
+        <div class="ap-row"><span class="ap-l">Colores de Instagram</span><div class="seg ap-wrap" id="ap-igt"></div></div>
+        <div class="ap-row"><span class="ap-l">Fondo de la foto en Instagram <small class="meta">en los estilos Minimal, Bloque y Tarjeta</small></span><div class="seg ap-wrap" id="ap-igb"></div></div>
+      </section>
       <div class="acts"><button class="btn" type="button" id="ap-save">Guardar apariencia</button><button class="btn alt" type="button" id="ap-reset">Restablecer</button></div>
      </div>
      <div class="ap-side" id="ap-side">
@@ -276,11 +286,11 @@
 <dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261214ig2"></script>
+<script src="js/config.js?v=20261214ap1"></script>
 <script src="js/vendor/supabase-2.119.2.js"></script>
-<script src="js/common.js?v=20261214ig2"></script>
-<script src="js/flyers.js?v=20261214ig2"></script>
-<script src="js/ig.js?v=20261214ig2"></script>
-<script src="js/admin.js?v=20261214ig2"></script>
+<script src="js/common.js?v=20261214ap1"></script>
+<script src="js/flyers.js?v=20261214ap1"></script>
+<script src="js/ig.js?v=20261214ap1"></script>
+<script src="js/admin.js?v=20261214ap1"></script>
 </body>
 </html>
