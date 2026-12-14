@@ -2675,3 +2675,13 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 @media(prefers-reduced-motion:reduce){.dc-fl,.pc-fl,.pd-fl{animation:none}}
 .mc .ce{flex:none}
 .mc>.xl,.mc>.xs{flex:none}
+/* Publicar en celular: «Tienda» angosta y «Envío» más ancho, para que «Elegible para envío gratis» se lea completo. */
+@media(max-width:699px){
+ #fa{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #fa label:has(#a-code),#fa label:has(#a-exp),#fa label:has(#a-was),#fa label:has(#a-now),#fa label:has(#a-coff),#fa label:has(#a-cat),#fa #a-store2-l{grid-column:span 3!important}
+ #fa label:has(#a-store){grid-column:span 2!important}
+ #fa label:has(#a-ship){grid-column:span 4!important}
+ #fa:has(#a-store2-l:not([hidden])) #a-store2-l{grid-column:span 4!important}
+ #fa:has(#a-store2-l:not([hidden])) label:has(#a-ship){grid-column:1/-1!important}
+}
+@media(max-width:380px){#fa #a-store,#fa #a-ship{font-size:12.5px;padding-left:8px;padding-right:4px;letter-spacing:-.1px}}
