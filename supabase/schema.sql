@@ -665,6 +665,8 @@ alter table public.deals add column if not exists bank jsonb;
 -- Cupón de Amazon (ver supabase/cupon.sql).
 alter table public.deals add column if not exists coupon jsonb;
 alter table public.deals add column if not exists images jsonb;
+-- Oferta flash (ver supabase/flash.sql).
+alter table public.deals add column if not exists flash boolean not null default false;
 
 -- ============ Promoción fijada de primera ============
 alter table public.deals add column if not exists pinned_at timestamptz;
