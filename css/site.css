@@ -2463,3 +2463,7 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-b.sm{min-height:24px;padding:1px 6px 1px 2px;line-height:1.1}
 .catpick .cp-b.sm .cp-e{width:19px;height:19px}
 @media(max-width:699px){.catpick .cp-g .cp-b{min-height:28px}}
+/* Texto centrado en los botones */
+.catpick .cp-b,.catpick .cp-g .cp-b,.catpick .cp-b.sm{justify-content:center;text-align:center}
+.catpick .cp-b.sm{padding:1px 6px}
+@media(max-width:699px){.catpick .cp-g .cp-b{justify-content:center}}
