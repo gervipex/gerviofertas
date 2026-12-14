@@ -869,7 +869,7 @@ function visDraft() {
   const num = id => v(id) === '' ? null : Number(v(id));
   const im = $('a-prev') && $('a-prev').querySelector('img');
   return { title: v('title').trim() || 'Título del producto', code: v('code').trim().toUpperCase(), code_off: v('code').trim() && Number(v('coff')) > 0 ? Number(v('coff')) : null, code_type: v('ctype') === 'usd' ? 'usd' : 'pct', coupon: $('a-cup') ? cupOut() : null,
-    price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'), ship_cost: v('ship') === 'costo' && Number(v('shipc')) > 0 ? Number(v('shipc')) : null,
+    price_was: num('was'), price_now: num('now'), category: v('cat') || 'otros', subcat: v('sub') || null, expires_on: v('exp') || null, description: v('desc').trim(), shipping: v('ship'), ship_cost: v('ship') === 'costo' && Number(v('shipc')) > 0 ? Number(v('shipc')) : null,
     image_url: im && /^(https:|blob:)/.test(im.src) ? im.src : '', store: v('store') === 'Otra tienda' ? (v('store2').trim() || 'Otra tienda') : (v('store') || 'Amazon'), hide: visHide };
 }
 // Código: si la promoción tiene código, el interruptor lo muestra u oculta. Si no tiene, arranca apagado
@@ -896,7 +896,7 @@ function visPreview() {
   const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
   const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
   const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
-  const meta = [d._hmeta ? '' : window.CZ.catName(d.category), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
+  const meta = [d._hmeta ? '' : window.CZ.subName(d), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);
   box.innerHTML = '<article class="deal dc">' +
@@ -947,6 +947,7 @@ $('fa').addEventListener('submit', async e => {
     if (editing) { const o = deals.find(x => x.id === editing); const wasPend = o && o.status === 'pend'; d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').update(x).eq('id', editing), d); if (!r.error) toast(wasPend ? 'Revisada y publicada' : 'Cambios guardados'); }
     else { d.status = 'pub'; r = await window.CZ.saveDeal(x => db.from('deals').insert(x).select('id'), d); if (!r.error && !(r.data && r.data[0])) toast('Promoción publicada'); }
     if (r.error) { $('a-err').textContent = humanError(r.error); return; }
+    if (r.dropped && r.dropped.includes('subcat')) setTimeout(() => toast('⚠️ La subcategoría no se guardó: corre supabase/subcategorias.sql en Supabase › SQL Editor'), 1400);
     if (r.dropped && r.dropped.includes('title')) setTimeout(() => toast('⚠️ El título se recortó a 120 letras: corre supabase/titulo-largo.sql para permitir hasta 200'), 1200);
     if (r.dropped && r.dropped.includes('images') && d.images) setTimeout(() => toast('⚠️ Se publicó con una sola foto: corre supabase/fotos.sql en Supabase › SQL Editor para guardar varias'), 2300);
     if (r.dropped && r.dropped.includes('coupon') && d.coupon) setTimeout(() => toast('⚠️ Se publicó, pero el cupón de Amazon no se guardó: corre supabase/cupon.sql en Supabase › SQL Editor'), 2600);

@@ -99,14 +99,14 @@ if (!ready) {
 }
 
 // Menú por grupos: 'all', 'g:<grupo>' o la categoría exacta guardada en la promoción.
-const GROUPS = window.CZ.GROUPS, ICO = window.CZ.ICON;
+const GROUPS = window.CZ.GROUPS, ICO = window.CZ.ICON, SUBS = window.CZ.SUBS, SUBK = window.CZ.SUBK, subOf = window.CZ.subOf, subName = window.CZ.subName;
 const grp = c => c && c.startsWith('g:') ? GROUPS.find(g => g[0] === c.slice(2)) || null : null;
 const curGroup = () => cat === 'all' ? null : grp(cat) || window.CZ.groupOf(cat);
-const inCat = (d, c = cat) => c === 'all' || (grp(c) ? grp(c)[3].includes(d.category) : d.category === c);
-const label = c => c === 'all' ? 'Todas' : grp(c) ? grp(c)[1] : catName(c);
-const icoOf = c => ICO[grp(c) ? grp(c)[2] : c] || ICO.otros;
-const normCat = c => { if (c === 'all' || grp(c)) return c; if (!CATS.some(x => x[0] === c)) return 'all'; const g = window.CZ.groupOf(c); return g[3].length === 1 ? 'g:' + g[0] : c; };
-$('scat').innerHTML = '<option value="all">Todas</option>' + GROUPS.map(g => g[3].length === 1 ? '<option value="g:' + g[0] + '">' + g[1] + '</option>' : '<optgroup label="' + g[1] + '"><option value="g:' + g[0] + '">Todo en ' + g[1] + '</option>' + g[3].map(k => '<option value="' + k + '">' + catName(k) + '</option>').join('') + '</optgroup>').join('');
+const inCat = (d, c = cat) => c === 'all' || (grp(c) ? grp(c)[3].includes(d.category) : subOf(d) === c);
+const label = c => c === 'all' ? 'Todas' : grp(c) ? grp(c)[1] : SUBK[c] ? SUBK[c].name : catName(c);
+const icoOf = c => ICO[grp(c) ? grp(c)[2] : ICO[c] ? c : SUBK[c] ? SUBK[c].cat : c] || ICO.otros;
+const normCat = c => c === 'all' || grp(c) || SUBK[c] ? c : 'all';
+$('scat').innerHTML = '<option value="all">Todas</option>' + GROUPS.map(g => g[3].length === 1 ? '<option value="g:' + g[0] + '">' + g[1] + '</option>' : '<optgroup label="' + g[1] + '"><option value="g:' + g[0] + '">Todo en ' + g[1] + '</option>' + SUBS[g[0]].map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</optgroup>').join('');
 const toStore = () => { if (location.hash === '#enviar') history.pushState(null, '', location.pathname); route(); };
 const setCat = (c, quiet) => {
   c = normCat(c);
@@ -137,7 +137,8 @@ function renderChips() {
   // Segunda fila: las subcategorías del grupo elegido, con cuántas promociones tiene cada una.
   const row = $('subrow'), sub = $('subchips');
   if (!row || !sub) return;
-  if (!G || G[3].length < 2) { row.hidden = true; sub.dataset.k = ''; return; }
+  // Las subcategorías se muestran como cuadritos encima de las ofertas (catHead), no en esta fila.
+  if (true) { row.hidden = true; sub.dataset.k = ''; return; }
   const n = k => L.filter(d => d.category === k).length;
   const sig = G[0] + ':' + G[3].map(n).join(',');
   if (sub.dataset.k !== sig) {
@@ -189,7 +190,7 @@ function renderFilters() {
     sec('🗂️ Categorías', opt('cat', 'all', 'Todas', L.length, cat === 'all') + GROUPS.map(g => {
       const gk = 'g:' + g[0], n = count(d => inCat(d, gk)), open = curGroup() === g;
       if (!n && !open) return '';
-      return opt('cat', gk, g[1], n, cat === gk) + (open && g[3].length > 1 ? '<div class="fsub">' + g[3].map(k => { const m = count(d => d.category === k); return m || k === cat ? opt('cat', k, catName(k), m, cat === k) : ''; }).join('') + '</div>' : '');
+      return opt('cat', gk, g[1], n, cat === gk) + (open ? '<div class="fsub">' + SUBS[g[0]].map(x => { const m = count(d => subOf(d) === x[0]); return m || x[0] === cat ? opt('cat', x[0], esc(x[1]), m, cat === x[0]) : ''; }).join('') + '</div>' : '');
     }).join('') + (GROUPS.some(g => !count(d => inCat(d, 'g:' + g[0]))) ? '<small class="fnote">Las categorías sin promociones están arriba, en el menú.</small>' : '')) +
     sec('💸 Descuento', [[0, 'Cualquiera'], [20, '20% o más'], [40, '40% o más'], [60, '60% o más']].map(o => opt('off', o[0], o[1], o[0] ? count(d => pct(d) >= o[0]) : null, fOff === o[0])).join('')) +
     sec('🏷️ Código', [['', 'Todas'], ['si', 'Con código'], ['no', 'Sin código']].map(o => opt('code', o[0], o[1], o[0] === 'si' ? count(d => d.code) : o[0] === 'no' ? count(d => !d.code) : null, fCode === o[0])).join('')) +
@@ -325,7 +326,7 @@ $('ftrack').addEventListener('click', e => {
   const l = a.dataset.flink; if (l === '#enviar') return;
   e.preventDefault();
   if (l === '#top' || l === '#exp' || l === '#off') { $('sort').value = l.slice(1); if (cat !== 'all') setCat('all'); render(); }
-  else if (l.startsWith('#cat-')) setCat(l.slice(5));
+  else if (l.startsWith('#cat-')) { const k = l.slice(5), g = GROUPS.find(x => x[2] === k); setCat(g ? 'g:' + g[0] : k); }
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 });
 async function loadFlyers() {
@@ -341,15 +342,24 @@ renderFlyers();
 function catHead(n) {
   let h = $('cathead');
   if (!h) { h = document.createElement('div'); h.id = 'cathead'; h.className = 'cathead'; document.querySelector('.shop-main').prepend(h); }
-  if (cat === 'all') { h.hidden = true; return; }
+  let t = $('subtiles');
+  if (!t) { t = document.createElement('div'); t.id = 'subtiles'; h.after(t); }
+  if (cat === 'all') { h.hidden = true; t.hidden = true; return; }
   h.hidden = false;
-  const G = curGroup(), top = grp(cat) || G[3].length === 1;
+  const G = curGroup(), top = !!grp(cat);
   h.innerHTML = '<span class="ch-ico">' + icoOf(cat) + '</span><div><small>' + (top ? 'Categoría' : '<button type="button" class="ch-up" data-c="g:' + G[0] + '">' + esc(G[1]) + '</button> ›') + '</small><h2>' + esc(label(cat)) + '</h2><span>' + (n === 1 ? '1 promoción' : n + ' promociones') + '</span></div><button type="button" class="btn alt" data-allcats>← Todas las ofertas</button>';
+  t.innerHTML = subTiles(G); t.hidden = !t.innerHTML;
 }
-document.addEventListener('click', e => { if (e.target.closest('[data-allcats]')) setCat('all'); const u = e.target.closest('.ch-up'); if (u) setCat(u.dataset.c); });
+// Cuadritos de subcategorías: solo las que tienen promociones (y la elegida).
+function subTiles(G) {
+  const L = deals.filter(d => live(d) && passes(d)), t = SUBS[G[0]].map(x => [x, L.filter(d => subOf(d) === x[0]).length]).filter(([x, m]) => m || x[0] === cat);
+  if (!t.length) return '';
+  return '<div class="st-grid" role="group" aria-label="Subcategorías de ' + esc(G[1]) + '">' + t.map(([x, m]) => '<button type="button" class="stl" data-c="' + (x[0] === cat ? 'g:' + G[0] : x[0]) + '" aria-pressed="' + (x[0] === cat) + '"><span class="stl-e" aria-hidden="true">' + x[2] + '</span><b>' + esc(x[1]) + '</b><small>' + (m === 1 ? '1 oferta' : m + ' ofertas') + '</small></button>').join('') + '</div>';
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-allcats]')) setCat('all'); const u = e.target.closest('.ch-up,.stl'); if (u) setCat(u.dataset.c); });
 function render() {
   const q = $('q').value.trim().toLowerCase();
-  const v = deals.filter(d => live(d) && inCat(d) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
+  const v = deals.filter(d => live(d) && inCat(d) && (!q || (d.title + ' ' + d.description + ' ' + catName(d.category) + ' ' + subName(d) + ' ' + storeOf(d)).toLowerCase().includes(q)) && passes(d));
   const s = $('sort').value;
   v.sort(s === 'off' ? (a, b) => pct(b) - pct(a) : s === 'exp' ? (a, b) => (a.expires_on || '9999') .localeCompare(b.expires_on || '9999') : s === 'top' ? (a, b) => score(b) - score(a) : (a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
   if (s === 'new' || !s) v.sort((a, b) => (b.pinned_at ? 1 : 0) - (a.pinned_at ? 1 : 0) || (a.pinned_at && b.pinned_at ? b.pinned_at.localeCompare(a.pinned_at) : 0));
@@ -393,7 +403,7 @@ function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
   const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
-  const m1 = [d._hmeta ? '' : catName(d.category), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
+  const m1 = [d._hmeta ? '' : esc(subName(d)), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
   const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '"><i class="ce">' + ship.slice(0, ship.indexOf(' ') + 1) + '</i>' + ship.slice(ship.indexOf(' ') + 1) + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '"><i class="ce">⏰ </i><span class="xl">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span><span class="xs">' + (n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : n + ' días') + '</span></span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
@@ -606,7 +616,7 @@ function detail(d) {
       (galOf(d).length > 1 ? galHTML(d) : '<div class="pd-card">' + pic(d) + '</div>') +
       (p ? '<span class="off' + (p > 50 ? ' fire' : '') + '">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + '-' + p + '%</span>' : '') +
       (d._hmeta ? '' : '<span class="pd-store">🛒 ' + esc(storeOf(d)) + '</span>') + '</div>' +
-    '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : catName(d.category)) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
+    '<div class="pd-info"><span class="cat">' + (d._hmeta ? '' : esc(subName(d))) + (x.clicks ? (d._hmeta ? '' : ' · ') + x.clicks + (x.clicks === 1 ? ' persona la abrió' : ' personas la abrieron') : '') + '</span>' +
     '<div class="pd-tw" id="pd-tw"><h2 id="pd-title" class="tclamp">' + esc(d.title) + '</h2><button type="button" class="pd-tmore" id="pd-tmore" aria-expanded="false" aria-controls="pd-title" hidden>… Ver más</button></div>' + price +
     (d._hexp ? '' : '<span class="exp ' + ec + '">' + et + '</span>') + shipBadge(d) +
     (d.code ? '<div class="pd-cuph"><span>Código de descuento</span><button type="button" class="howto" data-act="howto" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar</button></div>' + '<div class="pd-cup">' + '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button>' + '</div>' +
@@ -744,7 +754,7 @@ async function load() {
     (async () => {
       const q = cols => db.from('deals').select(cols).eq('status', 'pub').order('published_at', { ascending: false }).limit(500);
       const base = 'id,title,link,code,price_was,price_now,category,expires_on,description,image_url,published_at';
-      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon,images', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
+      for (const extra of [',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon,images,subcat', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon,images', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank,coupon', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost,bank', ',store,shipping,code_off,code_type,hide,pinned_at,ship_cost', ',store,shipping,code_off,code_type,hide,pinned_at', ',store,shipping,code_off,code_type,hide', ',store,shipping,code_off,code_type', ',store,shipping', ',store', '']) { const r = await q(base + extra); if (!(r.error && window.CZ.noStoreCol(r.error)) || !extra) return r; }
     })()
   ]);
   window.CZ.theme.get().then(r => { window._thRaw = r.theme; window.CZ.theme.apply(r.theme, 'store'); }, () => {});

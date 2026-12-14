@@ -707,3 +707,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 grant execute on function public.add_share(uuid), public.share_counts() to anon, authenticated;
+
+-- ============ Subcategorías ============
+alter table public.deals add column if not exists subcat text;
+alter table public.deals drop constraint if exists deals_subcat_check;
+alter table public.deals add constraint deals_subcat_check check (subcat is null or subcat ~ '^[a-z]{2,20}$');
