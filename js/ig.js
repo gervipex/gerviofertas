@@ -57,8 +57,9 @@
 
   /* Botón para el sticker de enlace (solo historias): un botón de color del tema, sin texto. En Instagram se pone encima
      el sticker de enlace en su estilo transparente y queda como un botón de verdad. Flechas a los lados lo señalan. */
+  let ctaEnd = 0; // dónde termina el botón «Toca el enlace»: el botón del sticker va justo debajo
   function dock(c, W, H, T, dark) {
-    const v = st.dock || 'cupon', w = 600, h = 124, x = (W - w) / 2, y = H - 222, acc = T.acc || '#7c3aed', cy = y + h / 2;
+    const v = st.dock || 'cupon', w = 640, h = 156, x = (W - w) / 2, y = Math.min(ctaEnd ? ctaEnd + 34 : H - 238, H - h - 72), acc = T.acc || '#7c3aed', cy = y + h / 2;
     c.save();
     const face = () => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(acc, .12)); g.addColorStop(1, shade(acc, -.22)); return g; };
     if (v === 'tecla') {
@@ -70,11 +71,11 @@
       c.lineWidth = 2.5; c.strokeStyle = '#ffffff55'; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1); c.stroke();
     } else if (v === 'cupon') {
       // Cupón: rectángulo con muescas a los lados y línea punteada por dentro.
-      const r = 18, n = 22;
+      const r = 20, n = 26;
       c.shadowColor = acc + '99'; c.shadowBlur = 40; c.shadowOffsetY = 12;
       c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, cy - n); c.arc(x + w, cy, n, -Math.PI / 2, Math.PI / 2, true); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, cy + n); c.arc(x, cy, n, Math.PI / 2, -Math.PI / 2, true); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
       c.fillStyle = face(); c.fill(); c.shadowColor = 'transparent';
-      c.setLineDash([12, 10]); c.lineWidth = 3; c.strokeStyle = '#ffffff80'; rr(c, x + 34, y + 14, w - 68, h - 28, 10); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 3; c.strokeStyle = '#ffffff66'; c.stroke();
     } else {
       // Inclinado: paralelogramo con brillo, estilo videojuego.
       const k = 34;
@@ -94,7 +95,7 @@
   /* ---------- dibujo principal ---------- */
   function draw(cv) {
     const d = deal, T = THEMES[st.theme], F = FORMATS[st.fmt], W = F.w, H = F.h, story = st.fmt === 'story';
-    cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    cv.width = W; cv.height = H; const c = cv.getContext('2d'); ctaEnd = 0;
     if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); if (story && st.dock !== 'no') dock(c, W, H, T, st.lay === 'tarjeta' ? T.ink === '#ffffff' : false); return; }
     const off = CZ.pct(d), hot = off > 50, M = 70;
 
@@ -170,7 +171,7 @@
     // Llamado a la acción
     const ctaY = story ? H - reserve - 130 : H - 150;
     c.save(); c.shadowColor = T.cta; c.shadowBlur = 40; pill(c, W / 2, ctaY, CTAS[st.cta], story ? 50 : 44, T.cta, T.ctaInk, 54, 'center'); c.restore();
-    pill(c, W / 2, ctaY, CTAS[st.cta], story ? 50 : 44, T.cta, T.ctaInk, 54, 'center');
+    const cp = pill(c, W / 2, ctaY, CTAS[st.cta], story ? 50 : 44, T.cta, T.ctaInk, 54, 'center'); ctaEnd = ctaY + cp.h;
 
     // Pie
     c.textAlign = 'center'; c.fillStyle = T.mute; font(c, '500', 26, FB);
@@ -249,7 +250,7 @@
     const off = d.code_off ? ' · −' + (d.code_type === 'usd' ? priceTxt(d.code_off) : d.code_off + '%') : '';
     c.textAlign = 'right'; font(c, '700', h * .46); c.fillText(d.code + off, x + w - 34, y + h / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
   };
-  const cta = (c, x, y, w, h, bg, ink, glow) => { c.save(); if (glow) { c.shadowColor = bg; c.shadowBlur = 40; } c.fillStyle = bg; rr(c, x, y, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', h * .4); c.fillText(CTAS[st.cta], x + w / 2, y + h / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
+  const cta = (c, x, y, w, h, bg, ink, glow) => { ctaEnd = y + h; c.save(); if (glow) { c.shadowColor = bg; c.shadowBlur = 40; } c.fillStyle = bg; rr(c, x, y, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', h * .4); c.fillText(CTAS[st.cta], x + w / 2, y + h / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
   const foot = (c, W, y, col) => { c.textAlign = 'center'; c.fillStyle = col; font(c, '500', 24, FB); c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, y); c.textAlign = 'left'; };
   const priceBlock = (c, I, x, y, ink, mute, acc, big) => {
     // Precio grande + «antes» tachado a la derecha + cuánto ahorras debajo. Devuelve la altura usada.
