@@ -130,13 +130,16 @@
     box.dataset.g = g || '';
     for (const b of box.querySelectorAll('[data-cpg]')) b.setAttribute('aria-pressed', b.dataset.cpg === g);
     const G = GROUPS.find(x => x[0] === g), s = $(p + '-cps');
-    s.hidden = !G;
+    s.hidden = !G; if (!G) s.innerHTML = '';
     if (G) s.innerHTML = '<div class="cp-h"><b>Subcategoría de ' + G[1] + '</b>' + (k ? '<span class="cp-ok">✓ Quedará en: ' + G[1] + ' › ' + SUBK[k].name + '</span>' : '') + '</div><div class="cp-l">' + SUBS[g].map(x => '<button type="button" class="cp-b sm" data-cps="' + x[0] + '" aria-pressed="' + (x[0] === k) + '"><span class="cp-e" aria-hidden="true">' + x[2] + '</span><span class="cp-n">' + x[1] + '</span></button>').join('') + '</div>';
   };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-cpg],[data-cps]'); if (!b) return;
     const box = b.closest('.catpick'), p = box.id.slice(0, -6), sel = $(p + '-cat');
-    if (b.dataset.cpg) { if (box.dataset.g !== b.dataset.cpg) { sel.value = ''; $(p + '-sub').value = ''; } catPickSync(p, b.dataset.cpg); }
+    // Tocar otra vez lo que ya está marcado lo desmarca.
+    const on = b.getAttribute('aria-pressed') === 'true';
+    if (b.dataset.cpg) { sel.value = ''; $(p + '-sub').value = ''; box.dataset.g = ''; catPickSync(p, on ? '' : b.dataset.cpg); }
+    else if (on) { sel.value = ''; $(p + '-sub').value = ''; catPickSync(p); }
     else { const x = SUBK[b.dataset.cps]; sel.value = x.cat; $(p + '-sub').value = x.k === x.cat ? '' : x.k; catPickSync(p); if ($(p + '-err')) $(p + '-err').textContent = ''; }
     sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true }));
   });
