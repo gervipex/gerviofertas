@@ -161,7 +161,20 @@
     return { off, now, was, save, tag, with: CZ.withTxt(d) || '', store: d._hmeta ? '' : d.store || 'Amazon', facts: facts(d) };
   };
   // Foto centrada dentro de un recuadro (con margen).
-  const photo = (c, x, y, w, h, pad) => { if (!img) return; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s; c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); };
+  const photo = (c, x, y, w, h, pad) => { if (!img) return null; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s, r = { x: x + (w - iw) / 2, y: y + (h - ih) / 2, w: iw, h: ih }; c.drawImage(img, r.x, r.y, iw, ih); return r; };
+  // «Escenario» para la foto: luz suave, un círculo del color del tema detrás y sombra en el piso.
+  // La foto se mezcla (multiplicar): el fondo blanco de las fotos de Amazon desaparece y el producto queda integrado, sin verse pegado.
+  const stage = (c, x, y, w, h, T, pad) => {
+    c.save(); rr(c, x, y, w, h, 0); c.clip();
+    const cx = x + w / 2, cy = y + h * .46, R0 = Math.max(w, h) * .75;
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, R0); g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#fdfcfb'); g.addColorStop(1, T.soft); c.fillStyle = g; c.fillRect(x, y, w, h);
+    const rc = Math.min(w, h) * .40; const cg = c.createRadialGradient(cx, cy, rc * .2, cx, cy, rc); cg.addColorStop(0, T.acc + '30'); cg.addColorStop(1, T.acc + '10'); c.fillStyle = cg; c.beginPath(); c.arc(cx, cy, rc, 0, 7); c.fill();
+    c.strokeStyle = T.acc + '22'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, rc * 1.22, 0, 7); c.stroke();
+    // tamaño de la foto para poner la sombra justo debajo
+    let r = null; if (img) { const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height); r = { w: img.width * s, h: img.height * s }; r.x = x + (w - r.w) / 2; r.y = y + (h - r.h) / 2; }
+    if (r) { const fy = Math.min(y + h - 18, r.y + r.h * .96), fw = r.w * .42; const sg = c.createRadialGradient(cx, fy, 0, cx, fy, fw); sg.addColorStop(0, '#0000002e'); sg.addColorStop(1, '#00000000'); c.save(); c.translate(cx, fy); c.scale(1, .16); c.translate(-cx, -fy); c.fillStyle = sg; c.beginPath(); c.arc(cx, fy, fw, 0, 7); c.fill(); c.restore(); }
+    c.globalCompositeOperation = 'multiply'; photo(c, x, y, w, h, pad); c.restore();
+  };
   const brand = (c, x, y, ink, acc, size) => { if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, x - 4, y - size * .9, size * 1.5, size * 1.5); font(c, '700', size); c.textAlign = 'left'; c.fillStyle = ink; c.fillText('Gervi', x + size * 1.5, y + size * .35); c.fillStyle = acc; c.fillText('Ofertas', x + size * 1.5 + c.measureText('Gervi').width, y + size * .35); };
   // Etiqueta de arriba: flash (amarilla con rayo) o la urgencia normal.
   const topTag = (c, d, I, x, y, size, bg, ink, align) => {
@@ -207,7 +220,7 @@
       const ch = chipsH(c, I.facts, W - M * 2, story ? 30 : 26), big = story ? 136 : 108;
       const bottom = tl.length * tlh + 30 + (I.now ? big + (I.was ? big * .5 : 0) + (I.with ? big * .36 : 0) + 30 : 0) + (ch ? ch + 34 : 0) + (d.code ? (story ? 104 : 90) + 30 : 0) + ctaH + 40 + reserve + (story ? 60 : 84);
       const ph = Math.max(360, H - y - bottom);
-      c.fillStyle = '#efece7'; rr(c, M, y, W - M * 2, ph, 40); c.fill(); photo(c, M, y, W - M * 2, ph, 60);
+      c.save(); rr(c, M, y, W - M * 2, ph, 40); c.clip(); stage(c, M, y, W - M * 2, ph, T, 64); c.restore();
       topTag(c, d, I, M + 28, y + 28, story ? 30 : 26, ink, '#ffffff');
       if (I.off > 0) { const r = story ? 112 : 92, cx = W - M - r + 10, cy = y + ph - r + 10; c.save(); c.shadowColor = A + '66'; c.shadowBlur = 30; c.fillStyle = A; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.restore(); c.fillStyle = '#fff'; c.textAlign = 'center'; font(c, '700', r * .62); c.fillText('−' + I.off + '%', cx, cy + r * .16); font(c, '700', r * .2, FB); c.fillText('DESCUENTO', cx, cy + r * .5); c.textAlign = 'left'; }
       y += ph + 40;
@@ -232,7 +245,7 @@
       font(c, '700', fs); while (c.measureText(big0).width > maxW && fs > 60) { fs -= 6; font(c, '700', fs); }
       c.fillStyle = '#ffffff'; c.fillText(big0, M - 4, y + fs * .82);
       if (I.off > 0) { font(c, '700', story ? 32 : 26, FB); c.fillStyle = T.price; c.fillText('DE DESCUENTO', M, y + fs * .82 + (story ? 54 : 42)); }
-      c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); photo(c, px, py, pw, pw, 36);
+      c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); c.save(); rr(c, px, py, pw, pw, 44); c.clip(); stage(c, px, py, pw, pw, T, 40); c.restore();
       const reserve = story ? 250 : 0, ctaH = story ? 108 : 88;
       y = Math.max(py + pw, topH) + (story ? 46 : 30);
       font(c, '700', story ? 54 : 44); const tl = wrap(c, d.title, W - M * 2, 2), tlh = story ? 64 : 52;
@@ -259,7 +272,7 @@
       const ph = Math.max(300, CH - inner - codeH - P * 2);
       c.save(); c.shadowColor = '#0007'; c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = '#ffffff'; rr(c, X, y, CW, CH, 48); c.fill(); c.restore();
       c.save(); rr(c, X, y, CW, CH, 48); c.clip();
-      c.fillStyle = '#f3f1ee'; c.fillRect(X, y, CW, ph); photo(c, X, y, CW, ph, 50);
+      stage(c, X, y, CW, ph, T, 60);
       if (I.off > 0) { c.save(); c.translate(X + CW, y); c.rotate(Math.PI / 4); const rh = story ? 84 : 70; c.fillStyle = A; c.fillRect(-260, 118, 520, rh); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', story ? 46 : 38); c.fillText('−' + I.off + '%', 0, 118 + rh / 2 + 2); c.restore(); }
       c.restore();
       if (I.store) pill(c, X + 24, y + ph - 70, '🛒 ' + I.store, 26, '#ffffffee', ink, 22);
