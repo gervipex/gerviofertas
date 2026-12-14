@@ -651,14 +651,28 @@
   async function postShare() {
     if (!PG.files) return; const copied = clip($('igp-tx').value);
     if (navigator.canShare && navigator.share && navigator.canShare({ files: PG.files })) {
-      try { await copied; await navigator.share({ files: PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); return; }
+      try { await copied; await navigator.share({ files: PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     await copied; postDownload();
   }
   async function postDownload() {
     if (!PG.files) return; for (const f of PG.files) { saveBlob(f, f.name); await new Promise(r => setTimeout(r, 350)); }
-    toast(PG.files.length + ' imágenes descargadas ✅');
+    markPosted(); toast(PG.files.length + ' imágenes descargadas ✅');
+  }
+  // Promociones que ya salieron en una publicación (con fecha), para no repetirlas en la siguiente.
+  const POSTED_KEY = 'ofx-igp-done';
+  const posted = () => { try { const o = JSON.parse(localStorage.getItem(POSTED_KEY) || '{}'), lim = Date.now() - 7 * 864e5, out = {}; for (const k in o) if (o[k] > lim) out[k] = o[k]; return out; } catch (e) { return {}; } };
+  const markPosted = () => { const o = posted(), t = Date.now(); PG.list.forEach(d => { o[d.id] = t; }); try { localStorage.setItem(POSTED_KEY, JSON.stringify(o)); } catch (e) {} };
+  // Publicación automática: elige sola las más candentes (descuento, ahorro, clics, me gusta, código, novedad y urgencia)
+  // y deja por fuera las que ya salieron en una publicación en los últimos 7 días.
+  function autoPost(all, settings, opts, n) {
+    B.opts = Object.assign({}, B.opts || {}, opts || {}); B.sets = settings || {}; n = n || 5;
+    const old = posted(), H = new Map((all || []).map(d => [d.id, hotInfo(d)]));
+    const rank = (all || []).slice().sort((a, b) => H.get(b.id).score - H.get(a.id).score), fresh = rank.filter(d => !old[d.id]);
+    const L = (fresh.length >= Math.min(n, 3) ? fresh : rank).slice(0, n);
+    if (!L.length) return toast('No hay promociones publicadas y vigentes');
+    post(L, settings);
   }
   async function post(list, settings) {
     usePref(); PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
@@ -843,5 +857,5 @@
     const dl = batchUI(); igbTone(dl); pickList(); if (!dl.open) dl.showModal();
   }
 
-  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS, slides, postCaption, post, COVERS };
+  window.IG = { open, quick, caption, batch, config, localDone, sample, LAYS, slides, postCaption, post, autoPost, COVERS };
 })();
