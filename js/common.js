@@ -587,12 +587,15 @@
     t.menu = String(t.menu == null ? '0' : t.menu); if (!MENUS.some(c => c[0] === t.menu)) t.menu = THEME_DEF.menu;
     t.scope = ['all', 'store'].includes(t.scope) ? t.scope : 'panel'; return t;
   };
+  const flashCol = h => { const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)); return s < .45 || l > .8 || l < .25 ? '#ffc400' : h; };
   // Variables del tema. En modo oscuro, si el color principal es casi negro, los botones usan el de acento.
   const themeVars = t => {
     t = themeClean(t); const M = t.main, A = t.accent, X = lum(M) < .03 ? A : M;
     const r = (CORNERS.find(c => c[0] === t.corner) || CORNERS[1])[2];
     return {
       '--tm': M, '--ta': A, '--tai': inkOn(A),
+      // Oferta flash: usa el acento si es un color vivo; si es blanco, gris o muy claro, un amarillo llamativo.
+      '--tf': flashCol(A), '--tfi': inkOn(flashCol(A)),
       '--tb': 'light-dark(' + M + ',' + X + ')', '--tbi': 'light-dark(' + inkOn(M) + ',' + inkOn(X) + ')',
       '--tt': 'light-dark(' + M + ',' + (X === M ? 'color-mix(in srgb,' + M + ' 55%,#fff)' : X) + ')',
       '--tr': t.btn === 'pill' ? '999px' : r,
