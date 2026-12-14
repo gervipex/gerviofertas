@@ -58,16 +58,32 @@
   /* Botón para el sticker de enlace (solo historias): un botón de color del tema, sin texto. En Instagram se pone encima
      el sticker de enlace en su estilo transparente y queda como un botón de verdad. Flechas a los lados lo señalan. */
   function dock(c, W, H, T, dark) {
-    const w = 600, h = 124, x = (W - w) / 2, y = H - 222, r = h / 2, acc = T.acc || '#7c3aed', cy = y + h / 2;
+    const v = 'cupon', w = 600, h = 124, x = (W - w) / 2, y = H - 222, acc = T.acc || '#7c3aed', cy = y + h / 2;
     c.save();
-    c.shadowColor = acc + 'aa'; c.shadowBlur = 50; c.shadowOffsetY = 14;
-    const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, acc); g.addColorStop(1, shade(acc, -.28));
-    c.fillStyle = g; rr(c, x, y, w, h, r); c.fill(); c.shadowColor = 'transparent';
-    // brillo de arriba y borde fino, como un botón
-    const hl = c.createLinearGradient(0, y, 0, y + h * .55); hl.addColorStop(0, '#ffffff55'); hl.addColorStop(1, '#ffffff00');
-    c.fillStyle = hl; rr(c, x + 6, y + 5, w - 12, h * .5, r - 6); c.fill();
-    c.lineWidth = 3; c.strokeStyle = '#ffffff66'; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5); c.stroke();
-    // flechas a los lados que apuntan al botón
+    const face = () => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(acc, .12)); g.addColorStop(1, shade(acc, -.22)); return g; };
+    if (v === 'tecla') {
+      // Tecla 3D: esquinas suaves y un borde de abajo más oscuro, como un botón que se puede hundir.
+      const r = 26, d = 14;
+      c.shadowColor = '#0006'; c.shadowBlur = 30; c.shadowOffsetY = 16; c.fillStyle = shade(acc, -.45); rr(c, x, y + d, w, h, r); c.fill(); c.shadowColor = 'transparent';
+      c.fillStyle = face(); rr(c, x, y, w, h, r); c.fill();
+      const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff59'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; rr(c, x + 5, y + 4, w - 10, h * .48, r - 4); c.fill();
+      c.lineWidth = 2.5; c.strokeStyle = '#ffffff55'; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1); c.stroke();
+    } else if (v === 'cupon') {
+      // Cupón: rectángulo con muescas a los lados y línea punteada por dentro.
+      const r = 18, n = 22;
+      c.shadowColor = acc + '99'; c.shadowBlur = 40; c.shadowOffsetY = 12;
+      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, cy - n); c.arc(x + w, cy, n, -Math.PI / 2, Math.PI / 2, true); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, cy + n); c.arc(x, cy, n, Math.PI / 2, -Math.PI / 2, true); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+      c.fillStyle = face(); c.fill(); c.shadowColor = 'transparent';
+      c.setLineDash([12, 10]); c.lineWidth = 3; c.strokeStyle = '#ffffff80'; rr(c, x + 34, y + 14, w - 68, h - 28, 10); c.stroke(); c.setLineDash([]);
+    } else {
+      // Inclinado: paralelogramo con brillo, estilo videojuego.
+      const k = 34;
+      c.shadowColor = acc + 'aa'; c.shadowBlur = 44; c.shadowOffsetY = 12;
+      c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.closePath(); c.fillStyle = face(); c.fill(); c.shadowColor = 'transparent';
+      c.save(); c.clip(); const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff55'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; c.fillRect(x, y, w, h * .5);
+      c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(x + w * .62, y); c.lineTo(x + w * .72, y); c.lineTo(x + w * .64, y + h); c.lineTo(x + w * .54, y + h); c.fill(); c.restore();
+      c.lineWidth = 3; c.strokeStyle = '#ffffff66'; c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.closePath(); c.stroke();
+    }
     const fc = dark ? '#ffffff' : acc;
     for (let i = 0; i < 3; i++) { const o = 34 + i * 30; c.globalAlpha = 1 - i * .28; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = fc; c.stroke(); }); }
     c.restore();
