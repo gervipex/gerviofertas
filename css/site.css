@@ -2458,3 +2458,8 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-l{gap:4px}
 .catpick .cp-b.sm{min-height:28px;padding:2px 8px 2px 4px;font-size:12.5px;border-radius:8px;gap:5px}
 .catpick .cp-b.sm .cp-e{width:20px;height:20px;font-size:13px;border-radius:5px}
+/* Menos relleno dentro de cada botón */
+.catpick .cp-g .cp-b{min-height:26px;padding:1px 7px;line-height:1.15}
+.catpick .cp-b.sm{min-height:24px;padding:1px 6px 1px 2px;line-height:1.1}
+.catpick .cp-b.sm .cp-e{width:19px;height:19px}
+@media(max-width:699px){.catpick .cp-g .cp-b{min-height:28px}}
