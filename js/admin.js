@@ -24,8 +24,15 @@ async function loadTheme() {
   themeMissing = r.missing; themeSaved = r.missing ? localTheme() : r.theme;
   TH.apply(themeSaved, 'panel'); if (!$('app').hidden) menuStyle();
 }
-/* Apariencia: ejemplo de la opción que se toca (guía «Cómo aplicar» o aviso al publicar). */
-let apExK = 'how';
+/* Apariencia: separada en pestañas (Colores, Botones y menú, Tienda y avisos, Instagram) y el ejemplo de la opción que se toca. */
+let apExK = 'how', apTab = 'col';
+function apTabSet(k) {
+  apTab = k;
+  for (const b of $('ap-tabs').children) b.setAttribute('aria-selected', b.dataset.t === k);
+  for (const x of $('ap').querySelectorAll('.ap-sec')) x.hidden = x.dataset.t !== k;
+  if (k === 'ig') apExK = 'ig'; else if (k === 'tie' && apExK === 'ig') apExK = 'how';
+  $('ap').dataset.tab = k;
+}
 const AX_PTR = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
 const AX_I = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
 function apHowEx(v) {
@@ -61,7 +68,7 @@ function apEx(t) {
     if (o) { const c = o.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('role'); c.classList.add('igo-ex'); c.setAttribute('aria-hidden', 'true'); $('ap-exb').appendChild(c); o.remove(); }
   }
   // En celular y tablet el ejemplo va debajo de la opción tocada; en PC, al lado, bajo la vista previa.
-  const row = $(how ? 'ap-how' : 'ap-ntc').closest('.ap-row');
+  const row = $('ap-ntc').closest('.ap-row');
   if (matchMedia('(max-width:900px)').matches) { if (ex.previousElementSibling !== row) row.after(ex); } else if (ex.parentNode !== $('ap-side')) $('ap-side').appendChild(ex);
 }
 function apRender() {
@@ -77,8 +84,9 @@ function apRender() {
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
   $('ap-ps-note').textContent = { all: 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").', store: 'Se aplicará solo a la tienda. El panel conserva su tema.', panel: 'Se aplicará solo al panel. La tienda conserva su tema.' }[t.scope] + ' Ahora: panel ' + (sp.panel ? 'personalizado' : 'original') + ' · tienda ' + (sp.store ? 'personalizada' : 'original') + '.';
   $('ap-note').innerHTML = themeMissing ? 'Para guardarlo en la base y usarlo en la tienda, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/apariencia.sql" target="_blank" rel="noopener">apariencia.sql</a> en Supabase › SQL Editor. Mientras tanto se guarda solo en este navegador.' : 'Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.';
+  if (!$('ap').dataset.tab) apTabSet(apTab);
   apEx(t);
-  const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv') && !el.closest('.ap-ex')) el.disabled = !ok || (el.closest('#ap-cor') && t.btn === 'pill');
+  const ok = isAdmin(); for (const el of $('ap').querySelectorAll('button,input')) if (!el.closest('.ap-pv') && !el.closest('.ap-ex')) el.disabled = (!ok && !el.closest('#ap-tabs')) || (el.closest('#ap-cor') && t.btn === 'pill');
 }
 
 /* ---------- Resumen: tableros y gráficas ---------- */
@@ -1554,6 +1562,7 @@ $('fc').addEventListener('submit', async e => {
 });
 $('ap').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv') || b.closest('.ap-ex')) return;
+  if (b.closest('#ap-tabs')) { apTabSet(b.dataset.t); apRender(); return; }
   const t = apDraft;
   if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc'; else if (b.closest('#ap-igl') || b.closest('#ap-igt') || b.closest('#ap-igb')) apExK = 'ig';
   if (b.closest('#ap-scope')) t.scope = b.dataset.v;
