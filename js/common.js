@@ -413,8 +413,8 @@
     el.textContent = m[1]; const b = document.createElement('b'); b.textContent = m[2]; el.append(b);
   };
   // Paginación para listados (tienda y panel).
-  // Tamaño por listado: tienda 20, Promociones e Historias en lote 12, el resto 10.
-  const PG_SIZES = { shop: 20, pro: 12, igb: 12 }, pgNow = {}, pgSig = {};
+  // Tamaño por listado: tienda 24, Promociones e Historias en lote 12, el resto 10.
+  const PG_SIZES = { shop: 24, pro: 12, igb: 12 }, pgNow = {}, pgSig = {};
   const SZ = key => PG_SIZES[key] || 10;
   const pg = {
     size: 10, sizeOf: SZ,
