@@ -15,6 +15,8 @@
 
 <div class="lockpage" id="boot"><p style="color:#c9bfd6">Cargando el panel…</p></div>
 <script>
+// Protección contra "clickjacking": el panel nunca se muestra dentro de otra página (iframe).
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.location.href; } catch (e) {} }
 // Si el panel no arranca en 15 segundos, muestra por qué en vez de quedarse cargando.
 (function () {
   var errs = [];
