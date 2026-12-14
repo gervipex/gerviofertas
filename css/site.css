@@ -2644,3 +2644,4 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 .flp small.fl-s{display:block!important}
 .dc-tags .dc-fl svg.bolt,.pc-head .pc-fl svg.bolt,.pd-fl svg.bolt{width:1.05em!important;height:1.05em!important;max-width:none!important;position:static!important;inset:auto!important;transform:none!important;margin:0 3px 0 0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;filter:none!important;flex:none!important}
 .pd-fl svg.bolt{margin:0!important}
+.ig-lay button{padding:6px 14px}

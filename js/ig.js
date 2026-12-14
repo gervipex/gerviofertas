@@ -7,17 +7,18 @@
   const FB = '"Inter", system-ui, sans-serif';
 
   const THEMES = {
-    morado: { name: 'Morado', bg: ['#5b2d8c', '#2a1640', '#160b24'], glow: ['#c13dff55', '#ff3d8b44'], ink: '#ffffff', mute: '#d9c8ee', price: '#ffe14d', badge: '#e8293f', badgeInk: '#ffffff', cta: '#ffb020', ctaInk: '#241534', chip: '#ffffff22', dots: '#ffffff14' },
-    fuego: { name: 'Fuego', bg: ['#ff7a1a', '#e8293f', '#8e0f2a'], glow: ['#ffe14d66', '#ff3d8b55'], ink: '#ffffff', mute: '#ffe3d1', price: '#fff3a0', badge: '#ffe14d', badgeInk: '#a3112b', cta: '#ffffff', ctaInk: '#c2122f', chip: '#00000026', dots: '#ffffff1c' },
-    noche: { name: 'Noche', bg: ['#1b2a6b', '#0e1538', '#070a1c'], glow: ['#3dd6ff44', '#7b5cff55'], ink: '#ffffff', mute: '#b9c4ee', price: '#5ef2c2', badge: '#5ef2c2', badgeInk: '#08122e', cta: '#5ef2c2', ctaInk: '#08122e', chip: '#ffffff1f', dots: '#ffffff12' },
-    claro: { name: 'Claro', bg: ['#fffaf2', '#ffe9d2', '#ffd9b8'], glow: ['#ffb02055', '#ff3d8b33'], ink: '#241534', mute: '#6b5a73', price: '#e8293f', badge: '#241534', badgeInk: '#ffe14d', cta: '#e8293f', ctaInk: '#ffffff', chip: '#2415340f', dots: '#2415340d' }
+    morado: { name: 'Morado', acc: '#7c3aed', soft: '#f3ecff', bg: ['#5b2d8c', '#2a1640', '#160b24'], glow: ['#c13dff55', '#ff3d8b44'], ink: '#ffffff', mute: '#d9c8ee', price: '#ffe14d', badge: '#e8293f', badgeInk: '#ffffff', cta: '#ffb020', ctaInk: '#241534', chip: '#ffffff22', dots: '#ffffff14' },
+    fuego: { name: 'Fuego', acc: '#e8293f', soft: '#fff0ea', bg: ['#ff7a1a', '#e8293f', '#8e0f2a'], glow: ['#ffe14d66', '#ff3d8b55'], ink: '#ffffff', mute: '#ffe3d1', price: '#fff3a0', badge: '#ffe14d', badgeInk: '#a3112b', cta: '#ffffff', ctaInk: '#c2122f', chip: '#00000026', dots: '#ffffff1c' },
+    noche: { name: 'Noche', acc: '#2747d6', soft: '#eaf0ff', bg: ['#1b2a6b', '#0e1538', '#070a1c'], glow: ['#3dd6ff44', '#7b5cff55'], ink: '#ffffff', mute: '#b9c4ee', price: '#5ef2c2', badge: '#5ef2c2', badgeInk: '#08122e', cta: '#5ef2c2', ctaInk: '#08122e', chip: '#ffffff1f', dots: '#ffffff12' },
+    claro: { name: 'Claro', acc: '#e8293f', soft: '#fff4e8', bg: ['#fffaf2', '#ffe9d2', '#ffd9b8'], glow: ['#ffb02055', '#ff3d8b33'], ink: '#241534', mute: '#6b5a73', price: '#e8293f', badge: '#241534', badgeInk: '#ffe14d', cta: '#e8293f', ctaInk: '#ffffff', chip: '#2415340f', dots: '#2415340d' }
   };
   const CTAS = { enlace: 'Toca el enlace 👇', bio: 'Link en la bio 🔗', desliza: 'Desliza hacia arriba ⬆️', dm: 'Escríbenos "QUIERO" 💬' };
+  const LAYS = { clasico: 'Clásico', minimal: 'Minimal', bloque: 'Bloque', tarjeta: 'Tarjeta' };
   const FORMATS = { story: { w: 1080, h: 1920, name: 'Historia 9:16' }, post: { w: 1080, h: 1350, name: 'Publicación 4:5' } };
 
-  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'store' }, imgKey = '', ready = null;
+  let deal = null, sets = {}, rate = null, img = null, imgSrc = '', st = { theme: 'morado', cta: 'enlace', fmt: 'story', link: 'store', lay: 'clasico' }, imgKey = '', ready = null;
   try { const o = JSON.parse(localStorage.getItem('ofx-ig') || '{}'); for (const k of Object.keys(st)) if (typeof o[k] === 'string') st[k] = o[k]; if (o.v !== 2) st.link = 'store'; } catch (e) {}
-  if (!THEMES[st.theme]) st.theme = 'morado'; if (!CTAS[st.cta]) st.cta = 'enlace'; if (!FORMATS[st.fmt]) st.fmt = 'story';
+  if (!THEMES[st.theme]) st.theme = 'morado'; if (!CTAS[st.cta]) st.cta = 'enlace'; if (!FORMATS[st.fmt]) st.fmt = 'story'; if (!LAYS[st.lay]) st.lay = 'clasico';
   const saveSt = () => { try { localStorage.setItem('ofx-ig', JSON.stringify(Object.assign({ v: 2 }, st))); } catch (e) {} };
 
   /* ---------- utilidades de dibujo ---------- */
@@ -58,6 +59,7 @@
   function draw(cv) {
     const d = deal, T = THEMES[st.theme], F = FORMATS[st.fmt], W = F.w, H = F.h, story = st.fmt === 'story';
     cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); return; }
     const off = CZ.pct(d), hot = off > 50, M = 70;
 
     // Fondo
@@ -139,6 +141,143 @@
     c.textAlign = 'left';
   }
 
+
+  /* ---------- estilos nuevos: Minimal, Bloque y Tarjeta ----------
+     Todos muestran lo mismo: marca, tienda, oferta flash o urgencia, % de descuento, foto, título, precio antes/ahora,
+     cuánto ahorras, envío, vencimiento, cupón, código y el botón. En historia dejan libre abajo la zona del sticker de enlace. */
+  const bolt = (c, x, y, h, col) => { c.save(); c.translate(x, y); c.scale(h / 24, h / 24); c.fillStyle = col; c.beginPath(); c.moveTo(13.5, 2); c.lineTo(4, 13.6); c.lineTo(10.6, 13.6); c.lineTo(9.6, 22); c.lineTo(20, 9.8); c.lineTo(13.1, 9.8); c.closePath(); c.fill(); c.restore(); };
+  const facts = d => {
+    const out = [], ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), dl = d._hexp ? null : CZ.daysLeft(d.expires_on), cup = CZ.cupOf ? CZ.cupOf(d) : null;
+    if (ship) out.push([d.shipping === 'costo' ? '📦' : '🚚', ship]);
+    if (dl !== null && dl >= 0 && dl <= 7) out.push(['⏰', dl === 0 ? 'Termina hoy' : dl === 1 ? 'Termina mañana' : 'Termina en ' + dl + ' días']);
+    if (cup) out.push(['✂️', cup.off ? 'Cupón −' + CZ.cupTxt(cup) + ' en Amazon' : 'Aplica el cupón en Amazon']);
+    return out;
+  };
+  const info = d => {
+    const off = CZ.pct(d), hasP = d.price_now !== null && d.price_now !== undefined && d.price_now !== '';
+    const was = hasP && d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '', now = hasP ? priceTxt(d.price_now) : '';
+    const save = was ? (rate ? CZ.cop(d.price_was - d.price_now, rate) : CZ.money(d.price_was - d.price_now)) : '';
+    const tag = d.flash ? 'OFERTA FLASH' : off > 50 ? 'OFERTA RELÁMPAGO' : off >= 30 ? 'SÚPER DESCUENTO' : 'OFERTA DEL DÍA';
+    return { off, now, was, save, tag, with: CZ.withTxt(d) || '', store: d._hmeta ? '' : d.store || 'Amazon', facts: facts(d) };
+  };
+  // Foto centrada dentro de un recuadro (con margen).
+  const photo = (c, x, y, w, h, pad) => { if (!img) return; const bw = w - pad * 2, bh = h - pad * 2, s = Math.min(bw / img.width, bh / img.height), iw = img.width * s, ih = img.height * s; c.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih); };
+  const brand = (c, x, y, ink, acc, size) => { if (LOGO.complete && LOGO.naturalWidth) c.drawImage(LOGO, x - 4, y - size * .9, size * 1.5, size * 1.5); font(c, '700', size); c.textAlign = 'left'; c.fillStyle = ink; c.fillText('Gervi', x + size * 1.5, y + size * .35); c.fillStyle = acc; c.fillText('Ofertas', x + size * 1.5 + c.measureText('Gervi').width, y + size * .35); };
+  // Etiqueta de arriba: flash (amarilla con rayo) o la urgencia normal.
+  const topTag = (c, d, I, x, y, size, bg, ink, align) => {
+    if (d.flash) { const p = pill(c, x, y, '      ' + I.tag, size, '#ffd60a', '#1a1200', size * .8, align); bolt(c, p.left + size * .8, y + (p.h - size * 1.1) / 2, size * 1.1, '#1a1200'); return p; }
+    return pill(c, x, y, I.tag, size, bg, ink, size * .8, align);
+  };
+  const chipsRow = (c, list, x, y, maxW, size, bg, ink, border) => {
+    let cx = x, cy = y; const h = size * 2;
+    for (const [ic, t] of list) { font(c, '600', size, FB); const txt = ic + ' ' + t, w = c.measureText(txt).width + size * 1.4; if (cx + w > x + maxW && cx > x) { cx = x; cy += h + 12; }
+      c.fillStyle = bg; rr(c, cx, cy, w, h, h / 2); c.fill(); if (border) { c.strokeStyle = border; c.lineWidth = 2; c.stroke(); } c.fillStyle = ink; c.textBaseline = 'middle'; c.fillText(txt, cx + size * .7, cy + h / 2 + 1); c.textBaseline = 'alphabetic'; cx += w + 12; }
+    return list.length ? cy + h - y : 0;
+  };
+  const chipsH = (c, list, maxW, size) => { let cx = 0, rows = list.length ? 1 : 0; for (const [ic, t] of list) { font(c, '600', size, FB); const w = c.measureText(ic + ' ' + t).width + size * 1.4; if (cx + w > maxW && cx > 0) { cx = 0; rows++; } cx += w + 12; } return rows ? rows * size * 2 + (rows - 1) * 12 : 0; };
+  const codeBox = (c, d, x, y, w, h, bg, ink, line) => {
+    c.save(); c.fillStyle = bg; rr(c, x, y, w, h, 22); c.fill(); c.strokeStyle = line; c.lineWidth = 3; c.setLineDash([14, 10]); rr(c, x + 8, y + 8, w - 16, h - 16, 16); c.stroke(); c.restore();
+    c.fillStyle = ink; c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, '600', h * .3, FB); c.fillText('✂️ Código', x + 34, y + h / 2 + 1);
+    const off = d.code_off ? ' · −' + (d.code_type === 'usd' ? priceTxt(d.code_off) : d.code_off + '%') : '';
+    c.textAlign = 'right'; font(c, '700', h * .46); c.fillText(d.code + off, x + w - 34, y + h / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  };
+  const cta = (c, x, y, w, h, bg, ink, glow) => { c.save(); if (glow) { c.shadowColor = bg; c.shadowBlur = 40; } c.fillStyle = bg; rr(c, x, y, w, h, h / 2); c.fill(); c.restore(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', h * .4); c.fillText(CTAS[st.cta], x + w / 2, y + h / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; };
+  const foot = (c, W, y, col) => { c.textAlign = 'center'; c.fillStyle = col; font(c, '500', 24, FB); c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, y); c.textAlign = 'left'; };
+  const priceBlock = (c, I, x, y, ink, mute, acc, big) => {
+    // Precio grande + «antes» tachado a la derecha + cuánto ahorras debajo. Devuelve la altura usada.
+    if (!I.now) return 0;
+    c.textAlign = 'left'; font(c, '700', big); c.fillStyle = ink; c.fillText(I.now, x, y + big * .86); const nw = c.measureText(I.now).width;
+    if (rate) { font(c, '700', big * .26, FB); c.fillStyle = mute; c.fillText('COP', x + nw + 12, y + big * .84); }
+    let h = big;
+    if (I.was) { font(c, '500', big * .3, FB); c.fillStyle = mute; const t = 'Antes ' + I.was; c.fillText(t, x, y + big + big * .36); const lw = c.measureText('Antes ').width, ww = c.measureText(I.was).width; c.strokeStyle = mute; c.lineWidth = 3; c.beginPath(); c.moveTo(x + lw, y + big + big * .25); c.lineTo(x + lw + ww, y + big + big * .25); c.stroke();
+      font(c, '700', big * .3, FB); c.fillStyle = acc; c.fillText('Ahorras ' + I.save, x + c.measureText(t).width + 26 + 0, y + big + big * .36); h += big * .5; }
+    if (I.with) { font(c, '700', big * .24, FB); c.fillStyle = acc; c.fillText(I.with, x, y + h + big * .3); h += big * .36; }
+    return h;
+  };
+  const LAY = {
+    // Minimal: fondo claro y limpio, foto grande, todo en una columna con mucho aire.
+    minimal(c, d, T, W, H, story) {
+      const I = info(d), A = T.acc, M = 72, ink = '#16121d', mute = '#6f6878';
+      c.fillStyle = '#fbfaf8'; c.fillRect(0, 0, W, H); c.fillStyle = A; c.fillRect(0, 0, W, 14);
+      let y = story ? 110 : 76; brand(c, M, y, ink, A, 40);
+      if (I.store) { font(c, '600', 28, FB); c.textAlign = 'right'; c.fillStyle = mute; c.fillText(I.store.toUpperCase(), W - M, y + 14); c.textAlign = 'left'; }
+      y += story ? 70 : 50;
+      const reserve = story ? 250 : 0, ctaH = story ? 112 : 96;
+      font(c, '700', story ? 56 : 48); const tl = wrap(c, d.title, W - M * 2, 2), tlh = story ? 66 : 56;
+      const ch = chipsH(c, I.facts, W - M * 2, story ? 30 : 26), big = story ? 136 : 108;
+      const bottom = tl.length * tlh + 30 + (I.now ? big + (I.was ? big * .5 : 0) + (I.with ? big * .36 : 0) + 30 : 0) + (ch ? ch + 34 : 0) + (d.code ? (story ? 104 : 90) + 30 : 0) + ctaH + 40 + reserve + (story ? 60 : 84);
+      const ph = Math.max(360, H - y - bottom);
+      c.fillStyle = '#efece7'; rr(c, M, y, W - M * 2, ph, 40); c.fill(); photo(c, M, y, W - M * 2, ph, 60);
+      topTag(c, d, I, M + 28, y + 28, story ? 30 : 26, ink, '#ffffff');
+      if (I.off > 0) { const r = story ? 112 : 92, cx = W - M - r + 10, cy = y + ph - r + 10; c.save(); c.shadowColor = A + '66'; c.shadowBlur = 30; c.fillStyle = A; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.restore(); c.fillStyle = '#fff'; c.textAlign = 'center'; font(c, '700', r * .62); c.fillText('−' + I.off + '%', cx, cy + r * .16); font(c, '700', r * .2, FB); c.fillText('DESCUENTO', cx, cy + r * .5); c.textAlign = 'left'; }
+      y += ph + 40;
+      c.fillStyle = ink; font(c, '700', story ? 56 : 48); tl.forEach((l, i) => c.fillText(l, M, y + tlh * (i + 1) - 12)); y += tl.length * tlh + 30;
+      if (I.now) y += priceBlock(c, I, M, y, ink, mute, A, big) + 30;
+      if (ch) { chipsRow(c, I.facts, M, y, W - M * 2, story ? 30 : 26, '#ffffff', ink, '#e4e0da'); y += ch + 34; }
+      if (d.code) { const h = story ? 104 : 90; codeBox(c, d, M, y, W - M * 2, h, T.soft, ink, A); y += h + 30; }
+      cta(c, M, y + 10, W - M * 2, ctaH, A, '#ffffff', false);
+      foot(c, W, H - (story ? 40 : 28), '#a49eaa');
+    },
+    // Bloque: arriba un bloque de color con el descuento gigante; abajo blanco con la foto montada encima.
+    bloque(c, d, T, W, H, story) {
+      const I = info(d), A = T.acc, M = 70, ink = '#16121d', mute = '#6f6878';
+      const topH = story ? 640 : 430, pw = story ? 470 : 330, px = W - M - pw, py = topH - pw * (story ? .5 : .62);
+      const g = c.createLinearGradient(0, 0, W, topH); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]); c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.fillStyle = g; c.fillRect(0, 0, W, topH);
+      let y = story ? 100 : 66; brand(c, M, y, '#ffffff', T.price, 40);
+      if (I.store) { font(c, '700', 28, FB); c.textAlign = 'right'; c.fillStyle = '#ffffffcc'; c.fillText('🛒 ' + I.store, W - M, y + 14); c.textAlign = 'left'; }
+      y += story ? 70 : 46; topTag(c, d, I, M, y, story ? 32 : 26, '#ffffff', T.bg[1]);
+      y += story ? 96 : 70;
+      // Descuento gigante a la izquierda, sin chocar con la foto
+      const maxW = px - M - 24; let fs = story ? 220 : 160; const big0 = I.off > 0 ? '−' + I.off + '%' : (I.now || '¡Oferta!');
+      font(c, '700', fs); while (c.measureText(big0).width > maxW && fs > 60) { fs -= 6; font(c, '700', fs); }
+      c.fillStyle = '#ffffff'; c.fillText(big0, M - 4, y + fs * .82);
+      if (I.off > 0) { font(c, '700', story ? 32 : 26, FB); c.fillStyle = T.price; c.fillText('DE DESCUENTO', M, y + fs * .82 + (story ? 54 : 42)); }
+      c.save(); c.shadowColor = '#0004'; c.shadowBlur = 50; c.shadowOffsetY = 20; c.fillStyle = '#ffffff'; rr(c, px, py, pw, pw, 44); c.fill(); c.restore(); photo(c, px, py, pw, pw, 36);
+      const reserve = story ? 250 : 0, ctaH = story ? 108 : 88;
+      y = Math.max(py + pw, topH) + (story ? 46 : 30);
+      font(c, '700', story ? 54 : 44); const tl = wrap(c, d.title, W - M * 2, 2), tlh = story ? 64 : 52;
+      c.fillStyle = ink; tl.forEach((l, i) => c.fillText(l, M, y + tlh * (i + 1) - 12)); y += tl.length * tlh + 24;
+      const big = story ? 124 : 92; if (I.now) y += priceBlock(c, I, M, y, A, mute, '#0a7d43', big) + 26;
+      const cs = story ? 28 : 24, ch = chipsH(c, I.facts, W - M * 2, cs); if (ch) { chipsRow(c, I.facts, M, y, W - M * 2, cs, T.soft, ink); y += ch + 26; }
+      if (d.code) { const h = story ? 96 : 80; codeBox(c, d, M, y, W - M * 2, h, '#fff6cc', ink, '#16121d'); y += h + 26; }
+      cta(c, M, Math.max(y, H - reserve - ctaH - (story ? 70 : 50)), W - M * 2, ctaH, ink, '#ffffff', false);
+      foot(c, W, H - (story ? 40 : 22), '#a49eaa');
+    },
+    // Tarjeta: fondo de color del tema y una tarjeta blanca flotante con todo adentro, como un cupón.
+    tarjeta(c, d, T, W, H, story) {
+      const I = info(d), A = T.acc, ink = '#16121d', mute = '#6f6878';
+      const g = c.createLinearGradient(0, 0, W * .5, H); g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[2]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const rg = c.createRadialGradient(W * .85, H * .1, 0, W * .85, H * .1, 700); rg.addColorStop(0, T.glow[0]); rg.addColorStop(1, '#0000'); c.fillStyle = rg; c.fillRect(0, 0, W, H);
+      let y = story ? 104 : 70; brand(c, 70, y, T.ink, T.price, 40);
+      topTag(c, d, I, W - 70, y - 30, story ? 28 : 24, T.ink, T.bg[1], 'right');
+      y += story ? 66 : 46;
+      const reserve = story ? 250 : 0, ctaH = story ? 108 : 92, X = 56, CW = W - X * 2, P = 44;
+      font(c, '700', story ? 54 : 46); const tl = wrap(c, d.title, CW - P * 2, story ? 3 : 2), tlh = story ? 62 : 54;
+      const big = story ? 130 : 100, ch = chipsH(c, I.facts, CW - P * 2, story ? 28 : 24), codeH = d.code ? (story ? 118 : 100) : 0;
+      const inner = tl.length * tlh + 24 + (I.now ? big + (I.was ? big * .5 : 0) + (I.with ? big * .36 : 0) + 24 : 0) + (ch ? ch + 24 : 0);
+      const CH = H - y - reserve - ctaH - (story ? 90 : 96) - 30;
+      const ph = Math.max(300, CH - inner - codeH - P * 2);
+      c.save(); c.shadowColor = '#0007'; c.shadowBlur = 60; c.shadowOffsetY = 26; c.fillStyle = '#ffffff'; rr(c, X, y, CW, CH, 48); c.fill(); c.restore();
+      c.save(); rr(c, X, y, CW, CH, 48); c.clip();
+      c.fillStyle = '#f3f1ee'; c.fillRect(X, y, CW, ph); photo(c, X, y, CW, ph, 50);
+      if (I.off > 0) { c.save(); c.translate(X + CW, y); c.rotate(Math.PI / 4); const rh = story ? 84 : 70; c.fillStyle = A; c.fillRect(-260, 118, 520, rh); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', story ? 46 : 38); c.fillText('−' + I.off + '%', 0, 118 + rh / 2 + 2); c.restore(); }
+      c.restore();
+      if (I.store) pill(c, X + 24, y + ph - 70, '🛒 ' + I.store, 26, '#ffffffee', ink, 22);
+      let iy = y + ph + P - 6; const ix = X + P;
+      c.fillStyle = ink; font(c, '700', story ? 54 : 46); tl.forEach((l, i) => c.fillText(l, ix, iy + tlh * (i + 1) - 12)); iy += tl.length * tlh + 24;
+      if (I.now) iy += priceBlock(c, I, ix, iy, A, mute, '#0a7d43', big) + 24;
+      if (ch) { chipsRow(c, I.facts, ix, iy, CW - P * 2, story ? 28 : 24, T.soft, ink); iy += ch + 24; }
+      if (d.code) { // talón del cupón con perforación
+        const ty = y + CH - codeH; c.save(); c.strokeStyle = '#d9d4cc'; c.lineWidth = 4; c.setLineDash([12, 12]); c.beginPath(); c.moveTo(X + 40, ty); c.lineTo(X + CW - 40, ty); c.stroke(); c.restore();
+        const holeBg = c.createLinearGradient(0, 0, W * .5, H); holeBg.addColorStop(0, T.bg[0]); holeBg.addColorStop(1, T.bg[2]); c.fillStyle = holeBg; c.beginPath(); c.arc(X, ty, 24, 0, 7); c.arc(X + CW, ty, 24, 0, 7); c.fill();
+        c.fillStyle = mute; c.textBaseline = 'middle'; font(c, '600', 30, FB); c.fillText('✂️ Usa el código', ix, ty + codeH / 2); c.fillStyle = ink; c.textAlign = 'right'; font(c, '700', story ? 54 : 46);
+        const off = d.code_off ? '  −' + (d.code_type === 'usd' ? priceTxt(d.code_off) : d.code_off + '%') : ''; c.fillText(d.code + off, X + CW - P, ty + codeH / 2 + 2); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      }
+      cta(c, 70, y + CH + (story ? 44 : 34), W - 140, ctaH, T.cta, T.ctaInk, true);
+      foot(c, W, H - (story ? 40 : 24), T.mute);
+    }
+  };
+
   /* ---------- texto para la publicación ---------- */
   function caption(d) {
     const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
@@ -162,7 +301,8 @@
     const dl = document.createElement('dialog'); dl.id = 'dlg-ig'; dl.className = 'igdlg';
     dl.innerHTML = '<div class="ig-wrap"><div class="ig-prev"><div class="ig-frame"><canvas id="ig-cv" width="1080" height="1920"></canvas><div class="ig-sticker" id="ig-st" title="Aquí va el sticker de enlace (no sale en la imagen)">Zona para el sticker de enlace</div></div><p class="meta" id="ig-note"></p></div>' +
       '<div class="ig-side"><h2 style="font-size:20px">📸 Imagen para Instagram</h2><p class="meta">Solo tú la ves. Descárgala y publícala desde tu Instagram.</p>' +
-      '<fieldset class="ig-opt"><legend>Diseño</legend><div class="ig-chips" id="ig-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
+      '<fieldset class="ig-opt"><legend>Estilo</legend><div class="ig-chips ig-lay" id="ig-lay">' + Object.entries(LAYS).map(([k, t]) => '<button type="button" data-lay="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
+      '<fieldset class="ig-opt"><legend>Colores</legend><div class="ig-chips" id="ig-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
       '<label>Formato<select id="ig-fmt">' + Object.entries(FORMATS).map(([k, f]) => '<option value="' + k + '">' + f.name + '</option>').join('') + '</select></label>' +
       '<label>Mensaje del botón<select id="ig-cta">' + Object.entries(CTAS).map(([k, t]) => '<option value="' + k + '">' + t + '</option>').join('') + '</select></label>' +
       '<label>Enlace a compartir<select id="ig-link"><option value="store">Directo a la oferta (con tu ID de afiliado)</option><option value="site">Página de la promo en GerviOfertas</option></select></label>' +
@@ -173,6 +313,7 @@
     document.body.appendChild(dl);
     const re = () => { saveSt(); render(); };
     $('ig-th').addEventListener('click', e => { const b = e.target.closest('[data-th]'); if (b) { st.theme = b.dataset.th; re(); } });
+    $('ig-lay').addEventListener('click', e => { const b = e.target.closest('[data-lay]'); if (b) { st.lay = b.dataset.lay; re(); } });
     $('ig-fmt').addEventListener('change', e => { st.fmt = e.target.value; re(); });
     $('ig-cta').addEventListener('change', e => { st.cta = e.target.value; re(); });
     $('ig-link').addEventListener('change', e => { st.link = e.target.value; saveSt(); });
@@ -194,6 +335,7 @@
     const cv = $('ig-cv'); draw(cv);
     const story = st.fmt === 'story'; $('ig-st').hidden = !story; cv.parentNode.style.aspectRatio = story ? '9 / 16' : '4 / 5';
     $('ig-th').querySelectorAll('[data-th]').forEach(b => b.setAttribute('aria-pressed', b.dataset.th === st.theme));
+    $('ig-lay').querySelectorAll('[data-lay]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lay === st.lay));
     ready = null; toBlob(cv).then(b => { ready = b; }).catch(() => {});
   }
   const fileName = () => 'gerviofertas-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
