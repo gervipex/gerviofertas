@@ -193,10 +193,26 @@
         '<div class="dp-g" role="grid"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i>' + g + '</div>' +
         '<div class="dp-ft"><span>' + (sel ? 'Vence el <b>' + longTxt(sel) + '</b>' : 'La promo <b>no vence</b>') + '</span><button type="button" class="dp-ok" data-dpok>Listo</button></div>';
     };
+    const isMob = () => innerWidth < 700 || (matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820);
+    // Que el campo quede a la vista justo encima de la hoja (sin tener que rodar la pantalla)
+    const reveal = () => {
+      if (!pop || !isMob()) return; const v = window.visualViewport; if (v && Math.abs(v.scale - 1) > .05) return;
+      const r = cur._dp.getBoundingClientRect(), top = pop.getBoundingClientRect().top, d = r.bottom + 12 - top; if (d <= 0) return;
+      let sc = cur._dp.parentElement; while (sc && sc !== document.body && !(/(auto|scroll)/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+      (sc && sc !== document.body ? sc : window).scrollBy({ top: d, behavior: 'smooth' });
+    };
     const place = () => {
       if (!pop) return; const r = cur._dp.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-      if (innerWidth < 700) { pop.classList.add('sheet'); pop.style.left = pop.style.top = ''; return; }
-      pop.classList.remove('sheet');
+      if (isMob()) {
+        // Móvil: hoja abajo, dentro de lo que se ve en pantalla (aunque la página esté con zoom o corrida)
+        const v = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1 }, z = v.scale || 1, s = 1 / z;
+        const sw = Math.min(440, v.width * z - 16);
+        pop.classList.add('dp-sheet'); pop.style.width = sw + 'px'; pop.style.maxHeight = (v.height * z - 16) + 'px'; pop.style.transform = s === 1 ? '' : 'scale(' + s + ')';
+        const ph = pop.offsetHeight;
+        pop.style.left = (v.offsetLeft + (v.width - sw * s) / 2) + 'px'; pop.style.top = Math.max(v.offsetTop + 8 * s, v.offsetTop + v.height - (ph + 8) * s) + 'px';
+        return;
+      }
+      pop.classList.remove('dp-sheet'); pop.style.width = pop.style.maxHeight = pop.style.transform = '';
       let x = Math.min(r.left, innerWidth - w - 8), y = r.bottom + 6; if (y + h > innerHeight - 8 && r.top - h - 6 > 8) y = r.top - h - 6;
       pop.style.left = Math.max(8, x) + 'px'; pop.style.top = y + 'px';
     };
@@ -206,7 +222,7 @@
       cur = inp; const sel = parse(desc.get.call(inp)) || today(); view = new Date(sel.getFullYear(), sel.getMonth(), 1);
       pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Elegir fecha de vencimiento');
       (inp._dp.closest('dialog') || document.body).appendChild(pop); draw(); place();
-      if (innerWidth < 700) document.documentElement.classList.add('dp-open');
+      if (isMob()) { document.documentElement.classList.add('dp-open'); setTimeout(reveal, 60); }
       inp._dp.setAttribute('aria-expanded', 'true'); inp._dp.classList.add('on');
       const f = pop.querySelector('.dp-d[tabindex="0"]'); if (f) f.focus({ preventScroll: true });
     };
@@ -237,7 +253,7 @@
       if (n.getMonth() !== view.getMonth() || n.getFullYear() !== view.getFullYear()) { view = new Date(n.getFullYear(), n.getMonth(), 1); draw(); place(); }
       const b = pop.querySelector('.dp-d[data-dpv="' + iso(n) + '"]'); if (b) b.focus();
     }, true);
-    addEventListener('resize', () => place()); addEventListener('scroll', e => { if (pop && !pop.contains(e.target) && innerWidth >= 700) place(); }, true);
+    addEventListener('resize', () => place()); if (window.visualViewport) { visualViewport.addEventListener('resize', () => place()); visualViewport.addEventListener('scroll', () => place()); } addEventListener('scroll', e => { if (pop && !pop.contains(e.target) && !isMob()) place(); }, true);
     document.addEventListener('reset', e => { if (e.target.querySelectorAll) setTimeout(() => e.target.querySelectorAll('input[data-dp]').forEach(paint), 0); }, true);
     new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches('input[data-dp]') ? enhance(n) : scan(n))))).observe(document.documentElement, { childList: true, subtree: true });
     if (document.readyState !== 'loading') scan(document); else document.addEventListener('DOMContentLoaded', () => scan(document));
@@ -597,6 +613,8 @@
     const HV = 'filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 8px 18px color-mix(in srgb,var(--tm) 38%,transparent)!important;';
     c += B + ':hover,' + B + ':focus-visible{' + btnCss(t) + HV + '}' + B + ':active{transform:none;filter:brightness(.95)}';
     c += '.pager button:hover:not([disabled]):not([aria-current]){border-color:var(--tt);color:var(--tt)}.cupon:hover{box-shadow:0 6px 14px color-mix(in srgb,var(--tm) 30%,transparent),0 2px 4px rgba(0,0,0,.12)!important}.dc-bar button:hover{color:var(--tt)}';
+    // Calendario de «Vence el»: el botón Listo, el día elegido y el atajo marcado usan el estilo de botón del tema.
+    c += '.dp-pop .dp-ok,.dp-pop .dp-d.dp-s,.dp-pop .dp-q[aria-pressed=true]{' + btnCss(t) + '}';
     if (where === 'panel') c += '.side{background:radial-gradient(circle at 0 0,color-mix(in srgb,var(--tm) 70%,#000),transparent 60%),linear-gradient(180deg,color-mix(in srgb,var(--tm) 34%,#000),color-mix(in srgb,var(--tm) 16%,#000))!important}.side .brand small{background:var(--ta)!important;color:var(--tai)!important}#anav button[aria-current=true]{background:linear-gradient(90deg,color-mix(in srgb,var(--ta) 22%,transparent),#ffffff08)}#anav button[aria-current=true]::before{background:var(--ta)}#anav button[aria-current=true] .ni{background:var(--ta);color:var(--tai)}.seg button[aria-pressed=true],.ctabs button[aria-selected=true]{background:var(--tb);color:var(--tbi)}';
     else c += '.deal.dc .dp-save{--dp:var(--tt)!important}.dc-go,.go{' + btnCss(t) + '}.dc-go:hover,.dc-go:focus-visible,.go:hover,.go:focus-visible{' + btnCss(t) + HV + '}.dc-go:active,.go:active{transform:none;filter:brightness(.95)}.chip:hover{border-color:color-mix(in srgb,var(--ta) 60%,transparent)}.hero{background:linear-gradient(180deg,var(--band2),color-mix(in srgb,var(--tm) 50%,#000))!important}';
     return c;
