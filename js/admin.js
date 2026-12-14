@@ -61,9 +61,9 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto);
+  segs('ap-mode', TH.MODES, t.mode); segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto);
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
-  $('ap-pv').style.cssText = TH.varsCss(t);
+  $('ap-pv').style.cssText = TH.varsCss(t) + (t.mode === 'auto' ? '' : ';color-scheme:' + t.mode);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
   $('ap-ps-note').textContent = { all: 'Se aplicará al panel y a la tienda (encabezado, botones e "Ir a la oferta").', store: 'Se aplicará solo a la tienda. El panel conserva su tema.', panel: 'Se aplicará solo al panel. La tienda conserva su tema.' }[t.scope] + ' Ahora: panel ' + (sp.panel ? 'personalizado' : 'original') + ' · tienda ' + (sp.store ? 'personalizada' : 'original') + '.';
   $('ap-note').innerHTML = themeMissing ? 'Para guardarlo en la base y usarlo en la tienda, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/apariencia.sql" target="_blank" rel="noopener">apariencia.sql</a> en Supabase › SQL Editor. Mientras tanto se guarda solo en este navegador.' : 'Cambia los colores y los botones. La vista previa se actualiza sola; nada cambia hasta que toques Guardar.';
@@ -79,7 +79,7 @@ const dDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/B
 const dFmt = n => Number(n || 0).toLocaleString('es-CO');
 const dEsc = s => esc(String(s == null ? '' : s));
 // Paleta categórica validada (orden fijo; cada grupo de categorías conserva su color).
-const dPal = () => matchMedia('(prefers-color-scheme: dark)').matches
+const dPal = () => TH.isDark()
   ? ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
   : ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 const SV = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
@@ -1344,6 +1344,7 @@ $('ap').addEventListener('click', e => {
   if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc';
   if (b.closest('#ap-scope')) t.scope = b.dataset.v;
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
+  else if (b.closest('#ap-mode')) t.mode = b.dataset.v;
   else if (b.closest('#ap-btn')) t.btn = b.dataset.v;
   else if (b.closest('#ap-cor')) t.corner = b.dataset.v;
   else if (b.closest('#ap-how')) t.howto = b.dataset.v;
