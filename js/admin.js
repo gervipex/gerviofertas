@@ -1288,6 +1288,87 @@ $('dlg-sub').addEventListener('close', async () => {
   else toast('🗂️ ' + ok + (ok === 1 ? ' promoción ordenada' : ' promociones ordenadas'));
   if (ok) { db.rpc('log_action', { msg: 'Ordenó la subcategoría de ' + ok + (ok === 1 ? ' promoción' : ' promociones') }); notifyDeals(); await loadAll(); renderAdmin(); }
 });
+// ---------- Renovar fechas: vencidas o por vencer que siguen activas ----------
+// Opción 1: el dueño marca las que ya revisó y les pone una fecha nueva a todas de una vez.
+// Opción 2: «Revisar en Amazon» abre cada link con el lector (product-info) y marca solas las que siguen al mismo precio o menos.
+const REN = { tab: 'exp', rows: [], busy: false };
+const renYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const renPlus = n => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + n); return renYmd(t); };
+const renEnd = () => { const t = new Date(); return renYmd(new Date(t.getFullYear(), t.getMonth() + 1, 0, 12)); };
+const REN_Q = [['+7 días', () => renPlus(7)], ['+15 días', () => renPlus(15)], ['+1 mes', () => renPlus(30)], ['Fin de mes', renEnd]];
+const renWhen = d => { const n = daysLeft(d.expires_on); return n < 0 ? 'Venció ' + (n === -1 ? 'ayer' : 'hace ' + -n + ' días') : n === 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días'; };
+const REN_ST = {
+  wait: ['wait', '⏳ Revisando…'], ok: ['ok', ''], up: ['warn', ''], gone: ['bad', '❌ Ya no aparece el precio en Amazon (agotado o sin oferta)'],
+  na: ['na', '❔ Amazon no dejó revisarla: ábrela con «Ver» y márcala tú'], skip: ['na', '❔ No es de Amazon: ábrela con «Ver» y márcala tú']
+};
+const renList = () => REN.rows.filter(r => REN.tab === 'all' || r.tab === REN.tab);
+const renPaint = () => {
+  const c = { exp: 0, soon: 0 }; REN.rows.forEach(r => c[r.tab]++);
+  $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  const v = $('ren-exp').value; $('ren-q').innerHTML = REN_Q.map(q => { const d = q[1](); return '<button type="button" class="ren-c' + (d === v ? ' on' : '') + '" data-rq="' + d + '">' + q[0] + '</button>'; }).join('');
+  const L = renList();
+  $('ren-list').innerHTML = L.length ? L.map(r => { const d = r.d, st = r.st && REN_ST[r.st], i = REN.rows.indexOf(r);
+    return '<div class="dsub-r ren-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-rri="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Renovar esta">' +
+      '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
+      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + '</div>' +
+      (d.link ? '<a class="btn alt ren-v" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Ver ↗</a>' : '') + '</div>'; }).join('')
+    : '<p class="meta ren-empty">' + (REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
+  const n = REN.rows.filter(r => r.on).length;
+  $('ren-save').textContent = n ? 'Renovar ' + n + (n === 1 ? ' promoción' : ' promociones') : 'Renovar'; $('ren-save').disabled = !n || !v;
+  $('ren-all').checked = !!L.length && L.every(r => r.on); $('ren-all').closest('label').hidden = !L.length; $('ren-chk').hidden = !L.length; $('ren-chk').disabled = REN.busy;
+};
+$('ren-open').addEventListener('click', () => {
+  REN.rows = deals.filter(d => d.status === 'pub' && d.expires_on && daysLeft(d.expires_on) <= 3)
+    .sort((a, b) => String(b.expires_on).localeCompare(String(a.expires_on)))
+    .map(d => ({ d, tab: daysLeft(d.expires_on) < 0 ? 'exp' : 'soon', on: false, st: '', msg: '' }));
+  REN.tab = REN.rows.some(r => r.tab === 'exp') || !REN.rows.length ? 'exp' : 'soon';
+  $('ren-note').textContent = 'Marca las que siguen activas y elige la fecha nueva. Si no estás seguro, «Revisar en Amazon» las abre una por una y marca solas las que siguen al mismo precio o más baratas.';
+  $('ren-exp').value = renPlus(7); $('ren-prog').hidden = true;
+  renPaint(); const dl = $('dlg-ren'); dl.returnValue = ''; dl.showModal();
+});
+$('ren-exp').addEventListener('change', renPaint);
+$('dlg-ren').addEventListener('click', e => {
+  const t = e.target.closest('[data-rtab]'); if (t) { REN.tab = t.dataset.rtab; renPaint(); return; }
+  const q = e.target.closest('[data-rq]'); if (q) { $('ren-exp').value = q.dataset.rq; renPaint(); }
+});
+$('ren-list').addEventListener('change', e => { const c = e.target.closest('[data-rri]'); if (!c) return; REN.rows[+c.dataset.rri].on = c.checked; renPaint(); });
+$('ren-all').addEventListener('change', e => { renList().forEach(r => r.on = e.target.checked); renPaint(); });
+// Revisa una promoción con el lector. Devuelve el estado para la fila.
+const renCheck = async r => {
+  const d = r.d; if (!d.link || !/amazon\.|amzn\.|a\.co\//i.test(d.link)) return { st: 'skip' };
+  let res; try { res = await Promise.race([db.functions.invoke('product-info', { body: { url: d.link } }), new Promise(ok => setTimeout(() => ok({ error: { message: 'timeout' } }), 30000))]); } catch (e) { res = { error: { message: 'fail' } }; }
+  if (res.error) { const ctx = res.error.context; return { st: ctx && ctx.status === 404 ? 'nofn' : 'na' }; }
+  const x = res.data || {}; if (!x.ok) return { st: x.error === 'blocked' || x.error === 'fetch' || x.error === 'timeout' ? 'na' : 'gone' };
+  let p = Number(x.price_now) || null;
+  if (p && String(x.currency || '').toUpperCase() === 'COP') { const rate = adminRate || await window.CZ.copRate(settings).catch(() => null) || Number(settings.cop_rate) || 4000; adminRate = adminRate || rate; p = Math.round(p / rate * 100) / 100; }
+  if (!p) return { st: 'gone' };
+  const was = Number(d.price_now) || null;
+  if (!was) return { st: 'ok', msg: '✅ Sigue en Amazon a ' + money(p) };
+  if (p <= was * 1.02) return { st: 'ok', msg: '✅ Sigue igual o más barata: ' + money(p) + (p < was - .01 ? ' (antes ' + money(was) + ')' : '') };
+  return { st: 'up', msg: '⚠️ Subió a ' + money(p) + ' (la publicaste a ' + money(was) + ')' };
+};
+$('ren-chk').addEventListener('click', async () => {
+  if (REN.busy) return; const L = renList().filter(r => r.st !== 'ok'); if (!L.length) return;
+  REN.busy = true; L.forEach(r => { r.st = 'wait'; r.msg = ''; }); renPaint();
+  const pr = $('ren-prog'); pr.hidden = false; let done = 0, nofn = false;
+  const say = () => { pr.textContent = 'Revisando ' + done + ' de ' + L.length + '… puedes seguir marcando mientras tanto.'; }; say();
+  const q = L.slice(); const work = async () => { while (q.length && !nofn && $('dlg-ren').open) { const r = q.shift(); const o = await renCheck(r); if (o.st === 'nofn') { nofn = true; r.st = ''; break; } r.st = o.st; r.msg = o.msg || ''; if (o.st === 'ok') r.on = true; else if (o.st === 'gone' || o.st === 'up') r.on = false; done++; say(); renPaint(); } };
+  await Promise.all([work(), work()]);
+  REN.busy = false; L.forEach(r => { if (r.st === 'wait') r.st = ''; });
+  if (nofn) pr.innerHTML = '⚠️ Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.';
+  else { const k = s => L.filter(r => r.st === s).length, ok = k('ok'), up = k('up'), gone = k('gone'), na = k('na') + k('skip');
+    pr.textContent = 'Listo: ' + [ok && ok + (ok === 1 ? ' sigue' : ' siguen') + ' (ya quedaron marcadas)', up && up + (up === 1 ? ' subió' : ' subieron') + ' de precio', gone && gone + (gone === 1 ? ' ya no está' : ' ya no están'), na && na + ' para revisar a mano'].filter(Boolean).join(' · ') + '. El código de descuento no se puede revisar solo: si la promo lleva código, pruébalo tú.'; }
+  renPaint();
+});
+$('dlg-ren').addEventListener('close', async () => {
+  if ($('dlg-ren').returnValue !== 'ok') return;
+  const todo = REN.rows.filter(r => r.on), exp = $('ren-exp').value; if (!todo.length || !exp) return;
+  toast('Renovando ' + todo.length + '…'); let ok = 0, err = null;
+  for (const r of todo) { const { error } = await db.from('deals').update({ expires_on: exp }).eq('id', r.d.id); if (error) { err = error; break; } ok++; }
+  if (err) toast((ok ? 'Se renovaron ' + ok + '. ' : '') + humanError(err));
+  else toast('📅 ' + ok + (ok === 1 ? ' promoción renovada' : ' promociones renovadas') + ' hasta el ' + dShort(exp));
+  if (ok) { db.rpc('log_action', { msg: 'Renovó la fecha de ' + ok + (ok === 1 ? ' promoción' : ' promociones') + ' hasta el ' + exp }); notifyDeals(); await loadAll(); renderAdmin(); }
+});
 $('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
 // Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
 const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
