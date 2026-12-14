@@ -468,7 +468,7 @@
       const bits = []; if (I.now) bits.push('💰 ' + I.now + (rate ? ' COP' : '') + (I.was ? ' (antes ' + I.was + ')' : '')); if (I.off > 0) bits.push('-' + I.off + '%'); if (bits.length) L.push('    ' + bits.join(' · '));
       if (d.code) L.push('    🎟️ Código: ' + d.code); if (d.prime_only) L.push('    ⭐ Solo Prime');
     });
-    L.push('', '🔗 Los links de todas están en la bio: ' + location.host + location.pathname.replace(/admin(\.html)?\/?$/, ''), '', 'Precios sujetos a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.');
+    L.push('', '🔗 Los links de todas están en la bio: ' + location.host + location.pathname.replace(/admin(\.html)?\/?$/, ''), '');
     const cats = [...new Set(list.map(d => CZ.catName ? CZ.catName(d.category) : '').filter(Boolean))].slice(0, 3).map(n => '#' + n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''));
     L.push(['#gerviofertas', '#ofertas', '#descuentos', '#amazon', '#ofertasdeldia', '#colombia'].concat(cats.filter(h => h.length > 3 && h !== '#otros')).join(' '));
     return L.join('\n');
@@ -487,7 +487,6 @@
     if (ship) L.push('🚚 ' + ship);
     const dl = d._hexp ? null : CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
     L.push(''); L.push('👉 ' + theLink(d)); L.push('');
-    L.push('Precio sujeto a cambios. Como afiliados podemos recibir una comisión por compras que califiquen.');
     L.push('#gerviofertas #ofertas #descuentos #' + String(d._hmeta ? 'compras' : d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
     return L.join('\n');
   }
