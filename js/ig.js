@@ -55,11 +55,31 @@
   const storeUrl = d => CZ.withTag(d.link, sets.affiliate_tag);
   const theLink = d => st.link === 'store' ? storeUrl(d) : siteUrl(d);
 
+  /* Recuadro para el sticker de enlace (solo historias): un marco con borde punteado y flechas que apuntan al centro,
+     así el sticker de Instagram queda «encajado» y no suelto. Se adapta a fondo claro u oscuro y al color del tema. */
+  function dock(c, W, H, T, dark) {
+    const w = 660, h = 150, x = (W - w) / 2, y = H - 236, r = 44, acc = dark ? (T.cta || '#ffffff') : (T.acc || '#7c3aed');
+    c.save();
+    const g = c.createRadialGradient(W / 2, y + h / 2, 0, W / 2, y + h / 2, w * .6); g.addColorStop(0, acc + (dark ? '40' : '26')); g.addColorStop(1, acc + '00');
+    c.fillStyle = g; c.fillRect(x - 120, y - 60, w + 240, h + 120);
+    c.fillStyle = dark ? '#ffffff14' : '#ffffffd9'; rr(c, x, y, w, h, r); c.fill();
+    c.lineWidth = 5; c.strokeStyle = dark ? '#ffffffb3' : acc; c.setLineDash([18, 14]); rr(c, x, y, w, h, r); c.stroke(); c.setLineDash([]);
+    // esquinas marcadas, como un visor
+    c.lineWidth = 9; c.lineCap = 'round'; c.strokeStyle = acc; const k = 46;
+    [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]].forEach(([px, py, sx, sy]) => { c.beginPath(); c.moveTo(px + sx * k, py); c.lineTo(px + sx * 14, py); c.quadraticCurveTo(px, py, px, py + sy * 14); c.lineTo(px, py + sy * k); c.stroke(); });
+    // flechas a los lados que apuntan al recuadro
+    c.fillStyle = acc; const cy = y + h / 2;
+    for (let i = 0; i < 3; i++) { const o = 34 + i * 30, a = 1 - i * .28; c.globalAlpha = a; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.strokeStyle = acc; c.stroke(); }); }
+    c.globalAlpha = 1;
+    c.fillStyle = dark ? '#ffffff99' : (T.acc || '#7c3aed') + 'aa'; c.textAlign = 'center'; c.textBaseline = 'middle'; font(c, '700', 30, FB); c.fillText('🔗 Pon aquí el enlace', W / 2, cy + 2);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.restore();
+  }
+
   /* ---------- dibujo principal ---------- */
   function draw(cv) {
     const d = deal, T = THEMES[st.theme], F = FORMATS[st.fmt], W = F.w, H = F.h, story = st.fmt === 'story';
     cv.width = W; cv.height = H; const c = cv.getContext('2d');
-    if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); return; }
+    if (st.lay !== 'clasico' && LAY[st.lay]) { c.save(); LAY[st.lay](c, d, T, W, H, story); c.restore(); if (story) dock(c, W, H, T, st.lay === 'tarjeta' ? T.ink === '#ffffff' : false); return; }
     const off = CZ.pct(d), hot = off > 50, M = 70;
 
     // Fondo
@@ -138,8 +158,9 @@
 
     // Pie
     c.textAlign = 'center'; c.fillStyle = T.mute; font(c, '500', 26, FB);
-    c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, H - (story ? 60 : 36));
+    c.fillText('Precio sujeto a cambios · GerviOfertas', W / 2, H - (story ? 34 : 36));
     c.textAlign = 'left';
+    if (story) dock(c, W, H, T, T.ink === '#ffffff');
   }
 
 
