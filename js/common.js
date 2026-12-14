@@ -145,6 +145,8 @@
   });
   document.addEventListener('reset', e => { const box = e.target.querySelector && e.target.querySelector('.catpick'); if (box) { box.dataset.g = ''; const p = box.id.slice(0, -6); setTimeout(() => { $(p + '-sub').value = ''; catPickSync(p, ''); }, 0); } }, true);
 
+  // Campos de fecha: tocar en cualquier parte del cuadro abre el calendario, no solo el ícono.
+  document.addEventListener('click', e => { const i = e.target.closest && e.target.closest('input[type=date]'); if (i && !i.disabled && !i.readOnly && i.showPicker) try { i.showPicker(); } catch (x) {} });
   // Formulario de promoción, compartido por "Enviar promo" y el panel.
   const formHTML = (p, title, btn, extra, withImage) => '<h2>' + title + '</h2>' +
     '<div class="hp" aria-hidden="true"><label>No llenar<input id="' + p + '-hp" tabindex="-1" autocomplete="off"></label></div>' +
