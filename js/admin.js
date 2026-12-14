@@ -50,8 +50,8 @@ function apEx(t) {
     ex.style.cssText = TH.varsCss(t);
     ex.innerHTML = '<div class="ap-exh"><b>Ejemplo</b><em>Instagram · ' + esc(L ? L[1] : '') + ' · ' + esc(C ? C[1] : '') + (t.igLay === 'clasico' ? '' : ' · fondo ' + esc(F ? F[1].toLowerCase() : '')) + '</em><small>historia</small></div><div class="ap-exb ap-igx"><canvas id="ap-igcv" width="1080" height="1920"></canvas></div><p class="ap-exc">Así sale la historia con una de tus promociones. Al guardar, este queda como el estilo elegido; en la ventana de Instagram todavía puedes cambiarlo para una sola imagen.</p>';
     const d = deals.filter(x => x.status === 'pub' && live(x)).sort((x, y) => (y.image_url ? 1 : 0) - (x.image_url ? 1 : 0) || String(y.published_at || y.created_at).localeCompare(String(x.published_at || x.created_at)))[0] || { id: '__ej', title: 'Audífonos inalámbricos con cancelación de ruido', price_was: 90, price_now: 55, category: 'audio', store: 'Amazon', shipping: 'prime', code: 'AHORRA20' };
-    if (window.IG && window.IG.sample) window.IG.sample($('ap-igcv'), d, { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock, settings });
-    const row = $('ap-igd').closest('.ap-row');
+    if (window.IG && window.IG.sample) window.IG.sample($('ap-igcv'), d, { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock, dockC: t.igDockC, settings });
+    const row = $('ap-igdc').closest('.ap-row');
     if (matchMedia('(max-width:900px)').matches) { if (ex.previousElementSibling !== row) row.after(ex); } else if (ex.parentNode !== $('ap-side')) $('ap-side').appendChild(ex);
     return;
   }
@@ -78,7 +78,7 @@ function apRender() {
   for (const b of $('ap-scope').children) b.setAttribute('aria-pressed', b.dataset.v === t.scope);
   $('ap-th').innerHTML = TH.THEMES.map(p => '<button type="button" data-k="' + p.k + '" aria-pressed="' + (t.main === p.m && t.accent === p.a) + '"><span class="ap-sw"><i style="background:' + p.m + '"></i><i style="background:' + p.a + '"></i></span>' + p.n + '</button>').join('');
   $('ap-m').value = t.main; $('ap-a').value = t.accent;
-  segs('ap-mode', TH.MODES, t.mode); segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto); segs('ap-igl', TH.IGLAYS, t.igLay); segs('ap-igt', TH.IGTHS, t.igTh); segs('ap-igb', TH.IGBGS, t.igBg); segs('ap-igd', TH.IGDOCKS, t.igDock);
+  segs('ap-mode', TH.MODES, t.mode); segs('ap-btn', TH.BTNS, t.btn); segs('ap-cor', TH.CORNERS, t.corner); segs('ap-ntc', TH.NOTICES, t.notice); segs('ap-menu', TH.MENUS, t.menu); segs('ap-how', TH.HOWTOS, t.howto); segs('ap-igl', TH.IGLAYS, t.igLay); segs('ap-igt', TH.IGTHS, t.igTh); segs('ap-igb', TH.IGBGS, t.igBg); segs('ap-igd', TH.IGDOCKS, t.igDock); segs('ap-igdc', TH.IGDOCKCS, t.igDockC); $('ap-igdc').closest('.ap-row').hidden = t.igDock === 'no';
   for (const b of $('ap-cor').children) b.disabled = t.btn === 'pill';
   $('ap-pv').style.cssText = TH.varsCss(t) + (t.mode === 'auto' ? '' : ';color-scheme:' + t.mode);
   const bc = TH.btnCss(t); $('ap-pv').querySelector('.ap-bt').style.cssText = bc; $('ap-pv').querySelector('.ap-go').style.cssText = bc;
@@ -1183,7 +1183,7 @@ const igMarks = {
   mark: async id => { igShared.add(id); if (!igOk) return; const r = await db.from('ig_shares').upsert({ deal_id: id, shared_at: new Date().toISOString() }); if (r.error) toast(humanError(r.error)); },
   unmark: async id => { igShared.delete(id); if (igOk) await db.from('ig_shares').delete().eq('deal_id', id); }
 };
-if (window.IG) window.IG.config(Object.assign({}, igMarks, { pref: () => { const sp = TH.split(themeSaved || TH.cached() || localTheme()), t = TH.clean(sp.panel || sp.store || {}); return { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock }; } }));
+if (window.IG) window.IG.config(Object.assign({}, igMarks, { pref: () => { const sp = TH.split(themeSaved || TH.cached() || localTheme()), t = TH.clean(sp.panel || sp.store || {}); return { lay: t.igLay, theme: t.igTh, bg: t.igBg, dock: t.igDock, dockC: t.igDockC }; } }));
 // Las marcas que quedaron guardadas solo en este navegador pasan a la base de datos.
 let igMigrated = false;
 async function igMigrate() {
@@ -1569,7 +1569,7 @@ $('ap').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.ap-pv') || b.closest('.ap-ex')) return;
   if (b.closest('#ap-tabs')) { apTabSet(b.dataset.t); apRender(); return; }
   const t = apDraft;
-  if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc'; else if (b.closest('#ap-igl') || b.closest('#ap-igt') || b.closest('#ap-igb') || b.closest('#ap-igd')) apExK = 'ig';
+  if (b.closest('#ap-how')) apExK = 'how'; else if (b.closest('#ap-ntc')) apExK = 'ntc'; else if (b.closest('#ap-igl') || b.closest('#ap-igt') || b.closest('#ap-igb') || b.closest('#ap-igd') || b.closest('#ap-igdc')) apExK = 'ig';
   if (b.closest('#ap-scope')) t.scope = b.dataset.v;
   else if (b.closest('#ap-th')) { const p = TH.THEMES.find(x => x.k === b.dataset.k); Object.assign(t, { preset: p.k, main: p.m, accent: p.a }); }
   else if (b.closest('#ap-mode')) t.mode = b.dataset.v;
@@ -1582,6 +1582,7 @@ $('ap').addEventListener('click', e => {
   else if (b.closest('#ap-igt')) t.igTh = b.dataset.v;
   else if (b.closest('#ap-igb')) t.igBg = b.dataset.v;
   else if (b.closest('#ap-igd')) t.igDock = b.dataset.v;
+  else if (b.closest('#ap-igdc')) t.igDockC = b.dataset.v;
   else return;
   apRender();
 });
@@ -1592,7 +1593,7 @@ async function saveTheme(nt, msg) {
   if (nt) nt = Object.assign({}, nt, { scope: undefined });
   const t = pn || st ? { panel: sc === 'store' ? sp.panel : nt, store: sc === 'panel' ? sp.store : nt } : null;
   // La guía de la tienda vale igual sin importar a qué se aplique el tema.
-  if (t && nt) for (const k of ['panel', 'store']) if (t[k]) t[k] = Object.assign({}, t[k], { howto: nt.howto, igLay: nt.igLay, igTh: nt.igTh, igBg: nt.igBg, igDock: nt.igDock });
+  if (t && nt) for (const k of ['panel', 'store']) if (t[k]) t[k] = Object.assign({}, t[k], { howto: nt.howto, igLay: nt.igLay, igTh: nt.igTh, igBg: nt.igBg, igDock: nt.igDock, igDockC: nt.igDockC });
   if (themeMissing) { try { t ? localStorage.setItem('ofx-theme-local', JSON.stringify(t)) : localStorage.removeItem('ofx-theme-local'); } catch (e) {} }
   else {
     const { error } = await db.from('settings').update({ theme: t, updated_at: new Date().toISOString() }).eq('id', 1);

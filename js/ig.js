@@ -59,31 +59,33 @@
      el sticker de enlace en su estilo transparente y queda como un botón de verdad. Flechas a los lados lo señalan. */
   let ctaEnd = 0; // dónde termina el botón «Toca el enlace»: el botón del sticker va justo debajo
   function dock(c, W, H, T, dark) {
-    const v = st.dock || 'cupon', w = 640, h = 156, x = (W - w) / 2, y = Math.min(ctaEnd ? ctaEnd + 34 : H - 238, H - h - 72), acc = T.acc || '#7c3aed', cy = y + h / 2;
+    const v = st.dock || 'cupon', w = 640, h = 156, x = (W - w) / 2, y = Math.min(ctaEnd ? ctaEnd + 34 : H - 238, H - h - 72), acc = T.acc || '#7c3aed', cy = y + h / 2, wh = st.dockC !== 'tema';
     c.save();
-    const face = () => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(acc, .12)); g.addColorStop(1, shade(acc, -.22)); return g; };
+    // Blanco: cara lisa blanca para que el sticker blanco de Instagram se funda y no se note su borde.
+    const face = () => { if (wh) return '#ffffff'; const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(acc, .12)); g.addColorStop(1, shade(acc, -.22)); return g; };
+    const glow = wh ? '#00000033' : acc + '99', edge = wh ? '#0000001a' : '#ffffff66';
     if (v === 'tecla') {
       // Tecla 3D: esquinas suaves y un borde de abajo más oscuro, como un botón que se puede hundir.
       const r = 26, d = 14;
-      c.shadowColor = '#0006'; c.shadowBlur = 30; c.shadowOffsetY = 16; c.fillStyle = shade(acc, -.45); rr(c, x, y + d, w, h, r); c.fill(); c.shadowColor = 'transparent';
+      c.shadowColor = '#0006'; c.shadowBlur = 30; c.shadowOffsetY = 16; c.fillStyle = wh ? '#d3d8e2' : shade(acc, -.45); rr(c, x, y + d, w, h, r); c.fill(); c.shadowColor = 'transparent';
       c.fillStyle = face(); rr(c, x, y, w, h, r); c.fill();
-      const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff59'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; rr(c, x + 5, y + 4, w - 10, h * .48, r - 4); c.fill();
-      c.lineWidth = 2.5; c.strokeStyle = '#ffffff55'; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1); c.stroke();
+      if (!wh) { const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff59'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; rr(c, x + 5, y + 4, w - 10, h * .48, r - 4); c.fill(); }
+      c.lineWidth = 2.5; c.strokeStyle = edge; rr(c, x + 1.5, y + 1.5, w - 3, h - 3, r - 1); c.stroke();
     } else if (v === 'cupon') {
       // Cupón: rectángulo con muescas a los lados y línea punteada por dentro.
       const r = 20, n = 26;
-      c.shadowColor = acc + '99'; c.shadowBlur = 40; c.shadowOffsetY = 12;
+      c.shadowColor = glow; c.shadowBlur = 40; c.shadowOffsetY = 12;
       c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r); c.lineTo(x + w, cy - n); c.arc(x + w, cy, n, -Math.PI / 2, Math.PI / 2, true); c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, cy + n); c.arc(x, cy, n, Math.PI / 2, -Math.PI / 2, true); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
       c.fillStyle = face(); c.fill(); c.shadowColor = 'transparent';
-      c.lineWidth = 3; c.strokeStyle = '#ffffff66'; c.stroke();
+      c.lineWidth = 3; c.strokeStyle = edge; c.stroke();
     } else {
       // Inclinado: paralelogramo con brillo, estilo videojuego.
       const k = 34;
-      c.shadowColor = acc + 'aa'; c.shadowBlur = 44; c.shadowOffsetY = 12;
+      c.shadowColor = wh ? '#00000033' : acc + 'aa'; c.shadowBlur = 44; c.shadowOffsetY = 12;
       c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.closePath(); c.fillStyle = face(); c.fill(); c.shadowColor = 'transparent';
-      c.save(); c.clip(); const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff55'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; c.fillRect(x, y, w, h * .5);
-      c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(x + w * .62, y); c.lineTo(x + w * .72, y); c.lineTo(x + w * .64, y + h); c.lineTo(x + w * .54, y + h); c.fill(); c.restore();
-      c.lineWidth = 3; c.strokeStyle = '#ffffff66'; c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.closePath(); c.stroke();
+      if (!wh) { c.save(); c.clip(); const hl = c.createLinearGradient(0, y, 0, y + h * .5); hl.addColorStop(0, '#ffffff55'); hl.addColorStop(1, '#ffffff00'); c.fillStyle = hl; c.fillRect(x, y, w, h * .5);
+      c.fillStyle = '#ffffff22'; c.beginPath(); c.moveTo(x + w * .62, y); c.lineTo(x + w * .72, y); c.lineTo(x + w * .64, y + h); c.lineTo(x + w * .54, y + h); c.fill(); c.restore(); }
+      c.lineWidth = 3; c.strokeStyle = edge; c.beginPath(); c.moveTo(x + k, y); c.lineTo(x + w, y); c.lineTo(x + w - k, y + h); c.lineTo(x, y + h); c.closePath(); c.stroke();
     }
     const fc = dark ? '#ffffff' : acc;
     for (let i = 0; i < 3; i++) { const o = 34 + i * 30; c.globalAlpha = 1 - i * .28; [[x - o, 1], [x + w + o, -1]].forEach(([ax, dir]) => { c.beginPath(); c.moveTo(ax - dir * 12, cy - 18); c.lineTo(ax + dir * 8, cy); c.lineTo(ax - dir * 12, cy + 18); c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = fc; c.stroke(); }); }
@@ -461,12 +463,12 @@
   }
 
   // Estilo y colores guardados en Ajustes › Apariencia: son los que vienen elegidos cada vez.
-  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; } };
+  const usePref = () => { const f = B.opts && B.opts.pref, p = typeof f === 'function' ? f() : f; if (p) { if (LAYS[p.lay]) st.lay = p.lay; if (THEMES[p.theme]) st.theme = p.theme; if (p.bg) st.bg = p.bg; st.dock = ['cupon', 'tecla', 'inclinado', 'no'].includes(p.dock) ? p.dock : 'cupon'; st.dockC = p.dockC === 'tema' ? 'tema' : 'blanco'; } };
   // Vista previa para Ajustes: dibuja una promoción con el estilo y colores dados, sin cambiar lo elegido.
   let sampleN = 0;
   async function sample(cv, d, o) {
     const n = ++sampleN; await prepare(d, o.settings || sets); if (n !== sampleN) return; // solo dibuja el último pedido
-    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story', dock: ['cupon', 'tecla', 'inclinado', 'no'].includes(o.dock) ? o.dock : 'cupon' }); try { draw(cv); } finally { Object.assign(st, keep); }
+    const keep = Object.assign({}, st); Object.assign(st, { lay: o.lay, theme: o.theme, bg: o.bg || 'limpio', fmt: o.fmt || 'story', dock: ['cupon', 'tecla', 'inclinado', 'no'].includes(o.dock) ? o.dock : 'cupon', dockC: o.dockC === 'tema' ? 'tema' : 'blanco' }); try { draw(cv); } finally { Object.assign(st, keep); }
   }
   async function open(d, settings) {
     usePref(); const dl = ui(); $('ig-note').textContent = 'Preparando la imagen…';
