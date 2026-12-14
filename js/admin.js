@@ -1168,6 +1168,126 @@ async function igMigrate() {
   if (!ids.length) return;
   const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
 }
+// Sugerencias de subcategoría por palabras del título (español e inglés). Va de lo más específico a lo más general.
+const SUB_RULES = [
+  ['suscrip', 'prime video|amazon prime|prime gratis|dias gratis|suscripcion|subscription|kindle unlimited|audible|tarjeta de regalo|gift card|membresia|music unlimited'],
+  ['seguridad', 'camara de seguridad|security camera|timbre|doorbell|cerradura|candado|caja fuerte|alarma|sensor de movimiento'],
+  ['monitores', 'monitor de bebe|baby monitor|vigila bebe'],
+  ['smarthome', 'alexa|echo dot|echo show|google home|google nest|enchufe inteligente|smart plug|bombillo inteligente|bombilla inteligente|smart bulb'],
+  ['smartwatch', 'smartwatch|smart watch|reloj inteligente|apple watch|galaxy watch|smart band|smartband|fitbit|pulsera inteligente'],
+  ['tablets', 'tablet|ipad|kindle|e-reader|lector de libros'],
+  ['memorias', 'memoria usb|usb flash|pendrive|pen drive|disco duro|hard drive|\\bssd\\b|microsd|micro sd|tarjeta sd|sd card|tarjeta de memoria|memory card'],
+  ['redes', 'router|wi-?fi|repetidor|extensor de senal|mesh|ethernet|access point'],
+  ['impresoras', 'impresora|printer|tinta para|cartucho|toner'],
+  ['cargadores', 'cargador|charger|power ?bank|bateria portatil|bateria externa|cable usb|cable tipo c|usb-c|lightning|adaptador de corriente|regleta|multitoma'],
+  ['tv', 'televisor|smart tv|\\btv\\b|proyector|projector|fire tv|roku|chromecast|soporte de tv'],
+  ['gamer', 'playstation|ps5|ps4|xbox|nintendo|switch oled|videojuego|video game|gamer|gaming|control inalambrico para'],
+  ['camaras', 'camara|camera|dron|drone|gopro|webcam|tripode|gimbal'],
+  ['audio', 'audifono|auricular|headphone|earbud|airpods|parlante|bocina|altavoz|speaker|barra de sonido|soundbar|microfono'],
+  ['compu', 'laptop|portatil|notebook|computador|computadora|macbook|chromebook|monitor|teclado|keyboard|mouse|raton|webcam|hub usb|docking'],
+  ['cel', 'celular|smartphone|iphone|galaxy s|galaxy a|telefono|funda para|case para|protector de pantalla|screen protector|soporte para celular|popsocket'],
+  ['viajes', 'maleta|equipaje|luggage|viaje|travel|almohada de viaje|organizador de viaje|neceser'],
+  ['organiza', 'organizador|organizer|caja organizadora|cajas de almacenamiento|almacenamiento|storage|estante|repisa|perchero|zapatero|gancho|ganchos|hanger|canasta|cesta|contenedor|recipientes'],
+  ['peces', 'acuario|pecera|peces|fish|pajaro|\\baves?\\b|jaula para|loro'],
+  ['paseo', 'correa|arnes|collar para|transportadora|guacal|kennel|carrier para'],
+  ['comidapet', 'comida para|alimento para|snack para|croquetas|purina|pedigree|dog food|cat food'],
+  ['perros', 'perro|\\bdogs?\\b|cachorro|puppy'],
+  ['gatos', 'gato|cat |gatito|arenero|arena para gato|rascador'],
+  ['panales', 'panal|panales|diaper|toallitas humedas|wipes|pampers|huggies|cambiador'],
+  ['alimbebe', 'biberon|tetero|formula infantil|extractor de leche|lactancia|chupo|chupete|silla de comer|esterilizador'],
+  ['coches', 'coche de bebe|cochecito|stroller|silla de carro|silla para auto|car seat|portabebe|cargador de bebe'],
+  ['ropabebe', 'ropa de bebe|body de bebe|mameluco|pijama de bebe|baby clothes'],
+  ['mesa', 'juego de mesa|board game|rompecabezas|puzzle|cartas|monopoly|ajedrez'],
+  ['educativos', 'educativo|didactico|montessori|\\bstem\\b|aprendizaje|bloques de construccion|lego|magnetic tiles|pizarra'],
+  ['exterior', 'columpio|tobogan|resbaladero|trampolin|carro electrico|carro montable|piscina inflable|pistola de agua|patines'],
+  ['munecas', 'muneca|barbie|figura de accion|action figure|peluche|funko|hot wheels'],
+  ['secadores', 'secador de pelo|secador de cabello|hair dryer|plancha de pelo|plancha de cabello|alisadora|rizador|onduladora|cepillo secador'],
+  ['bucal', 'cepillo de dientes|toothbrush|crema dental|pasta dental|blanqueador dental|irrigador|hilo dental|oral-b|enjuague bucal'],
+  ['afeitado', 'afeitadora|maquina de afeitar|razor|shaver|depiladora|depilacion|cortapelo|trimmer|patillera|recortadora de barba|gillette'],
+  ['perfumes', 'perfume|colonia|fragancia|eau de|body mist'],
+  ['maquillaje', 'maquillaje|makeup|labial|lipstick|pestanina|mascara de pestanas|rimel|base de maquillaje|corrector|sombras|paleta de|delineador|brochas|rubor|polvo compacto'],
+  ['facial', 'serum|crema hidratante|hidratante facial|crema de dia|crema de noche|suero facial|crema facial|protector solar|bloqueador|sunscreen|limpiador facial|tonico|contorno de ojos|retinol|niacinamida|acido hialuronico|mascarilla facial|skincare|skin care|cerave|la roche'],
+  ['capilar', 'shampoo|champu|acondicionador|tratamiento capilar|mascarilla capilar|aceite para el cabello|tinte|keratina'],
+  ['manos', 'unas|esmalte|nail|manicure|pedicure|lima de unas'],
+  ['corporal', 'crema corporal|body lotion|locion corporal|jabon|gel de ducha|body wash|exfoliante|desodorante'],
+  ['proteina', 'proteina|protein|whey|creatina|creatine|pre-?workout|bcaa|barra de proteina'],
+  ['botiquin', 'termometro|tensiometro|oximetro|botiquin|curitas|primeros auxilios|nebulizador'],
+  ['masajes', 'masajeador|massage|masaje|pistola de masaje|almohadilla termica'],
+  ['salud', 'vitamina|vitamin|suplemento|supplement|colageno|omega|magnesio|probiotico|melatonina'],
+  ['ciclismo', 'bicicleta|bike|ciclismo|casco de bici|patineta electrica|scooter'],
+  ['camping', 'camping|carpa|tienda de campana|sleeping|saco de dormir|hamaca|nevera portatil|pesca|senderismo|hiking|mochila de montana'],
+  ['equipo', 'balon|pelota de|futbol|soccer|baloncesto|basketball|voleibol|beisbol|tenis de mesa|ping pong|raqueta'],
+  ['yoga', 'yoga|pilates|mat de|tapete de yoga|colchoneta'],
+  ['equipos', 'mancuerna|dumbbell|pesas|kettlebell|banda elastica|bandas de resistencia|caminadora|treadmill|bicicleta estatica|barra de dominadas|gimnasio en casa|abdominales'],
+  ['ropadep', 'leggings|licra|ropa deportiva|sports bra|top deportivo|brasier deportivo|short deportivo|pantaloneta|jogger|sudadera|activewear|camiseta deportiva'],
+  ['interior', 'ropa interior|boxer|brasier|\\bbras?\\b|panty|pantys|calzoncillo|pijama|lenceria|medias|calcetines|socks'],
+  ['calzado', 'zapato|zapatilla|tenis|sneaker|shoe|bota|sandalia|chancla|crocs|nike|adidas'],
+  ['gafas', 'gafas de sol|lentes de sol|sunglasses|ray-ban'],
+  ['joyas', 'collar|anillo|arete|pulsera|joya|jewelry|reloj|watch|cadena'],
+  ['bolsos', 'bolso|cartera|billetera|wallet|morral|mochila|backpack|maleta de mano|rinonera|cinturon|gorra|sombrero'],
+  ['ninos', 'para ninos|para nino|para nina|infantil|kids|boys|girls'],
+  ['mujer', 'mujer|women|dama|vestido|blusa|falda'],
+  ['hombre', 'hombre|\\bmens?\\b|caballero|camisa|polo'],
+  ['cafe', 'cafetera|coffee|espresso|nespresso|keurig|molino de cafe|tetera|hervidor|kettle|licuadora|blender|extractor de jugo'],
+  ['vajilla', 'vajilla|platos|vasos|tazas|mug|cubiertos|copas|mantel|individuales|termo|botella de agua'],
+  ['clima', 'ventilador|fan |aire acondicionado|calentador|calefactor|heater|humidificador|deshumidificador|purificador de aire'],
+  ['lavanderia', 'plancha de ropa|plancha a vapor|vaporizador de ropa|tendedero|cesto de ropa|lavadora|secadora de ropa|detergente|suavizante'],
+  ['limpieza', 'aspiradora|vacuum|robot aspirador|trapeador|mopa|escoba|limpiador|cleaner|desinfectante|bolsas de basura|caneca|basurero'],
+  ['cortinas', 'cortina|persiana|alfombra|tapete|rug'],
+  ['cama', 'sabana|sabanas|cobija|edredon|almohada|pillow|colchon|toalla|cortina de bano|cama|bano'],
+  ['luces', 'lampara|lamp|bombillo|bombilla|led strip|tira led|luces led|luz led|foco|reflector|linterna'],
+  ['deco', 'decoracion|cuadro|espejo|jarron|vela|velas|reloj de pared|marco de fotos|planta artificial|adorno'],
+  ['muebles', 'silla|sofa|mesa de|escritorio|mueble|banco|taburete|comoda|mesita|biblioteca'],
+  ['electro', 'freidora|air fryer|microondas|horno|olla arrocera|olla electrica|batidora|procesador de alimentos|tostadora|sanduchera|nevera|refrigerador|robot de cocina'],
+  ['cocina', 'sarten|olla|cuchillo|tabla de picar|utensilios|cocina|kitchen|bowl|molde|reposteria|especiero'],
+  ['herram', 'taladro|destornillador|herramienta|\\btools?\\b|llave inglesa|pinza|alicate|martillo|caja de herramientas|sierra|pulidora|nivel laser|cinta metrica'],
+  ['jardin', 'jardin|manguera|maceta|matera|semillas|podadora|cortacesped|parrilla|asador|bbq|piscina'],
+  ['libros', 'libro|book|novela|comic|manga|tapa blanda|tapa dura'],
+  ['oficina', 'cuaderno|agenda|boligrafo|lapicero|esfero|marcador|resaltador|papel|grapadora|calculadora|oficina|office|archivador|silla de oficina'],
+  ['auto', 'carro|\\bauto\\b|vehiculo|car |llanta|aceite de motor|aspiradora para carro|soporte para carro|dash cam|camara para carro|\\bmoto\\b|casco'],
+  ['arte', 'pintura|acuarela|lienzo|manualidad|craft|marcadores de arte|plastilina|tejido|crochet|cricut'],
+  ['musica', 'guitarra|piano|teclado musical|ukulele|bateria electronica|violin|instrumento'],
+  ['fiestas', 'fiesta|party|globos|decoracion de cumpleanos|navidad|christmas|halloween|disfraz|regalo|gift'],
+  ['despensa', 'cafe molido|cafe en grano|snack|galletas|chocolate|dulces|cereal|bebida|agua mineral|despensa|grocery|te verde|aceite de oliva']
+];
+const SUB_RX = SUB_RULES.map(([k, r]) => [k, new RegExp(r)]);
+const subNorm = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
+const subGuess = t => { t = subNorm(t); for (const [k, r] of SUB_RX) if (window.CZ.SUBK[k] && r.test(t)) return k; return null; };
+// Subcategorías «de relleno» (Otros…): esas se marcan solas; las que ya tienen una específica se muestran sin marcar.
+const SUB_GEN = new Set(['tec', 'belleza', 'hogar', 'moda', 'dep', 'bebes', 'jug', 'mascotas', 'otros']);
+let subRows = [];
+const subOpts = sel => window.CZ.GROUPS.map(g => '<optgroup label="' + esc(g[1]) + '">' + window.CZ.SUBS[g[0]].map(x => '<option value="' + x[0] + '"' + (x[0] === sel ? ' selected' : '') + '>' + x[2] + ' ' + esc(x[1]) + '</option>').join('') + '</optgroup>').join('');
+const subPaint = () => {
+  const n = subRows.filter(r => r.on).length;
+  $('sub-save').textContent = n ? 'Guardar ' + n + (n === 1 ? ' cambio' : ' cambios') : 'Guardar';
+  $('sub-save').disabled = !n; $('sub-all').checked = n && n === subRows.length;
+};
+$('sub-fix').addEventListener('click', () => {
+  const C = window.CZ; subRows = [];
+  for (const d of deals) { const cur = C.subOf(d), k = subGuess(d.title); if (!k || k === cur) continue; subRows.push({ d, cur, k, on: SUB_GEN.has(cur) }); }
+  subRows.sort((a, b) => (b.on - a.on) || String(a.d.title).localeCompare(String(b.d.title), 'es'));
+  const gen = subRows.filter(r => r.on).length;
+  $('sub-note').textContent = subRows.length ? 'Encontré ' + subRows.length + (subRows.length === 1 ? ' promoción' : ' promociones') + ' con una subcategoría sugerida según su título. ' + (gen ? 'Las ' + gen + ' que estaban en «Otros» ya van marcadas. ' : '') + 'Revisa, cambia la que no te guste y toca Guardar.' : 'Todas las promociones ya tienen una subcategoría que coincide con su título. No hay nada que ordenar.';
+  $('sub-list').innerHTML = subRows.map((r, i) => '<div class="dsub-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-sfi="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Cambiar esta"><div class="dsub-t"><b>' + esc(r.d.title) + '</b><small>Ahora: ' + esc(C.subName(r.d)) + (SUB_GEN.has(r.cur) ? '' : ' · ya tenía una') + '</small></div><select data-sfs="' + i + '" aria-label="Subcategoría nueva">' + subOpts(r.k) + '</select></div>').join('');
+  $('sub-all').closest('label').hidden = !subRows.length; $('sub-save').hidden = !subRows.length;
+  subPaint(); const dl = $('dlg-sub'); dl.returnValue = ''; dl.showModal();
+});
+$('sub-list').addEventListener('change', e => {
+  const c = e.target.closest('[data-sfi]'), s = e.target.closest('[data-sfs]');
+  if (c) { const r = subRows[+c.dataset.sfi]; r.on = c.checked; c.parentNode.classList.toggle('on', r.on); }
+  if (s) { const r = subRows[+s.dataset.sfs]; r.k = s.value; r.on = true; const cb = s.parentNode.querySelector('[data-sfi]'); cb.checked = true; s.parentNode.classList.add('on'); }
+  subPaint();
+});
+$('sub-all').addEventListener('change', e => { subRows.forEach(r => r.on = e.target.checked); $('sub-list').querySelectorAll('.dsub-r').forEach((el, i) => { el.classList.toggle('on', subRows[i].on); el.querySelector('[data-sfi]').checked = subRows[i].on; }); subPaint(); });
+$('dlg-sub').addEventListener('close', async () => {
+  if ($('dlg-sub').returnValue !== 'ok') return;
+  const todo = subRows.filter(r => r.on); if (!todo.length) return;
+  toast('Guardando ' + todo.length + '…'); let ok = 0, err = null;
+  for (const r of todo) { const x = window.CZ.SUBK[r.k]; const { error } = await db.from('deals').update({ category: x.cat, subcat: x.k === x.cat ? null : x.k }).eq('id', r.d.id); if (error) { err = error; break; } ok++; }
+  if (err) toast((ok ? 'Se guardaron ' + ok + '. ' : '') + (/subcat/i.test(err.message || '') ? 'Falta correr supabase/subcategorias.sql en Supabase › SQL Editor.' : humanError(err)));
+  else toast('🗂️ ' + ok + (ok === 1 ? ' promoción ordenada' : ' promociones ordenadas'));
+  if (ok) { db.rpc('log_action', { msg: 'Ordenó la subcategoría de ' + ok + (ok === 1 ? ' promoción' : ' promociones') }); notifyDeals(); await loadAll(); renderAdmin(); }
+});
 $('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks)); });
 // Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
 const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
