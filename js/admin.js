@@ -1542,10 +1542,12 @@ async function renderMfa() {
 
 /* ---------- Ajustes ---------- */
 /* ---------- Ajustes: pestañas (recuerda la última) ---------- */
-let cTab = (() => { try { return localStorage.getItem('ofx-ctab') || 'gen'; } catch (e) { return 'gen'; } })();
+// Al recargar la página todo vuelve al principio: Resumen, la primera pestaña de Ajustes y arriba del todo.
+let cTab = 'gen';
+try { localStorage.removeItem('ofx-ctab'); } catch (e) {}
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function cTabShow(k) {
   if (!['gen', 'pre', 'ap', 'bk'].includes(k)) k = 'gen'; cTab = k;
-  try { localStorage.setItem('ofx-ctab', k); } catch (e) {}
   for (const b of $('ctabs').children) { const on = b.dataset.ct === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && b.scrollIntoView && $('ctabs').scrollWidth > $('ctabs').clientWidth) b.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   $('fc').hidden = !(k === 'gen' || k === 'pre');
   for (const g of $('fc').querySelectorAll('[data-cg]')) g.hidden = g.dataset.cg !== k;
