@@ -2673,3 +2673,5 @@ dialog.dsub{max-width:min(760px,calc(100% - 24px));width:760px;padding:0}
 .flp:has(input:checked){border-color:#ff6d00;background:color-mix(in srgb,#ff6d00 10%,var(--card,#fff));box-shadow:0 0 0 3px #ff6d0030}
 .flp .bkp-sw input:checked+span{background:linear-gradient(100deg,#ff1744,#ff6d00)}
 @media(prefers-reduced-motion:reduce){.dc-fl,.pc-fl,.pd-fl{animation:none}}
+.mc .ce{flex:none}
+.mc>.xl,.mc>.xs{flex:none}
