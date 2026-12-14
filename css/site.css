@@ -2448,3 +2448,13 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .catpick .cp-b.sm .cp-n{min-width:0;line-height:1.15}
 .catpick .cp-b.sm[aria-pressed=true] .cp-e{background:#7c3aed;filter:none}
 @media(max-width:699px){.catpick .cp-g .cp-b{justify-content:flex-start;font-size:13px}.catpick .cp-l{grid-template-columns:1fr 1fr}.catpick .cp-b.sm{font-size:12.5px}}
+/* Menos margen en categoría y subcategoría */
+.catpick{gap:4px}
+.catpick .cp-g{gap:4px}.catpick .cp-br{margin-bottom:-4px}
+.catpick .cp-g .cp-b{min-height:30px;padding:3px 9px;font-size:13px;border-radius:9px}
+.catpick .cp-s{padding:6px 7px;border-radius:10px}
+.catpick .cp-h{margin-bottom:5px;padding:0 2px}
+.catpick .cp-ok{padding:3px 8px;font-size:12px}
+.catpick .cp-l{gap:4px}
+.catpick .cp-b.sm{min-height:28px;padding:2px 8px 2px 4px;font-size:12.5px;border-radius:8px;gap:5px}
+.catpick .cp-b.sm .cp-e{width:20px;height:20px;font-size:13px;border-radius:5px}
