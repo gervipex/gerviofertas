@@ -78,7 +78,11 @@
     // Cinta de urgencia
     const dl = d._hexp ? null : CZ.daysLeft(d.expires_on);
     const tag = hot ? '🔥 OFERTA RELÁMPAGO' : off >= 30 ? '⚡ SÚPER DESCUENTO' : '✨ OFERTA DEL DÍA';
-    const t1 = pill(c, M, y, tag, story ? 36 : 32, hot ? T.badge : T.ink, hot ? T.badgeInk : T.bg[1], 30);
+    const fl = !!d.flash, fs = story ? 40 : 34, ftxt = 'OFERTA FLASH';
+    const flashPill = () => { const p = pill(c, M, y, '      ' + ftxt, fs, '#ffd60a', '#1a1200', 30); const bh = fs * 1.15, bx = M + 30, by = y + (p.h - bh) / 2; c.save(); c.translate(bx, by); c.scale(bh / 24, bh / 24); c.fillStyle = '#1a1200'; c.beginPath(); c.moveTo(13.5, 2); c.lineTo(4, 13.6); c.lineTo(10.6, 13.6); c.lineTo(9.6, 22); c.lineTo(20, 9.8); c.lineTo(13.1, 9.8); c.closePath(); c.fill(); c.restore(); return p; };
+    if (fl) { c.save(); c.shadowColor = '#ffd60a'; c.shadowBlur = 40; flashPill(); c.restore(); }
+    const t1 = fl ? flashPill() : pill(c, M, y, tag, story ? 36 : 32, hot ? T.badge : T.ink, hot ? T.badgeInk : T.bg[1], 30);
+    if (fl) { font(c, '600', story ? 30 : 26, FB); c.fillStyle = T.ink; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Dura poco · ¡corre!', M + t1.w + 22, y + t1.h / 2 + 1); c.textBaseline = 'alphabetic'; }
     y += t1.h + (story ? 40 : 30);
 
     // Medir bloque inferior para saber cuánto espacio le queda a la foto
@@ -139,6 +143,7 @@
   function caption(d) {
     const off = CZ.pct(d), ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), now = priceTxt(d.price_now), was = d.price_was > Number(d.price_now) ? priceTxt(d.price_was) : '';
     const L = [];
+    if (d.flash) L.push('⚡ OFERTA FLASH · dura poco, ¡corre! ⚡');
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');
     if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (window.CZ.withTxt(d) ? ' ' + window.CZ.withTxt(d) : ''));
@@ -321,7 +326,7 @@
     return dl;
   }
   /* ---------- Lista para elegir: tableros, filtros y tarjetas ---------- */
-  const FLT = [['all', 'Todas', () => true], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
+  const FLT = [['all', 'Todas', () => true], ['flash', '⚡ Flash', d => !!d.flash], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
   const pfmt = v => { const r = B.sets && B.sets.currency !== 'usd' ? (rate || Number(B.sets.cop_rate) || 0) : 0; return r ? CZ.cop(v, r) : CZ.money(v); };
   const pool = () => { const done = doneSet(); return B.showAll ? B.all : B.all.filter(d => !done.has(d.id)); };
   const visibleRows = () => {
