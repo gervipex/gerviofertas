@@ -8,7 +8,7 @@ let deals = [], settings = { site: 'GerviOfertas', tagline: '', require_review: 
 window.CZ.theme.apply(window.CZ.theme.cached(), 'store');
 let cat = 'all', RATE = null;
 // Filtros del menú lateral.
-let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
+let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '', fBank = '';
 const shipTxt = window.CZ.shipTxt;
 const shipFmt = v => RATE ? cop(v, RATE) : money(v);
 // Código de banco temporal: se ve solo mientras esté activo (sin fecha o hasta el día que vence).
@@ -119,6 +119,7 @@ const setCat = (c, quiet) => {
 };
 const passes = d => {
   if (fStore && storeOf(d) !== fStore) return false;
+  if (fBank) { const b = bankOn(d); if (!b || String(b.code).toUpperCase() !== fBank) return false; }
   if (fOff && pct(d) < fOff) return false;
   if (fCode === 'si' && !d.code) return false;
   if (fCode === 'no' && d.code) return false;
@@ -175,6 +176,12 @@ function scroller(chips) {
   upd();
 }
 scroller($('chips')); scroller($('subchips'));
+// Filtro por código de banco (CASITA, BANCOLMARTES…): sale solo si hay promociones con código de banco activo.
+const bankSec = (L, opt, sec, count) => {
+  const codes = {}; for (const d of L) { const b = bankOn(d); if (b) { const c = String(b.code).toUpperCase(); codes[c] = (codes[c] || 0) + 1; } }
+  if (!Object.keys(codes).length && !fBank) return '';
+  return sec('🏦 Código de banco', opt('bank', '', 'Todas', null, !fBank) + Object.keys(codes).sort((a, b) => codes[b] - codes[a]).map(c => opt('bank', c, esc(c), codes[c], fBank === c)).join('') + (fBank && !codes[fBank] ? opt('bank', fBank, esc(fBank), 0, true) : ''));
+};
 function renderFilters() {
   const L = deals.filter(live);
   renderChips();
@@ -182,10 +189,11 @@ function renderFilters() {
   const stores = {}; for (const d of L) { const s = storeOf(d); stores[s] = (stores[s] || 0) + 1; }
   const opt = (group, val, label, n, on) => '<button type="button" class="fopt" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (n !== null ? '<small>' + n + '</small>' : '') + '</button>';
   const sec = (t, body) => '<div class="fsec"><h3>' + t + '</h3>' + body + '</div>';
-  const active = (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (fShip ? 1 : 0) + (cat !== 'all' ? 1 : 0);
+  const active = (fBank ? 1 : 0) + (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (fShip ? 1 : 0) + (cat !== 'all' ? 1 : 0);
   $('fcount').hidden = !active; $('fcount').textContent = active;
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
+    bankSec(L, opt, sec, count) +
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
     sec('🗂️ Categorías', opt('cat', 'all', 'Todas', L.length, cat === 'all') + GROUPS.map(g => {
       const gk = 'g:' + g[0], n = count(d => inCat(d, gk)), open = curGroup() === g;
@@ -201,8 +209,8 @@ function renderFilters() {
 $('fbody').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const g = b.dataset.g, v = b.dataset.v;
-  if (g === 'clear') { fStore = ''; fOff = 0; fCode = ''; fExp = ''; fShip = ''; return setCat('all'); }
-  if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v; if (g === 'ship') fShip = v;
+  if (g === 'clear') { fBank = ''; fStore = ''; fOff = 0; fCode = ''; fExp = ''; fShip = ''; return setCat('all'); }
+  if (g === 'bank') fBank = v; if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v; if (g === 'ship') fShip = v;
   if (g === 'cat') return setCat(v);
   toStore(); render();
 });
@@ -331,11 +339,19 @@ const flyLink = e => {
   const l = a.dataset.flink; if (l === '#enviar') return;
   e.preventDefault();
   if (l === '#top' || l === '#exp' || l === '#off') { $('sort').value = l.slice(1); if (cat !== 'all') setCat('all'); render(); }
+  else if (l.startsWith('#banco-')) { fBank = l.slice(7).toUpperCase(); $('q').value = ''; if (cat !== 'all') setCat('all'); render(); if (!deals.some(d => live(d) && passes(d))) toast('Aún no hay promociones con el código ' + fBank + '. Vuelve en un rato.'); }
   else if (l.startsWith('#cat-')) { const k = l.slice(5), g = GROUPS.find(x => x[2] === k); setCat(g ? 'g:' + g[0] : k); }
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 };
 $('ftrack').addEventListener('click', flyLink);
-$('pstrip').addEventListener('click', flyLink);
+$('pstrip').addEventListener('click', e => { const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
+async function copyStrip(b) {
+  const t = b.dataset.scopy, sp = b.querySelector('span');
+  let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
+  if (!ok) return toast('Código: ' + t + '. Mantén presionado para copiarlo.');
+  clearTimeout(b._t); sp.textContent = '✓ Copiado'; toast('Código ' + t + ' copiado. Pégalo al pagar en Amazon.');
+  b._t = setTimeout(() => { sp.textContent = 'Copiar ' + t; }, 2200);
+}
 async function loadFlyers() {
   if (!db) return;
   const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(12);

@@ -59,8 +59,9 @@
     // La franja en la tienda: una sola imagen fija (PC o celular) que lleva a la promoción al tocarla.
   const stripHTML = f => {
     const x = fullOf(f); if (!x) return '';
-    const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link);
-    return '<a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic' + (x.cel ? ' has-cel' : ''), f.title || 'Promoción', false) + '</a>';
+    const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link), code = /^[A-Z0-9-]{2,30}$/.test(f.kicker || '') ? f.kicker : '';
+    return '<div class="pstrip-in"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic' + (x.cel ? ' has-cel' : ''), f.title || 'Promoción', false) + '</a>' +
+      (code ? '<button type="button" class="pstrip-copy" data-scopy="' + esc(code) + '" aria-label="Copiar el código ' + esc(code) + '"><i aria-hidden="true">✂</i><span>Copiar ' + esc(code) + '</span></button>' : '') + '</div>';
   };
   window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML };
 })();

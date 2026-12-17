@@ -1772,7 +1772,7 @@ if (db) {
 /* ---------- Flyers ---------- */
 {
   const F = window.FLY;
-  const DEST = [['#ofertas', 'Todas las ofertas'], ['#top', 'Las más populares'], ['#exp', 'Las que vencen pronto'], ['#enviar', 'Enviar promoción']].concat(window.CZ.CATS.map(c => ['#cat-' + c[0], 'Categoría: ' + c[1]])).concat([['url', 'Otro link (https://...)'], ['', 'Sin botón']]);
+  const DEST = [['#ofertas', 'Todas las ofertas'], ['#top', 'Las más populares'], ['#exp', 'Las que vencen pronto'], ['#enviar', 'Enviar promoción']].concat(Object.values(F.PROMO_STRIPS).map(S => ['#banco-' + S.code, 'Promociones con código ' + S.code])).concat(window.CZ.CATS.map(c => ['#cat-' + c[0], 'Categoría: ' + c[1]])).concat([['url', 'Otro link (https://...)'], ['', 'Sin botón']]);
   $('ff-dest').innerHTML = DEST.map(d => '<option value="' + d[0] + '">' + d[1] + '</option>').join('');
   $('ff-theme').innerHTML = F.THEMES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
   $('ff-art').innerHTML = F.ARTS.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
@@ -1900,7 +1900,7 @@ if (db) {
       if (fMode === 'full') {
         const up = async (k, w) => { const x = fFull[k]; if (!x) return ''; if (x.file) { if (!x.up) x.up = await uploadBanner(x.file, w); return x.up; } return x.url; };
         const pc = await up('pc', F.FULL.pc[0]), cel = await up('cel', F.FULL.cel[0]);
-        Object.assign(v, { kicker: '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
+        Object.assign(v, { kicker: v.link.startsWith('#banco-') ? v.link.slice(7) : '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
         if (v.image_url.length > 1000) { $('ff-err').textContent = 'Los links de las imágenes son muy largos. Vuelve a subirlas desde tu equipo.'; return; }
       } else {
       const file = $('ff-img').files[0];
@@ -2063,7 +2063,7 @@ const calBind = () => {
       // Solo una franja a la vez: se apagan las demás.
       const others = flys.filter(f => f.active && window.FLY.isStrip(f) && (!r || f.id !== r.id));
       if (others.length) { const x = await db.from('flyers').update({ active: false }).in('id', others.map(f => f.id)); if (x.error) { b.disabled = false; return toast(humanError(x.error)); } }
-      const row = { title: S.title, kicker: '', body: '', cta: '', link: '#ofertas', theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
+      const row = { title: S.title, kicker: S.code, body: '', cta: '', link: '#banco-' + S.code, theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
       const p = r ? db.from('flyers').update(row).eq('id', r.id) : db.from('flyers').insert(Object.assign(row, { position: flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0 }));
       if (await run(p, 'Listo: el banner de ' + S.code + ' ya se ve en la tienda')) db.rpc('log_action', { msg: 'Mostró el banner de ' + S.code });
       return;

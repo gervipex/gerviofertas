@@ -2838,3 +2838,8 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .cl-strip small{font-size:12.5px;color:var(--mut,#6b6177)}
 .cl-strip.on{border:2px solid #16a36a}.cl-strip.on small{color:#0f8a5a;font-weight:600}
 .cl-late{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pstrip-in{position:relative}
+.pstrip-copy{position:absolute;right:14px;bottom:14px;z-index:2;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;font-size:14px;color:#241534;background:#fff;border:2px dashed #241534;border-radius:999px;padding:7px 14px;cursor:pointer;box-shadow:0 6px 16px #0004;transition:transform .15s}
+.pstrip-copy:hover{transform:translateY(-1px)}
+.pstrip-copy:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+@media(max-width:760px){.pstrip-copy{right:8px;bottom:8px;font-size:12px;padding:5px 10px}}
