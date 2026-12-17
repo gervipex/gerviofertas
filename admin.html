@@ -8,8 +8,8 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/panel-180.png"><link rel="manifest" href="manifest-panel.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gervi Panel"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#241534">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@800&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/site.css?v=20261217fly1">
-<link rel="stylesheet" href="css/login.css?v=20261217fly1">
+<link rel="stylesheet" href="css/site.css?v=20261217fly2">
+<link rel="stylesheet" href="css/login.css?v=20261217fly2">
 </head>
 <body class="adm">
 
@@ -112,17 +112,23 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
     </div>
     <form class="cardx" id="ff" novalidate style="display:grid;gap:12px;align-content:start">
      <h2 id="ff-h">Nuevo banner</h2>
+     <div class="ffmode" role="radiogroup" aria-label="Tipo de banner"><button type="button" role="radio" data-fmode="design" aria-checked="true"><b>🎨 Diseñarlo aquí</b><small>Escribes el texto y eliges color e ilustración</small></button><button type="button" role="radio" data-fmode="full" aria-checked="false"><b>🖼️ Subir mi imagen</b><small>Ya lo diseñaste afuera (Canva, Photoshop…) y lo montas tal cual</small></button></div>
      <div class="fprev" id="ff-prev"></div>
-     <label>Etiqueta pequeña <small>opcional, ej. Solo hoy</small><input id="ff-kick" maxlength="40"></label>
-     <label>Título<input id="ff-title" maxlength="90" required></label>
-     <label>Texto <small>opcional</small><textarea id="ff-body" maxlength="180"></textarea></label>
-     <div class="row"><label>Texto del botón<input id="ff-cta" maxlength="30" value="Ver ofertas"></label>
-     <label>El botón lleva a<select id="ff-dest"></select></label></div>
+     <label class="ff-d">Etiqueta pequeña <small>opcional, ej. Solo hoy</small><input id="ff-kick" maxlength="40"></label>
+     <label><span id="ff-title-t">Título</span><input id="ff-title" maxlength="90" required></label>
+     <div class="ff-f" id="ff-full" hidden>
+      <label class="fdrop" id="ff-pc-drop"><input type="file" id="ff-pc" accept="image/jpeg,image/png,image/webp"><span class="fd-ic" id="ff-pc-ic">🖥️</span><b>Imagen para PC <small style="color:var(--hot)">obligatoria</small></b><span class="fd-sz">Medida ideal <b>1800 × 400 px</b> · JPG, PNG o WEBP · toca o arrastra aquí</span><span class="fd-st" id="ff-pc-st"></span><span class="fd-acts" id="ff-pc-acts"></span></label>
+      <label class="fdrop" id="ff-cel-drop"><input type="file" id="ff-cel" accept="image/jpeg,image/png,image/webp"><span class="fd-ic" id="ff-cel-ic">📱</span><b>Imagen para celular <small>opcional, recomendada</small></b><span class="fd-sz">Medida ideal <b>1080 × 690 px</b> · si no la subes, en el celular se ve la de PC más pequeña</span><span class="fd-st" id="ff-cel-st"></span><span class="fd-acts" id="ff-cel-acts"></span></label>
+      <p class="fd-tip">💡 Deja un margen sin texto en los bordes. Si la imagen no tiene la medida exacta, no se recorta: el espacio que sobre se rellena con la misma imagen difuminada. ¿No sabes por dónde empezar? <button type="button" id="ff-tpl-pc">Descarga la plantilla de PC</button> o <button type="button" id="ff-tpl-cel">la de celular</button>.</p>
+     </div>
+     <label class="ff-d">Texto <small>opcional</small><textarea id="ff-body" maxlength="180"></textarea></label>
+     <div class="row"><label class="ff-d">Texto del botón<input id="ff-cta" maxlength="30" value="Ver ofertas"></label>
+     <label><span id="ff-dest-t">El botón lleva a</span><select id="ff-dest"></select></label></div>
      <label id="ff-url-l" hidden>Link <small>debe empezar por https://</small><input id="ff-url" type="url" placeholder="https://..."></label>
-     <div class="row"><label>Color<select id="ff-theme"></select></label><label>Ilustración<select id="ff-art"></select></label></div>
-     <label>Imagen propia por link <small>opcional, reemplaza la ilustración</small><input id="ff-imgurl" type="url" placeholder="https://..."></label>
-     <label>…o súbela desde tu equipo<input id="ff-img" type="file" accept="image/*"></label>
-     <label class="sw" id="ff-rmimg-l" hidden>Quitar la imagen propia<input type="checkbox" id="ff-rmimg"></label>
+     <div class="row ff-d"><label>Color<select id="ff-theme"></select></label><label>Ilustración<select id="ff-art"></select></label></div>
+     <label class="ff-d">Imagen propia por link <small>opcional, reemplaza la ilustración</small><input id="ff-imgurl" type="url" placeholder="https://..."></label>
+     <label class="ff-d">…o súbela desde tu equipo<input id="ff-img" type="file" accept="image/*"></label>
+     <label class="sw ff-d" id="ff-rmimg-l" hidden>Quitar la imagen propia<input type="checkbox" id="ff-rmimg"></label>
      <label class="sw">Mostrar en la página<input type="checkbox" id="ff-active" checked></label>
      <p class="err" id="ff-err" role="alert"></p>
      <div class="acts"><button class="btn" type="submit" id="ff-save">Guardar banner</button><button class="btn alt" type="button" id="ff-cancel">Cancelar</button></div>
@@ -294,11 +300,11 @@ if (window.top !== window.self) { document.documentElement.style.display = 'none
 <dialog id="dlg-pw"><form method="dialog" style="display:grid;gap:12px"><h2 style="font-size:20px" id="pw-t">Cambiar contraseña</h2><label>Contraseña nueva <small>mínimo 10 caracteres</small><span class="pwrow"><input id="pw-new" type="text" minlength="10" maxlength="72" autocomplete="new-password" spellcheck="false"><button type="button" class="btn alt" id="pw-gen">Generar</button></span></label><p class="err" id="pw-err" role="alert"></p><div class="acts"><button class="btn" value="ok" id="pw-ok">Guardar</button><button class="btn alt" value="no" formnovalidate>Cancelar</button></div></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=20261217fly1"></script>
+<script src="js/config.js?v=20261217fly2"></script>
 <script src="js/vendor/supabase-2.119.2.js"></script>
-<script src="js/common.js?v=20261217fly1"></script>
-<script src="js/flyers.js?v=20261217fly1"></script>
-<script src="js/ig.js?v=20261217fly1"></script>
-<script src="js/admin.js?v=20261217fly1"></script>
+<script src="js/common.js?v=20261217fly2"></script>
+<script src="js/flyers.js?v=20261217fly2"></script>
+<script src="js/ig.js?v=20261217fly2"></script>
+<script src="js/admin.js?v=20261217fly2"></script>
 </body>
 </html>

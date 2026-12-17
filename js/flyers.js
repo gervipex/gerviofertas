@@ -23,7 +23,23 @@
   ];
   const { esc } = window.CZ;
   const safeLink = l => /^#[\w-]*$/.test(l || '') || /^https:\/\//i.test(l || '') ? l : '';
+  // Banner de imagen completa (diseñado afuera y subido tal cual). Se guarda en image_url, sin cambiar la base:
+  // "https://imagen-pc#gfull" o "https://imagen-pc#gfull=<imagen-celular codificada>".
+  const FULL = { pc: [1800, 400], cel: [1080, 690] };
+  const fullOf = f => {
+    const m = /^(https:\/\/[^#\s]+)#gfull(?:=(.+))?$/.exec((f && f.image_url) || ''); if (!m) return null;
+    let cel = ''; try { cel = m[2] ? decodeURIComponent(m[2]) : ''; } catch (e) {}
+    return { pc: m[1], cel: /^https:\/\/[^\s'"()\\]+$/.test(cel) ? cel : '' };
+  };
+  const fullUrl = (pc, cel) => pc + '#gfull' + (cel ? '=' + encodeURIComponent(cel) : '');
+  const pic = (x, cls, alt, lazy) => '<picture class="' + cls + '">' + (x.cel ? '<source media="(max-width:760px)" srcset="' + esc(x.cel) + '">' : '') + '<img src="' + esc(x.pc) + '" alt="' + esc(alt) + '"' + (lazy ? ' loading="lazy"' : '') + ' decoding="async"></picture>';
+  const fullSlide = (f, x, i) => {
+    const link = safeLink(f.link), ext = /^https:/i.test(link);
+    return '<div class="fly fimg" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + '">' + pic(x, 'fi-bg', '', i) + pic(x, 'fi-main', f.title || '', i) +
+      (link ? '<a class="fi-link" href="' + esc(link) + '" aria-label="' + esc(f.title || 'Ver') + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '></a>' : '') + '</div>';
+  };
   const slide = (f, i, heading) => {
+    const fx = fullOf(f); if (fx) return fullSlide(f, fx, i);
     const link = safeLink(f.link), ext = /^https:/i.test(link);
     const art = f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" loading="' + (i ? 'lazy' : 'eager') + '">' : (ART[f.art] || '');
     const h = heading || (i ? 'h2' : 'h1');
@@ -32,5 +48,5 @@
       (link && f.cta ? '<a class="fbtn" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + esc(f.cta) + ' →</a>' : '') + '</div>' +
       (art ? '<div class="fart">' + art + '</div>' : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide };
 })();

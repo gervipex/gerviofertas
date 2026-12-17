@@ -55,6 +55,16 @@ header{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}
 @keyframes floaty{50%{transform:translateY(-8px)}}
 @media(prefers-reduced-motion:reduce){.fly .fart{animation:none!important}}
 @media(max-width:760px){.fly{grid-template-columns:minmax(0,1fr);padding:22px 20px 46px;min-height:0}.fart{display:none}.fly::before{width:260px;height:260px}}
+/* Banner de imagen completa: la imagen nunca se recorta ni se deforma; si sobra espacio, lo llena la misma imagen difuminada. */
+.fly.fimg{display:block;padding:0;background:#160f22}
+.fly.fimg::before,.fly.fimg::after{display:none}
+.fimg picture{position:absolute;inset:0;display:block}
+.fimg picture img{width:100%;height:100%;display:block}
+.fimg .fi-bg img{object-fit:cover;filter:blur(22px) saturate(1.15);transform:scale(1.15);opacity:.85}
+.fimg .fi-main img{object-fit:contain}
+.fimg .fi-link{position:absolute;inset:0;z-index:2;border-radius:inherit}
+.fimg .fi-link:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+@media(max-width:760px){.fly.fimg,.hero-grid .fly.fimg{aspect-ratio:1080/690;min-height:0;padding:0}}
 .farrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:#ffffffd9;color:#241534;font-size:28px;line-height:1;display:grid;place-items:center;z-index:2;box-shadow:0 2px 8px #0003;opacity:0;transition:opacity .2s}
 .flyers:hover .farrow,.farrow:focus-visible{opacity:1}
 .farrow.prev{left:12px}.farrow.next{right:12px}
@@ -281,6 +291,31 @@ dialog::backdrop{background:#0008}
 .fprev .fart svg,.fprev .fart img{max-height:130px}
 .fthumb{width:100%;height:100%;display:grid;place-items:center}.thumb .fthumb svg{width:90%}
 .fitem.fhid{opacity:.6}
+/* Panel › Banners: diseñarlo aquí o subir la imagen ya hecha */
+#ff-full{display:grid;gap:10px}
+.ffmode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ffmode button{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;cursor:pointer}
+.ffmode button b{font-size:15px}.ffmode button small{color:var(--mute);font-size:12.5px;line-height:1.3}
+.ffmode button[aria-checked=true]{border-color:var(--tm,#6d28d9);background:color-mix(in srgb,var(--tm,#6d28d9) 9%,var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--tm,#6d28d9) 18%,transparent)}
+.fprev.full{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:end;overflow:visible;border-radius:0}
+.fbv{display:grid;gap:5px;min-width:0}.fbv small{color:var(--mute);font-size:12px;font-weight:600}
+.fbv .fly.fimg{min-height:0!important;border-radius:12px;overflow:hidden}
+.fbv.fbv-pc .fly.fimg{aspect-ratio:1224/277}.fbv.fbv-cel .fly.fimg{aspect-ratio:1080/690}
+.fbv-empty{display:grid;place-items:center;border-radius:12px;border:1.5px dashed var(--line);color:var(--mute);font-size:12.5px;text-align:center;padding:6px}
+.fbv.fbv-pc .fbv-empty{aspect-ratio:1224/277}.fbv.fbv-cel .fbv-empty{aspect-ratio:1080/690}
+.fdrop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;border-radius:14px;border:1.5px dashed var(--line);background:var(--soft);cursor:pointer;transition:border-color .15s,background .15s}
+.fdrop:hover,.fdrop.over{border-color:var(--tm,#6d28d9);background:color-mix(in srgb,var(--tm,#6d28d9) 7%,var(--card))}
+.fdrop input[type=file]{display:none}
+.fdrop .fd-ic{grid-row:span 3;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.fdrop .fd-ic img{width:100%;height:100%;object-fit:cover}
+.fdrop b{font-size:15px}.fdrop .fd-sz{font-size:13px;color:var(--mute)}
+.fd-st{font-size:13px;font-weight:600;line-height:1.35}.fd-st:empty{display:none}
+.fd-st.ok{color:var(--ok,#16a34a)}.fd-st.warn{color:#b45309}.fd-st.bad{color:var(--hot)}
+.fd-acts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}.fd-acts:empty{display:none}
+.fd-acts button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;font-family:inherit;font-weight:600;font-size:13px;min-height:0;cursor:pointer}
+.fd-tip{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+.fd-tip button{border:0;background:none;padding:0;color:var(--tm,#6d28d9);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+@media(max-width:520px){.fprev.full{grid-template-columns:minmax(0,1fr)}.fbv.fbv-cel{max-width:200px}}
 .mini button:disabled{opacity:.35;cursor:default}
 .fly.fdeal{grid-template-columns:minmax(220px,.55fr) minmax(0,2.45fr);align-items:center;gap:18px}
 .fdeal .ftxt h2{font-size:clamp(24px,2.6vw,36px)}
