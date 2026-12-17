@@ -403,7 +403,7 @@ function render() {
   catHead(v.length);
   renderFilters();
   const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
-  const PG = window.CZ.pg; PG.of('shop', v.length, [cat, q, s, fStore, fOff, fCode, fExp, fShip].join('|'));
+  const PG = window.CZ.pg; PG.resize('shop', shopSize()); PG.of('shop', v.length, [cat, q, s, fStore, fOff, fCode, fExp, fShip].join('|'));
   $('grid').innerHTML = v.length ? PG.slice('shop', v).map(d => card(d, hot.has(d.id))).join('') + PG.html('shop', v.length) : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
     ? '<div class="empty catempty"><span class="ce-ico">' + icoOf(cat) + '</span><b>Todavía no hay promociones de ' + esc(label(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
     : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
@@ -431,6 +431,10 @@ function fitChips() {
   setTimeout(chk, 30); if (document.fonts && document.fonts.ready) document.fonts.ready.then(chk);
 }
 addEventListener('resize', () => { clearTimeout(fitChips.t); fitChips.t = setTimeout(fitChips, 150); });
+// Promociones por página: unas 25, pero siempre en filas completas según las columnas que quepan
+// (5 columnas → 25; 4, 3 o 2 → 24), para que no quede un espacio vacío al final de la cuadrícula.
+function shopSize() { const cols = getComputedStyle($('grid')).gridTemplateColumns.split(' ').filter(Boolean).length || 1; return Math.max(1, Math.floor(25 / cols)) * cols; }
+addEventListener('resize', () => { clearTimeout(shopSize.t); shopSize.t = setTimeout(() => { if (deals.length && shopSize() !== window.CZ.pg.sizeOf('shop')) render(); }, 200); });
 // Textos del cupón de Amazon: con monto («Cupón −20%») o sin monto («puede tener cupón»).
 function cupTag(c) { return c.off ? 'Cupón −' + cupTxt(c) : '+ Cupón'; }
 function cupChip(c, st) { return c.off ? '✂ Cupón −' + cupTxt(c) + ' en ' + st : '✂ Revisa el cupón en ' + st; }
