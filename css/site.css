@@ -2795,3 +2795,5 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ren-mk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--mute)}
 .ren-mk button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;min-height:0}
 .ren-mk button:hover{border-color:var(--tm,#6d28d9);color:var(--tt,var(--tm,#6d28d9))}
+.ren-mk em{font-style:normal;color:var(--ink);flex-basis:100%}
+.ren-mk button.sug{border-color:var(--tm,#6d28d9);background:color-mix(in srgb,var(--tm,#6d28d9) 12%,var(--card));color:var(--tt,var(--tm,#6d28d9))}

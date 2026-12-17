@@ -1394,6 +1394,17 @@ const REN_ST = {
 const renSrcIn = r => REN.src === 'all' || (REN.src === 'link' ? srcOf(r.d) === 'link' : srcOf(r.d) === 'manual');
 const renInTab = r => REN.tab === 'mark' ? !srcOf(r.d) : REN.tab === 'all' ? r.tab !== 'later' : r.tab === REN.tab;
 const renList = () => REN.rows.filter(r => renInTab(r) && (REN.tab === 'mark' || renSrcIn(r)));
+// Adivina el origen de las fechas sin marca con lo que hay guardado:
+// 1) si la fecha es una a la que se renovó desde «Renovar» (registro de actividad) → la pusiste tú;
+// 2) si la promoción tiene código → del link (los links con fecha siempre traen el código);
+// 3) si no tiene código → la pusiste tú.
+const renGuess = () => {
+  const ren = new Set(); for (const l of logs) { const m = /^Renovó la fecha .* hasta el (\d{4}-\d{2}-\d{2})/.exec(l.action || ''); if (m) ren.add(m[1]); }
+  for (const r of REN.rows) { if (srcOf(r.d)) continue; const d = r.d;
+    if (ren.has(d.expires_on)) { r.sug = 'manual'; r.why = 'la renovaste a esa fecha'; }
+    else if (d.code) { r.sug = 'link'; r.why = 'tiene código, y las fechas del link llegan con el código'; }
+    else { r.sug = 'manual'; r.why = 'no tiene código'; } }
+};
 // Marca a mano de dónde salió la fecha de una promoción que no la tenía.
 const markSrc = async (id, k) => {
   const d = deals.find(x => x.id === id); if (!d || !SRC[k]) return false;
@@ -1406,13 +1417,14 @@ const renPaint = () => {
   $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].concat(srcOk() && (nm || REN.tab === 'mark') ? [['mark', '❔ Sin marcar', nm]] : []).map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
   let sb = $('ren-src'); if (!sb) { sb = document.createElement('div'); sb.id = 'ren-src'; sb.className = 'ren-src'; $('ren-tabs').after(sb); }
   const inTab = REN.rows.filter(renInTab), cs = k => inTab.filter(r => srcOf(r.d) === k).length;
-  sb.hidden = !srcOk() || REN.tab === 'mark'; sb.innerHTML = '<span>Fecha:</span>' + [['all', 'Todas', inTab.length], ['manual', '✍️ Puestas por ti', cs('manual')], ['link', '📎 Del link (código)', cs('link')]].map(t => '<button type="button" class="ren-c' + (REN.src === t[0] ? ' on' : '') + '" data-rsrc="' + t[0] + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  if (REN.tab === 'mark') { const L0 = renList(), ns = L0.filter(r => r.sug).length; sb.hidden = !L0.length; sb.innerHTML = ns ? '<span>' + ns + (ns === 1 ? ' sugerencia lista.' : ' sugerencias listas.') + ' Revísalas y cambia la que no sea.</span><button type="button" class="ren-c on" data-sugok>✅ Guardar ' + ns + (ns === 1 ? ' sugerencia' : ' sugerencias') + '</button>' : '<span>¿No te acuerdas?</span><button type="button" class="ren-c on" data-sug>✨ Que el panel las adivine</button>'; }
+  else { sb.hidden = !srcOk(); sb.innerHTML = '<span>Fecha:</span>' + [['all', 'Todas', inTab.length], ['manual', '✍️ Puestas por ti', cs('manual')], ['link', '📎 Del link (código)', cs('link')]].map(t => '<button type="button" class="ren-c' + (REN.src === t[0] ? ' on' : '') + '" data-rsrc="' + t[0] + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join(''); }
   const v = $('ren-exp').value; $('ren-q').innerHTML = REN_Q.map(q => { const d = q[1](); return '<button type="button" class="ren-c' + (d === v ? ' on' : '') + '" data-rq="' + d + '">' + q[0] + '</button>'; }).join('');
   const L = renList();
   $('ren-list').innerHTML = L.length ? L.map(r => { const d = r.d, st = r.st && REN_ST[r.st], i = REN.rows.indexOf(r);
     return '<div class="dsub-r ren-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-rri="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Renovar esta">' +
       '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + srcTag(d, 'long') + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
-      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOk() && !srcOf(d) ? '<span class="ren-mk">¿De dónde salió esta fecha? <button type="button" data-mk="link" data-mid="' + esc(d.id) + '">📎 Del link</button><button type="button" data-mk="manual" data-mid="' + esc(d.id) + '">✍️ La puse yo</button></span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
+      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOk() && !srcOf(d) ? '<span class="ren-mk">' + (r.sug ? '<em>Sugerido: ' + SRC[r.sug][0] + ' ' + (r.sug === 'link' ? 'del link' : 'puesta por ti') + ' · ' + r.why + '</em>' : '¿De dónde salió esta fecha?') + ' <button type="button" class="' + (r.sug === 'link' ? 'sug' : '') + '" data-mk="link" data-mid="' + esc(d.id) + '">📎 Del link</button><button type="button" class="' + (r.sug === 'manual' ? 'sug' : '') + '" data-mk="manual" data-mid="' + esc(d.id) + '">✍️ La puse yo</button></span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
       (d.link ? '<a class="btn alt ren-v" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Ver ↗</a>' : '') + '</div>'; }).join('')
     : '<p class="meta ren-empty">' + (REN.tab === 'mark' ? 'Todas las fechas ya están marcadas. 🎉' : REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
   const n = REN.rows.filter(r => r.on).length;
@@ -1434,6 +1446,8 @@ $('ren-exp').addEventListener('change', renPaint);
 $('dlg-ren').addEventListener('click', e => {
   const t = e.target.closest('[data-rtab]'); if (t) { REN.tab = t.dataset.rtab; renPaint(); return; }
   const sr = e.target.closest('[data-rsrc]'); if (sr) { REN.src = sr.dataset.rsrc; renPaint(); return; }
+  if (e.target.closest('[data-sug]')) { renGuess(); renPaint(); return; }
+  const so = e.target.closest('[data-sugok]'); if (so) { e.preventDefault(); so.disabled = true; const L = renList().filter(r => r.sug); (async () => { let ok = 0; for (const r of L) if (await markSrc(r.d.id, r.sug)) ok++; toast('Listo: ' + ok + (ok === 1 ? ' fecha marcada' : ' fechas marcadas')); renPaint(); })(); return; }
   const mk = e.target.closest('[data-mk]'); if (mk) { e.preventDefault(); mk.disabled = true; markSrc(mk.dataset.mid, mk.dataset.mk).then(ok => { if (ok) toast(mk.dataset.mk === 'link' ? '📎 Marcada: fecha del link' : '✍️ Marcada: fecha puesta por ti'); renPaint(); }); return; }
   const q = e.target.closest('[data-rq]'); if (q) { $('ren-exp').value = q.dataset.rq; renPaint(); }
 });
