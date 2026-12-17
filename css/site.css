@@ -2791,3 +2791,7 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ren-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .ren-src>span{font-size:12.5px;font-weight:700;color:var(--mute)}
 .ren-src .ren-c i{font-style:normal;opacity:.7;margin-left:2px}
+.xsrc-h.ask{color:var(--mute)}.xsrc-h.ask b{cursor:pointer;color:var(--tt,var(--tm,#6d28d9));text-decoration:underline;text-underline-offset:2px}
+.ren-mk{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.ren-mk button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-weight:700;cursor:pointer;min-height:0}
+.ren-mk button:hover{border-color:var(--tm,#6d28d9);color:var(--tt,var(--tm,#6d28d9))}
