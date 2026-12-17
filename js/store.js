@@ -334,8 +334,10 @@ $('flyers').addEventListener('touchend', e => {
 });
 $('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(fi - 1); if (e.key === 'ArrowRight') goFly(fi + 1); });
 // Franja de promoción entre el carrusel y las promociones (se prende y apaga desde el panel).
+let stripRows = [];
 function renderStrip(list) {
-  const f = list[0], box = $('pstrip');
+  stripRows = list;
+  const f = list.filter(FLY.stripLive)[0], box = $('pstrip');
   box.innerHTML = f ? FLY.stripHTML(f) : ''; box.hidden = !f;
 }
 // Botones de los flyers (y de la franja) que llevan a una parte de la página.
@@ -349,6 +351,8 @@ const flyLink = e => {
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
 };
 $('ftrack').addEventListener('click', flyLink);
+// Si la página queda abierta, la franja se quita sola apenas cambia el día.
+setInterval(() => { if (stripRows.length) renderStrip(stripRows); }, 60000);
 $('pstrip').addEventListener('click', e => { const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
 async function copyStrip(b) {
   const t = b.dataset.scopy;

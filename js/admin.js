@@ -459,6 +459,9 @@ async function loadAll() {
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   igpOk = !(igp && igp.error); igPosted = new Map(((igp && igp.data) || []).map(r => [r.deal_id, r.posted_at]));
   flyOk = !fl.error; flys = fl.data || [];
+  // Franjas de promo cuyo día ya pasó: se apagan solas (la tienda ya no las muestra desde la medianoche).
+  const old = flys.filter(f => f.active && window.FLY && window.FLY.isStrip(f) && !window.FLY.stripLive(f));
+  if (old.length) { for (const f of old) f.active = false; db.from('flyers').update({ active: false }).in('id', old.map(f => f.id)).then(() => {}, () => {}); }
   socialOk = !c.error;
   comments = c.data || [];
   dstats = {}; for (const r of (st.data || [])) dstats[r.deal_id] = r;
@@ -1992,10 +1995,10 @@ const onDay = (e, k) => e.day <= k && (e.until || e.day) >= k;
 // Banner fijo de la promoción (CASITA, BANCOLMARTES): se muestra en la tienda entre el carrusel y las promociones.
 const stripOf = e => { const S = window.FLY && window.FLY.PROMO_STRIPS[e.kind]; return S && e.code === S.code ? S : null; };
 const stripRow = S => flys.find(f => f.title === S.title);
-const stripOn = S => { const r = stripRow(S); return !!(r && r.active); };
-const stripBtn = (e, cls) => { const S = stripOf(e); if (!S || !flyOk) return ''; return '<button type="button" class="' + cls + '" data-cstrip="' + esc(e.kind) + '">' + (stripOn(S) ? 'Quitar banner de la tienda' : '🖼️ Mostrar banner en la tienda') + '</button>'; };
+const stripOn = S => { const r = stripRow(S); return !!(r && r.active && window.FLY.stripLive(r)); };
+const stripBtn = (e, cls) => { const S = stripOf(e); if (!S || !flyOk) return ''; return '<button type="button" class="' + cls + '" data-cstrip="' + esc(e.kind) + '" data-cday="' + esc(e.until || e.day) + '">' + (stripOn(S) ? 'Quitar banner de la tienda' : '🖼️ Mostrar banner en la tienda') + '</button>'; };
 const stripBox = e => { const S = stripOf(e); if (!S || !flyOk) return ''; const on = stripOn(S);
-  return '<div class="cl-strip' + (on ? ' on' : '') + '"><img src="' + esc(S.pc) + '" alt="" loading="lazy"><small>' + (on ? '✓ Visible en la tienda, entre el carrusel y las promociones' : 'Banner de esta promoción, listo para mostrar el día que toca') + '</small></div>'; };
+  return '<div class="cl-strip' + (on ? ' on' : '') + '"><img src="' + esc(S.pc) + '" alt="" loading="lazy"><small>' + (on ? '✓ Visible en la tienda' + (window.FLY.stripUntil(stripRow(S)) ? ' hasta el ' + esc(cNice(window.FLY.stripUntil(stripRow(S)))) + '. Al día siguiente se quita solo.' : ', entre el carrusel y las promociones') : 'Banner de esta promoción. Si lo muestras, se quita solo cuando termine el día de la promo.') + '</small></div>'; };
 const evTxt = e => e.kind === 'bc' ? 'Bancol martes' : e.code || e.title;
 
 window.renderCal = () => {
@@ -2058,14 +2061,15 @@ const calBind = () => {
     if (b.dataset.cstrip) {
       const S = window.FLY.PROMO_STRIPS[b.dataset.cstrip]; if (!S) return;
       const r = stripRow(S);
-      if (r && r.active) { if (await run(db.from('flyers').update({ active: false }).eq('id', r.id), 'Banner quitado de la tienda')) db.rpc('log_action', { msg: 'Quitó el banner de ' + S.code }); return; }
+      if (r && r.active && window.FLY.stripLive(r)) { if (await run(db.from('flyers').update({ active: false }).eq('id', r.id), 'Banner quitado de la tienda')) db.rpc('log_action', { msg: 'Quitó el banner de ' + S.code }); return; }
       b.disabled = true;
       // Solo una franja a la vez: se apagan las demás.
       const others = flys.filter(f => f.active && window.FLY.isStrip(f) && (!r || f.id !== r.id));
       if (others.length) { const x = await db.from('flyers').update({ active: false }).in('id', others.map(f => f.id)); if (x.error) { b.disabled = false; return toast(humanError(x.error)); } }
-      const row = { title: S.title, kicker: S.code, body: '', cta: '', link: '#banco-' + S.code, theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(b.dataset.cday || '') ? b.dataset.cday : window.FLY.bogotaToday();
+      const row = { title: S.title, kicker: S.code, body: 'hasta:' + day, cta: '', link: '#banco-' + S.code, theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
       const p = r ? db.from('flyers').update(row).eq('id', r.id) : db.from('flyers').insert(Object.assign(row, { position: flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0 }));
-      if (await run(p, 'Listo: el banner de ' + S.code + ' ya se ve en la tienda')) db.rpc('log_action', { msg: 'Mostró el banner de ' + S.code });
+      if (await run(p, 'Listo: el banner de ' + S.code + ' ya se ve en la tienda hasta el ' + cNice(day))) db.rpc('log_action', { msg: 'Mostró el banner de ' + S.code });
       return;
     }
     if (b.dataset.cdel) {

@@ -34,6 +34,16 @@
   };
   const fullUrl = (pc, cel, strip) => pc + (strip ? '#gstrip' : '#gfull') + (cel ? '=' + encodeURIComponent(cel) : '');
   const isStrip = f => { const x = fullOf(f); return !!(x && x.strip); };
+  // La franja guarda el último día de la promo en body ("hasta:2026-12-17") y deja de verse sola al día siguiente (hora de Colombia).
+  const bogotaToday = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date()); } catch (e) { return window.CZ.todayStr(); } };
+  const stripUntil = f => { const m = /^hasta:(\d{4}-\d{2}-\d{2})$/.exec((f && f.body) || ''); return m ? m[1] : ''; };
+  // Sin fecha guardada (franjas viejas): se ve solo el día de la semana de esa promo.
+  const PROMO_DAY = { CASITA: d => d.getDay() === 4, BANCOLMARTES: d => d.getDay() === 2 && d.getDate() <= 7 };
+  const stripLive = f => {
+    const u = stripUntil(f), t = bogotaToday(); if (u) return u >= t;
+    const k = PROMO_DAY[(f && f.kicker) || '']; if (!k) return true;
+    const p = t.split('-').map(Number); return k(new Date(p[0], p[1] - 1, p[2]));
+  };
   // Banners fijos de las promociones del calendario (siempre la misma imagen). Se prenden y apagan desde Calendario.
   const BIMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/' + n;
   const PROMO_STRIPS = {
@@ -66,5 +76,5 @@
     return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
       (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, stripUntil, stripLive, bogotaToday };
 })();
