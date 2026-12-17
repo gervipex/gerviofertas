@@ -2813,4 +2813,4 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .dren .ren-src>span{font-weight:600}
 .dren .ren-src .btn{min-height:32px;padding:4px 14px;font-size:13px;width:auto;margin:0}
 .dren .ren-mk button{border-radius:min(var(--tr,999px),999px);font-weight:600;font-size:12.5px}
-@media(max-width:600px){.dren .ren-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;overflow:visible}.dren .ren-tabs .pch{justify-content:center}}
+@media(max-width:600px){.dren .ren-tabs{display:flex;flex-wrap:wrap;width:100%;overflow:visible}.dren .ren-tabs .pch{flex:1 1 auto;justify-content:center}}
