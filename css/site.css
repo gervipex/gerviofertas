@@ -2825,13 +2825,13 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 @keyframes lbspin{to{transform:rotate(360deg)}}
 #lerr .lerr-d{display:block;margin-top:4px;font-size:11.5px;font-weight:500;opacity:.7;word-break:break-word}
 /* Franja de promoción del día (entre el carrusel y las promociones) */
-.pstrip{margin:0 0 16px}
+.pstrip{margin:0 auto 16px;max-width:960px}
 .pstrip-a{display:block;border-radius:16px;overflow:hidden;box-shadow:0 2px 4px #24153410,0 10px 26px #2415341f;transition:transform .2s,box-shadow .2s}
 .pstrip-a:hover{transform:translateY(-2px);box-shadow:0 4px 8px #24153418,0 16px 34px #24153430}
 .pstrip-a:focus-visible{outline:3px solid var(--hot,#e8293f);outline-offset:3px}
 .pstrip-pic,.pstrip-pic img{display:block;width:100%}
 .pstrip-pic img{aspect-ratio:1800/400;height:auto;object-fit:cover}
-@media(max-width:760px){.pstrip{margin-bottom:12px}.pstrip-a{border-radius:14px}.pstrip-pic.has-cel img{aspect-ratio:1080/690}}
+@media(max-width:760px){.pstrip{margin-bottom:12px;max-width:86%}.pstrip-a{border-radius:14px}.pstrip-pic.has-cel img{aspect-ratio:1080/690}}
 @media(prefers-reduced-motion:reduce){.pstrip-a{transition:none}.pstrip-a:hover{transform:none}}
 .cl-strip{display:grid;gap:6px;border-radius:12px;padding:8px;background:var(--card);border:1px dashed var(--line)}
 .cl-strip img{width:100%;aspect-ratio:1800/400;object-fit:cover;border-radius:8px;display:block}
