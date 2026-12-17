@@ -2750,3 +2750,33 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 #s-pro .tools .btn{flex:0 0 auto;white-space:nowrap}
 @media(max-width:1100px){#s-pro .tools .btn{flex:1 1 auto}}
 @media(max-width:700px){#s-pro .tools #pq{flex-basis:100%}}
+
+/* ===== Menú del panel: interacción con el mouse (sirve para todos los estilos de menú) ===== */
+@media(hover:hover) and (pointer:fine) and (min-width:821px) and (prefers-reduced-motion:no-preference){
+  #anav{position:relative}
+  #anav>button{z-index:1}
+  /* Fondo que se desliza de opción en opción siguiendo el mouse */
+  #anav .nav-hl{position:absolute;left:0;top:0;width:0;height:0;border-radius:10px;pointer-events:none;z-index:0;opacity:0;
+    background:color-mix(in srgb,var(--hc,#fff) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hc,#fff) 12%,transparent);
+    transition:transform .32s cubic-bezier(.3,1.3,.5,1),width .32s cubic-bezier(.3,1.3,.5,1),height .32s cubic-bezier(.3,1.3,.5,1),opacity .2s}
+  #anav .nav-hl.on{opacity:1}
+  /* Luz que sigue al cursor dentro de cada opción */
+  #anav button::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;
+    background:radial-gradient(120px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,currentColor 18%,transparent),transparent 70%)}
+  #anav button:hover::after{opacity:1}
+  /* El ícono salta un poco, se inclina y sigue al mouse */
+  #anav .ni{transition:background .18s,color .18s,transform .35s cubic-bezier(.3,1.6,.5,1),box-shadow .25s!important}
+  #anav button:hover .ni{transform:translate(var(--ix,0px),var(--iy,0px)) scale(1.14) rotate(-6deg)!important;box-shadow:0 6px 14px -6px color-mix(in srgb,currentColor 55%,transparent)}
+  #anav button:hover .ni svg{animation:navPop .45s cubic-bezier(.3,1.6,.5,1)}
+  #anav button:active .ni{transform:scale(.92)!important;transition-duration:.08s!important}
+  /* La opción en la que estás respira suavemente */
+  #anav button[aria-current=true] .ni{animation:navGlow 2.8s ease-in-out infinite}
+  /* Onda al hacer clic */
+  #anav .nav-rp{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none;background:currentColor;opacity:.28;animation:navRp .6s ease-out forwards}
+  /* Los títulos de grupo se iluminan cuando el mouse está en su grupo */
+  #anav .ngrp{transition:color .2s,letter-spacing .25s}
+  #anav .ngrp.lit{color:var(--hc,#fff);letter-spacing:.12em}
+}
+@keyframes navPop{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes navGlow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tm,#ff9a1f) 0%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--tm,#ff9a1f) 22%,transparent)}}
+@keyframes navRp{to{transform:scale(22);opacity:0}}
