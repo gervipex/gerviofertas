@@ -1006,7 +1006,7 @@ const actions = d => {
   const id = esc(d.id), s = stOf(d);
   if (s === 'pend') return '<button class="ap" data-a="ok" data-id="' + id + '">Aprobar</button><button data-a="ed" data-id="' + id + '">Revisar y editar</button><button class="rj" data-a="rj" data-id="' + id + '">Rechazar</button>';
   if (s === 'rej') return '<button data-a="back" data-id="' + id + '">Volver a revisar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
-  return (s === 'pub' ? '<button data-a="pin" data-id="' + id + '" title="' + (d.pinned_at ? 'Quitar de la primera posición' : 'Dejarla siempre de primera en la tienda') + '">' + (d.pinned_at ? '📌 Desfijar' : '📌 Fijar') + '</button>' : '') + '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
+  return (s === 'pub' ? '<button data-a="pin" data-id="' + id + '" title="' + (d.pinned_at ? 'Quitar de las fijadas' : 'Dejarla arriba en la tienda (puedes fijar varias)') + '">' + (d.pinned_at ? '📌 Desfijar' : '📌 Fijar') + '</button>' : '') + '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
@@ -1459,8 +1459,7 @@ $('app').addEventListener('click', async e => {
   if (a === 'pin') {
     if (!('pinned_at' in d)) return toast('Para fijar promociones corre supabase/fijar.sql en Supabase › SQL Editor');
     const on = !d.pinned_at;
-    if (on) { const others = deals.filter(x => x.pinned_at && x.id !== d.id).map(x => x.id); if (others.length) await db.from('deals').update({ pinned_at: null }).in('id', others); }
-    if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada de primera en la tienda' : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
+    if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada arriba en la tienda' + (deals.filter(x => x.pinned_at).length ? ' (con ' + deals.filter(x => x.pinned_at).length + ' más)' : '') : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
     return;
   }
   if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
