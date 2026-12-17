@@ -1392,7 +1392,7 @@ const REN_ST = {
   na: ['na', '❔ Amazon no dejó revisarla: ábrela con «Ver» y márcala tú'], skip: ['na', '❔ No es de Amazon: ábrela con «Ver» y márcala tú']
 };
 const renSrcIn = r => REN.src === 'all' || (REN.src === 'link' ? srcOf(r.d) === 'link' : srcOf(r.d) === 'manual');
-const renInTab = r => REN.tab === 'mark' ? !srcOf(r.d) : REN.tab === 'all' ? r.tab !== 'later' : r.tab === REN.tab;
+const renInTab = r => REN.tab === 'mark' ? !srcOf(r.d) : REN.tab === 'today' ? daysLeft(r.d.expires_on) === 0 : REN.tab === 'all' ? r.tab !== 'later' : r.tab === REN.tab;
 const renList = () => REN.rows.filter(r => renInTab(r) && (REN.tab === 'mark' || renSrcIn(r)));
 // Adivina el origen de las fechas sin marca con lo que hay guardado:
 // 1) si la fecha es una a la que se renovó desde «Renovar» (registro de actividad) → la pusiste tú;
@@ -1413,8 +1413,8 @@ const markSrc = async (id, k) => {
   d.exp_src = k; for (const r of REN.rows) if (r.d.id === id) r.d.exp_src = k; return true;
 };
 const renPaint = () => {
-  const c = { exp: 0, soon: 0, later: 0 }; REN.rows.forEach(r => c[r.tab]++); const nm = REN.rows.filter(r => !srcOf(r.d)).length;
-  $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].concat(srcOk() && (nm || REN.tab === 'mark') ? [['mark', '❔ Sin marcar', nm]] : []).map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  const c = { exp: 0, soon: 0, later: 0 }; REN.rows.forEach(r => c[r.tab]++); c.today = REN.rows.filter(r => daysLeft(r.d.expires_on) === 0).length; const nm = REN.rows.filter(r => !srcOf(r.d)).length;
+  $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['today', 'Vencen hoy', c.today], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].concat(srcOk() && (nm || REN.tab === 'mark') ? [['mark', '❔ Sin marcar', nm]] : []).map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
   let sb = $('ren-src'); if (!sb) { sb = document.createElement('div'); sb.id = 'ren-src'; sb.className = 'ren-src'; $('ren-tabs').after(sb); }
   const inTab = REN.rows.filter(renInTab), cs = k => inTab.filter(r => srcOf(r.d) === k).length;
   if (REN.tab === 'mark') { const L0 = renList(), ns = L0.filter(r => r.sug).length; sb.hidden = !L0.length; sb.innerHTML = ns ? '<span>' + ns + (ns === 1 ? ' sugerencia lista.' : ' sugerencias listas.') + ' Revísalas y cambia la que no sea.</span><button type="button" class="ren-c on" data-sugok>✅ Guardar ' + ns + (ns === 1 ? ' sugerencia' : ' sugerencias') + '</button>' : '<span>¿No te acuerdas de dónde salió cada fecha?</span><button type="button" class="btn alt" data-sug>✨ Que el panel las adivine</button>'; }
@@ -1426,7 +1426,7 @@ const renPaint = () => {
       '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + srcTag(d, 'long') + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
       (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOk() && !srcOf(d) ? '<span class="ren-mk">' + (r.sug ? '<em>Sugerido: ' + SRC[r.sug][0] + ' ' + (r.sug === 'link' ? 'del link' : 'puesta por ti') + ' · ' + r.why + '</em>' : '¿De dónde salió esta fecha?') + ' <button type="button" class="' + (r.sug === 'link' ? 'sug' : '') + '" data-mk="link" data-mid="' + esc(d.id) + '">📎 Del link</button><button type="button" class="' + (r.sug === 'manual' ? 'sug' : '') + '" data-mk="manual" data-mid="' + esc(d.id) + '">✍️ La puse yo</button></span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
       (d.link ? '<a class="btn alt ren-v" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Ver ↗</a>' : '') + '</div>'; }).join('')
-    : '<p class="meta ren-empty">' + (REN.tab === 'mark' ? 'Todas las fechas ya están marcadas. 🎉' : REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
+    : '<p class="meta ren-empty">' + (REN.tab === 'mark' ? 'Todas las fechas ya están marcadas. 🎉' : REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'today' ? 'Ninguna vence hoy.' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
   const n = REN.rows.filter(r => r.on).length;
   $('ren-save').textContent = n ? 'Renovar ' + n + (n === 1 ? ' promoción' : ' promociones') : 'Renovar'; $('ren-save').disabled = !n || !v;
   $('ren-all').checked = !!L.length && L.every(r => r.on); $('ren-all').closest('label').hidden = !L.length; $('ren-chk').hidden = !L.length; $('ren-chk').disabled = REN.busy;
