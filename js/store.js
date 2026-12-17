@@ -18,6 +18,11 @@ const bankDay = v => new Date(v + 'T12:00:00').toLocaleDateString('es-CO', { day
 // Franja del banco: nombre de la promo, cuánto ahorra (US$ fijo o %), compra mínima con barra, tarjetas, código y pasos.
 const bankAmt = (b, price) => !(Number(b.off) > 0) ? 0 : b.type === 'usd' ? Number(b.off) : price * Math.min(Number(b.off), 100) / 100;
 const bankTxt = b => !(Number(b.off) > 0) ? '' : b.type === 'usd' ? money(Number(b.off)).replace(/,00$/, '') : Math.min(Number(b.off), 100) + '%';
+// Código del banco al lado del código del producto (tarjetas y tiras): se copia aparte.
+// Los dos códigos en un mismo recuadro, uno al lado del otro: el del producto y el del banco. Cada mitad se copia aparte.
+const seg = (code, lbl, cls, aria) => '<button type="button" class="cp-seg' + cls + '" data-copy="' + esc(code) + '" style="--n:' + Math.max(code.length, 6) + '" aria-label="' + aria + esc(code) + '"><small>' + lbl + '</small><span>' + esc(code) + '</span></button>';
+const codePair = d => { const b = bankOn(d); return '<div class="cpair">' + seg(d.code, '✂ Código', '', 'Copiar código ') + '<i class="cp-plus" aria-hidden="true">+</i>' + seg(b.code, '🏦 ' + esc(b.name || 'Banco'), ' bk', 'Copiar código del banco ') + '</div>'; };
+const bankChip = d => { const b = bankOn(d); return b ? '<button type="button" class="cupon bkc" data-copy="' + esc(b.code) + '" aria-label="Copiar código del banco ' + esc(b.code) + '" title="Código ' + esc(b.name || 'del banco') + ': toca para copiar">' + BK_IC + '<span>' + esc(b.code) + '</span></button>' : ''; };
 function bankHTML(d) {
   const b = bankOn(d); if (!b) return '';
   const nm = esc(b.name || 'tu banco'), title = b.promo ? esc(b.promo) + (b.name ? ' · ' + nm : '') : 'Promo ' + nm;
@@ -269,7 +274,7 @@ function mini(d) {
     '<div class="mpic">' + pic(d) +
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
-      '<div class="mtags">' + (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') + (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</div>' +
+      '<div class="mtags">' + (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') + (bankOn(d) ? '<button type="button" class="mcode mbk" data-copy="' + esc(bankOn(d).code) + '" title="Copiar código del banco">🏦 ' + esc(bankOn(d).code) + '</button>' : '') + (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</div>' +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + (price && p ? '<s class="mwas">' + (RATE ? cop(d.price_was, RATE) : money(d.price_was)) + '</s>' : '') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
       '</div></div><a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow" aria-label="Ver oferta" title="Ver oferta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a></article>';
 }
@@ -346,11 +351,11 @@ const flyLink = e => {
 $('ftrack').addEventListener('click', flyLink);
 $('pstrip').addEventListener('click', e => { const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
 async function copyStrip(b) {
-  const t = b.dataset.scopy, sp = b.querySelector('span');
+  const t = b.dataset.scopy;
   let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
-  if (!ok) return toast('Código: ' + t + '. Mantén presionado para copiarlo.');
-  clearTimeout(b._t); sp.textContent = '✓ Copiado'; toast('Código ' + t + ' copiado. Pégalo al pagar en Amazon.');
-  b._t = setTimeout(() => { sp.textContent = 'Copiar ' + t; }, 2200);
+  if (!ok) return toast('Código: ' + t + '. Escríbelo al pagar en Amazon.');
+  clearTimeout(b._t); b.classList.add('ok'); toast('Código ' + t + ' copiado. Pégalo al pagar en Amazon.');
+  b._t = setTimeout(() => b.classList.remove('ok'), 1800);
 }
 async function loadFlyers() {
   if (!db) return;
@@ -441,7 +446,7 @@ function card(d, isHot) {
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
       (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+    '<div class="dc-cl">' + (d.code && bankOn(d) ? codePair(d) : d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : bankOn(d) ? bankChip(d) : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
@@ -538,8 +543,14 @@ function howTo(d, btn, cup) {
 }
 
 async function copyCode(b) {
+  if (b.classList.contains('cp-seg')) {
+    const t = b.dataset.copy; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
+    if (!ok) return toast('Código: ' + t + '. Escríbelo al pagar.');
+    clearTimeout(b._t); b.classList.add('ok'); toast('Código ' + t + ' copiado. Pégalo al pagar.'); b._t = setTimeout(() => b.classList.remove('ok'), 1800);
+    return;
+  }
   if (b.classList.contains('cupon')) {
-    const t = b.dataset.copy, sp = b.querySelector('span'); let ok = false;
+    const t = b.dataset.copy, sp = b.querySelector('span:not(.bk-bank)'); let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
       const r = document.createRange(); r.selectNodeContents(sp); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
       try { ok = document.execCommand('copy'); } catch (x) {}

@@ -37,8 +37,8 @@
   // Banners fijos de las promociones del calendario (siempre la misma imagen). Se prenden y apagan desde Calendario.
   const BIMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/' + n;
   const PROMO_STRIPS = {
-    dv: { code: 'CASITA', title: 'Franja CASITA · Davivienda: US$10 de descuento los jueves', pc: BIMG('promo-casita-pc.jpg'), cel: BIMG('promo-casita-cel.jpg') },
-    bc: { code: 'BANCOLMARTES', title: 'Franja BANCOLMARTES · Bancolombia: US$10 desde US$60', pc: BIMG('promo-bancolmartes-pc.jpg'), cel: BIMG('promo-bancolmartes-cel.jpg') }
+    dv: { code: 'CASITA', title: 'Franja CASITA · Davivienda: US$10 de descuento los jueves', pc: BIMG('promo-casita-pc.jpg'), cel: BIMG('promo-casita-cel.jpg'), hot: { pc: [40.29, 61.89, 8.95, 18.57], cel: [5.93, 63.67, 17.92, 12.92] } },
+    bc: { code: 'BANCOLMARTES', title: 'Franja BANCOLMARTES · Bancolombia: US$10 desde US$60', pc: BIMG('promo-bancolmartes-pc.jpg'), cel: BIMG('promo-bancolmartes-cel.jpg'), hot: { pc: [37.35, 61.89, 14.78, 18.57], cel: [5.93, 63.67, 29.84, 12.92] } }
   };
   const pic = (x, cls, alt, lazy) => '<picture class="' + cls + '">' + (x.cel ? '<source media="(max-width:760px)" srcset="' + esc(x.cel) + '">' : '') + '<img src="' + esc(x.pc) + '" alt="' + esc(alt) + '"' + (lazy ? ' loading="lazy"' : '') + ' decoding="async"></picture>';
   const fullSlide = (f, x, i) => {
@@ -57,11 +57,14 @@
       (art ? '<div class="fart">' + art + '</div>' : '') + '</div>';
   };
     // La franja en la tienda: una sola imagen fija (PC o celular) que lleva a la promoción al tocarla.
+  // El código dibujado en la imagen se puede tocar para copiarlo (zona invisible encima del código, en % de la imagen).
   const stripHTML = f => {
     const x = fullOf(f); if (!x) return '';
     const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link), code = /^[A-Z0-9-]{2,30}$/.test(f.kicker || '') ? f.kicker : '';
-    return '<div class="pstrip-in"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic' + (x.cel ? ' has-cel' : ''), f.title || 'Promoción', false) + '</a>' +
-      (code ? '<button type="button" class="pstrip-copy" data-scopy="' + esc(code) + '" aria-label="Copiar el código ' + esc(code) + '"><i aria-hidden="true">✂</i><span>Copiar ' + esc(code) + '</span></button>' : '') + '</div>';
+    const S = code && Object.values(PROMO_STRIPS).find(p => p.code === code && p.pc === x.pc);
+    const hot = (k, r) => '<button type="button" class="pstrip-hot h-' + k + '" data-scopy="' + esc(code) + '" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%" aria-label="Copiar el código ' + esc(code) + '" title="Toca para copiar ' + esc(code) + '"><span class="ph-ok" aria-hidden="true">✓ Copiado</span></button>';
+    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
+      (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
   };
   window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML };
 })();
