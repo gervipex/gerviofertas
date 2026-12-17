@@ -359,10 +359,11 @@ async function copyStrip(b) {
 }
 async function loadFlyers() {
   if (!db) return;
-  const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(12);
+  const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(60);
   const rows = !error && data ? data : [], own = rows.filter(f => !FLY.isStrip(f));
   usingDefaults = !own.length;
-  flyers = usingDefaults ? defaultFlyers() : own;
+  // El carrusel muestra hasta 12; la franja se busca aparte para que no quede por fuera de ese límite.
+  flyers = usingDefaults ? defaultFlyers() : own.slice(0, 12);
   renderFlyers();
   renderStrip(rows.filter(f => FLY.isStrip(f)));
 }
