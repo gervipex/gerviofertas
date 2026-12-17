@@ -23,6 +23,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `supabase/codigo-historias.sql` | Descuento del código (precio final) y registro de historias compartidas. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/categorias.sql` | Categorías nuevas (cuidado capilar, facial, manos, maquillaje, mascotas y más). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/subcategorias.sql` | Subcategorías (Moda › Ropa deportiva, Hogar › Cocina…). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
+| `supabase/vence-origen.sql` | Marca si la fecha de vencimiento vino del link o la pusiste tú (se ve en Promociones y en Renovar). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/imagen.sql` | Permite que los visitantes envíen la imagen por link. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `_headers`, `robots.txt`, `.nojekyll` | Seguridad del navegador, que Google no indexe el panel y que GitHub Pages publique todo tal cual |
 

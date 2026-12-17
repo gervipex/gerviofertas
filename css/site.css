@@ -2780,3 +2780,14 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 @keyframes navPop{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(8deg)}100%{transform:scale(1)}}
 @keyframes navGlow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--tm,#ff9a1f) 0%,transparent)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--tm,#ff9a1f) 22%,transparent)}}
 @keyframes navRp{to{transform:scale(22);opacity:0}}
+
+/* ===== Vencimiento: fecha del link (📎) o puesta por el equipo (✍️) ===== */
+.xsrc{font-style:normal;margin-left:5px;font-size:.92em;cursor:help}
+.xsrc.long{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.xsrc.long.link{background:light-dark(#e0f2fe,#0c4a6e55);color:light-dark(#075985,#7dd3fc)}
+.xsrc.long.manual{background:light-dark(#f3e8ff,#4c1d9555);color:light-dark(#6b21a8,#d8b4fe)}
+.xsrc-h{position:absolute;right:2px;top:1px;max-width:65%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;font-size:12px;font-weight:600;line-height:1.35}
+.xsrc-h:empty{display:none}.xsrc-h.link{color:light-dark(#075985,#7dd3fc)}.xsrc-h.manual{color:light-dark(#6b21a8,#d8b4fe)}
+.ren-src{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.ren-src>span{font-size:12.5px;font-weight:700;color:var(--mute)}
+.ren-src .ren-c i{font-style:normal;opacity:.7;margin-left:2px}
