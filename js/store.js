@@ -608,7 +608,7 @@ function galSync(t) {
   if (bg && im) bg.style.backgroundImage = 'url("' + im.src + '")';
 }
 document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('pg-track')) { clearTimeout(t._gs); t._gs = setTimeout(() => galSync(t), 60); } }, true);
-document.addEventListener('click', e => { const b = e.target.closest('.pg-nav'); if (!b) return; e.preventDefault(); e.stopPropagation(); const t = b.closest('.pd-gal').querySelector('.pg-track'); t.scrollBy({ left: +b.dataset.pg * t.clientWidth, behavior: 'smooth' }); }, true);
+document.addEventListener('click', e => { const b = e.target.closest('.pd-gal .pg-nav'); if (!b) return; e.preventDefault(); e.stopPropagation(); const t = b.closest('.pd-gal').querySelector('.pg-track'); t.scrollBy({ left: +b.dataset.pg * t.clientWidth, behavior: 'smooth' }); }, true);
 document.addEventListener('keydown', e => { const t = e.target; if (!t.classList || !t.classList.contains('pg-track') || !/Arrow(Left|Right)/.test(e.key)) return; e.preventDefault(); t.scrollBy({ left: (e.key === 'ArrowRight' ? 1 : -1) * t.clientWidth, behavior: 'smooth' }); });
 function detail(d) {
   const p = pct(d), [et, ec] = expTxt(d.expires_on), x = st(d.id), votes = x.ok + x.ko, okPct = votes ? Math.round(x.ok / votes * 100) : 0;

@@ -280,7 +280,7 @@ dialog::backdrop{background:#0008}
 .fprev .fart{display:grid!important;animation:none!important}
 .fprev .fart svg,.fprev .fart img{max-height:130px}
 .fthumb{width:100%;height:100%;display:grid;place-items:center}.thumb .fthumb svg{width:90%}
-.fitem.off{opacity:.6}
+.fitem.fhid{opacity:.6}
 .mini button:disabled{opacity:.35;cursor:default}
 .fly.fdeal{grid-template-columns:minmax(220px,.55fr) minmax(0,2.45fr);align-items:center;gap:18px}
 .fdeal .ftxt h2{font-size:clamp(24px,2.6vw,36px)}
@@ -2310,14 +2310,14 @@ body.mv-5 .side .me{background:#ffffff0d;border-radius:14px;padding:10px;border:
 .pg-track::-webkit-scrollbar{display:none}
 .pg-sl{flex:0 0 100%;height:100%;scroll-snap-align:center;display:grid;place-items:center;padding:14px;box-sizing:border-box}
 .pd-card.pd-gal .pg-sl img{width:100%;height:100%;object-fit:contain}
-.pg-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#fffffff0;color:#1f1530;font:700 22px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 2px 8px #0003;cursor:pointer;z-index:2}
-.pg-nav[hidden]{display:none}.pg-prev{left:8px}.pg-next{right:8px}
-.pg-nav:hover{background:#fff;color:var(--tm,#6d28d9)}
+.pd-gal .pg-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:0;background:#fffffff0;color:#1f1530;font:700 22px/1 system-ui,sans-serif;display:grid;place-items:center;padding:0 0 3px;box-shadow:0 2px 8px #0003;cursor:pointer;z-index:2}
+.pd-gal .pg-nav[hidden]{display:none}.pd-gal .pg-prev{left:8px}.pd-gal .pg-next{right:8px}
+.pd-gal .pg-nav:hover{background:#fff;color:var(--tm,#6d28d9)}
 .pg-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:5px;pointer-events:none;z-index:2}
 .pg-dots i{width:6px;height:6px;border-radius:3px;background:#0003;transition:width .2s,background .2s}
 .pg-dots i.on{width:16px;background:var(--tm,#6d28d9)}
 .pg-n{position:absolute;top:8px;right:8px;z-index:2;font:700 11px/1 Inter,system-ui,sans-serif;color:#fff;background:#0008;padding:4px 7px;border-radius:999px}
-@media(hover:none){.pg-nav{display:none}}
+@media(hover:none){.pd-gal .pg-nav{display:none}}
 
 /* ---------- Publicar: fotos del producto ---------- */
 .galx{display:grid;gap:6px;margin-top:10px}
