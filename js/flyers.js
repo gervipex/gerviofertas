@@ -26,12 +26,20 @@
   // Banner de imagen completa (diseñado afuera y subido tal cual). Se guarda en image_url, sin cambiar la base:
   // "https://imagen-pc#gfull" o "https://imagen-pc#gfull=<imagen-celular codificada>".
   const FULL = { pc: [1800, 400], cel: [1080, 690] };
+  // Franja de promoción (entre el carrusel y las promociones): igual que la imagen completa, pero marcada con #gstrip en vez de #gfull.
   const fullOf = f => {
-    const m = /^(https:\/\/[^#\s]+)#gfull(?:=(.+))?$/.exec((f && f.image_url) || ''); if (!m) return null;
-    let cel = ''; try { cel = m[2] ? decodeURIComponent(m[2]) : ''; } catch (e) {}
-    return { pc: m[1], cel: /^https:\/\/[^\s'"()\\]+$/.test(cel) ? cel : '' };
+    const m = /^(https:\/\/[^#\s]+)#g(full|strip)(?:=(.+))?$/.exec((f && f.image_url) || ''); if (!m) return null;
+    let cel = ''; try { cel = m[3] ? decodeURIComponent(m[3]) : ''; } catch (e) {}
+    return { pc: m[1], cel: /^https:\/\/[^\s'"()\\]+$/.test(cel) ? cel : '', strip: m[2] === 'strip' };
   };
-  const fullUrl = (pc, cel) => pc + '#gfull' + (cel ? '=' + encodeURIComponent(cel) : '');
+  const fullUrl = (pc, cel, strip) => pc + (strip ? '#gstrip' : '#gfull') + (cel ? '=' + encodeURIComponent(cel) : '');
+  const isStrip = f => { const x = fullOf(f); return !!(x && x.strip); };
+  // Banners fijos de las promociones del calendario (siempre la misma imagen). Se prenden y apagan desde Calendario.
+  const BIMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/' + n;
+  const PROMO_STRIPS = {
+    dv: { code: 'CASITA', title: 'Franja CASITA · Davivienda: US$10 de descuento los jueves', pc: BIMG('promo-casita-pc.jpg'), cel: BIMG('promo-casita-cel.jpg'), hot: { pc: [40.29, 61.89, 8.95, 18.57], cel: [5.93, 63.67, 17.92, 12.92] } },
+    bc: { code: 'BANCOLMARTES', title: 'Franja BANCOLMARTES · Bancolombia: US$10 desde US$60', pc: BIMG('promo-bancolmartes-pc.jpg'), cel: BIMG('promo-bancolmartes-cel.jpg'), hot: { pc: [37.35, 61.89, 14.78, 18.57], cel: [5.93, 63.67, 29.84, 12.92] } }
+  };
   const pic = (x, cls, alt, lazy) => '<picture class="' + cls + '">' + (x.cel ? '<source media="(max-width:760px)" srcset="' + esc(x.cel) + '">' : '') + '<img src="' + esc(x.pc) + '" alt="' + esc(alt) + '"' + (lazy ? ' loading="lazy"' : '') + ' decoding="async"></picture>';
   const fullSlide = (f, x, i) => {
     const link = safeLink(f.link), ext = /^https:/i.test(link);
@@ -48,5 +56,15 @@
       (link && f.cta ? '<a class="fbtn" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + esc(f.cta) + ' →</a>' : '') + '</div>' +
       (art ? '<div class="fart">' + art + '</div>' : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide };
+    // La franja en la tienda: una sola imagen fija (PC o celular) que lleva a la promoción al tocarla.
+  // El código dibujado en la imagen se puede tocar para copiarlo (zona invisible encima del código, en % de la imagen).
+  const stripHTML = f => {
+    const x = fullOf(f); if (!x) return '';
+    const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link), code = /^[A-Z0-9-]{2,30}$/.test(f.kicker || '') ? f.kicker : '';
+    const S = code && Object.values(PROMO_STRIPS).find(p => p.code === code && p.pc === x.pc);
+    const hot = (k, r) => '<button type="button" class="pstrip-hot h-' + k + '" data-scopy="' + esc(code) + '" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%" aria-label="Copiar el código ' + esc(code) + '" title="Toca para copiar ' + esc(code) + '"><span class="ph-ok" aria-hidden="true">✓ Copiado</span></button>';
+    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
+      (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
+  };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML };
 })();

@@ -8,7 +8,7 @@ let deals = [], settings = { site: 'GerviOfertas', tagline: '', require_review: 
 window.CZ.theme.apply(window.CZ.theme.cached(), 'store');
 let cat = 'all', RATE = null;
 // Filtros del menú lateral.
-let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '';
+let fStore = '', fOff = 0, fCode = '', fExp = '', fShip = '', fBank = '';
 const shipTxt = window.CZ.shipTxt;
 const shipFmt = v => RATE ? cop(v, RATE) : money(v);
 // Código de banco temporal: se ve solo mientras esté activo (sin fecha o hasta el día que vence).
@@ -18,6 +18,11 @@ const bankDay = v => new Date(v + 'T12:00:00').toLocaleDateString('es-CO', { day
 // Franja del banco: nombre de la promo, cuánto ahorra (US$ fijo o %), compra mínima con barra, tarjetas, código y pasos.
 const bankAmt = (b, price) => !(Number(b.off) > 0) ? 0 : b.type === 'usd' ? Number(b.off) : price * Math.min(Number(b.off), 100) / 100;
 const bankTxt = b => !(Number(b.off) > 0) ? '' : b.type === 'usd' ? money(Number(b.off)).replace(/,00$/, '') : Math.min(Number(b.off), 100) + '%';
+// Código del banco al lado del código del producto (tarjetas y tiras): se copia aparte.
+// Los dos códigos en un mismo recuadro, uno al lado del otro: el del producto y el del banco. Cada mitad se copia aparte.
+const seg = (code, lbl, cls, aria) => '<button type="button" class="cp-seg' + cls + '" data-copy="' + esc(code) + '" style="--n:' + Math.max(code.length, 6) + '" aria-label="' + aria + esc(code) + '"><small>' + lbl + '</small><span>' + esc(code) + '</span></button>';
+const codePair = d => { const b = bankOn(d); return '<div class="cpair">' + seg(d.code, '✂ Código', '', 'Copiar código ') + '<i class="cp-plus" aria-hidden="true">+</i>' + seg(b.code, '🏦 ' + esc(b.name || 'Banco'), ' bk', 'Copiar código del banco ') + '</div>'; };
+const bankChip = d => { const b = bankOn(d); return b ? '<button type="button" class="cupon bkc" data-copy="' + esc(b.code) + '" aria-label="Copiar código del banco ' + esc(b.code) + '" title="Código ' + esc(b.name || 'del banco') + ': toca para copiar">' + BK_IC + '<span>' + esc(b.code) + '</span></button>' : ''; };
 function bankHTML(d) {
   const b = bankOn(d); if (!b) return '';
   const nm = esc(b.name || 'tu banco'), title = b.promo ? esc(b.promo) + (b.name ? ' · ' + nm : '') : 'Promo ' + nm;
@@ -119,6 +124,7 @@ const setCat = (c, quiet) => {
 };
 const passes = d => {
   if (fStore && storeOf(d) !== fStore) return false;
+  if (fBank) { const b = bankOn(d); if (!b || String(b.code).toUpperCase() !== fBank) return false; }
   if (fOff && pct(d) < fOff) return false;
   if (fCode === 'si' && !d.code) return false;
   if (fCode === 'no' && d.code) return false;
@@ -175,6 +181,12 @@ function scroller(chips) {
   upd();
 }
 scroller($('chips')); scroller($('subchips'));
+// Filtro por código de banco (CASITA, BANCOLMARTES…): sale solo si hay promociones con código de banco activo.
+const bankSec = (L, opt, sec, count) => {
+  const codes = {}; for (const d of L) { const b = bankOn(d); if (b) { const c = String(b.code).toUpperCase(); codes[c] = (codes[c] || 0) + 1; } }
+  if (!Object.keys(codes).length && !fBank) return '';
+  return sec('🏦 Código de banco', opt('bank', '', 'Todas', null, !fBank) + Object.keys(codes).sort((a, b) => codes[b] - codes[a]).map(c => opt('bank', c, esc(c), codes[c], fBank === c)).join('') + (fBank && !codes[fBank] ? opt('bank', fBank, esc(fBank), 0, true) : ''));
+};
 function renderFilters() {
   const L = deals.filter(live);
   renderChips();
@@ -182,10 +194,11 @@ function renderFilters() {
   const stores = {}; for (const d of L) { const s = storeOf(d); stores[s] = (stores[s] || 0) + 1; }
   const opt = (group, val, label, n, on) => '<button type="button" class="fopt" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on + '"><span>' + label + '</span>' + (n !== null ? '<small>' + n + '</small>' : '') + '</button>';
   const sec = (t, body) => '<div class="fsec"><h3>' + t + '</h3>' + body + '</div>';
-  const active = (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (fShip ? 1 : 0) + (cat !== 'all' ? 1 : 0);
+  const active = (fBank ? 1 : 0) + (fStore ? 1 : 0) + (fOff ? 1 : 0) + (fCode ? 1 : 0) + (fExp ? 1 : 0) + (fShip ? 1 : 0) + (cat !== 'all' ? 1 : 0);
   $('fcount').hidden = !active; $('fcount').textContent = active;
   $('fbody').innerHTML =
     (active ? '<button type="button" class="fclear" data-g="clear">✕ Quitar filtros (' + active + ')</button>' : '') +
+    bankSec(L, opt, sec, count) +
     sec('🏬 Tiendas', opt('store', '', 'Todas las tiendas', L.length, !fStore) + Object.keys(stores).sort((a, b) => stores[b] - stores[a]).map(s => opt('store', s, esc(s), stores[s], fStore === s)).join('')) +
     sec('🗂️ Categorías', opt('cat', 'all', 'Todas', L.length, cat === 'all') + GROUPS.map(g => {
       const gk = 'g:' + g[0], n = count(d => inCat(d, gk)), open = curGroup() === g;
@@ -201,8 +214,8 @@ function renderFilters() {
 $('fbody').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const g = b.dataset.g, v = b.dataset.v;
-  if (g === 'clear') { fStore = ''; fOff = 0; fCode = ''; fExp = ''; fShip = ''; return setCat('all'); }
-  if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v; if (g === 'ship') fShip = v;
+  if (g === 'clear') { fBank = ''; fStore = ''; fOff = 0; fCode = ''; fExp = ''; fShip = ''; return setCat('all'); }
+  if (g === 'bank') fBank = v; if (g === 'store') fStore = v; if (g === 'off') fOff = +v; if (g === 'code') fCode = v; if (g === 'exp') fExp = v; if (g === 'ship') fShip = v;
   if (g === 'cat') return setCat(v);
   toStore(); render();
 });
@@ -261,7 +274,7 @@ function mini(d) {
     '<div class="mpic">' + pic(d) +
       '<button type="button" class="heat like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta" title="Me gusta">' + IC.heart + '<span>' + (x.likes || heat || '') + '</span></button></div>' +
     '<div class="mbody"><button type="button" class="mt" data-act="det" title="' + esc(d.title) + '">' + esc(d.title) + '</button>' +
-      '<div class="mtags">' + (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') + (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</div>' +
+      '<div class="mtags">' + (d.code ? '<button type="button" class="mcode" data-copy="' + esc(d.code) + '" title="Copiar código">' + esc(d.code) + '</button>' : '') + (bankOn(d) ? '<button type="button" class="mcode mbk" data-copy="' + esc(bankOn(d).code) + '" title="Copiar código del banco">🏦 ' + esc(bankOn(d).code) + '</button>' : '') + (cupOf(d) ? '<span class="mcup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</div>' +
       '<div class="mfoot"><span class="mprice">' + (price || '&nbsp;') + (price && p ? '<s class="mwas">' + (RATE ? cop(d.price_was, RATE) : money(d.price_was)) + '</s>' : '') + '</span>' + (p ? '<span class="mpct">' + (p > 50 ? '<i class="flame" aria-hidden="true">🔥</i>' : '') + p + '%</span>' : '') +
       '</div></div><a class="mgo" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow" aria-label="Ver oferta" title="Ver oferta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a></article>';
 }
@@ -320,21 +333,38 @@ $('flyers').addEventListener('touchend', e => {
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goFly(fi + (dx < 0 ? 1 : -1));
 });
 $('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(fi - 1); if (e.key === 'ArrowRight') goFly(fi + 1); });
-// Botones de los flyers que llevan a una parte de la página.
-$('ftrack').addEventListener('click', e => {
+// Franja de promoción entre el carrusel y las promociones (se prende y apaga desde el panel).
+function renderStrip(list) {
+  const f = list[0], box = $('pstrip');
+  box.innerHTML = f ? FLY.stripHTML(f) : ''; box.hidden = !f;
+}
+// Botones de los flyers (y de la franja) que llevan a una parte de la página.
+const flyLink = e => {
   const a = e.target.closest('[data-flink]'); if (!a) return;
   const l = a.dataset.flink; if (l === '#enviar') return;
   e.preventDefault();
   if (l === '#top' || l === '#exp' || l === '#off') { $('sort').value = l.slice(1); if (cat !== 'all') setCat('all'); render(); }
+  else if (l.startsWith('#banco-')) { fBank = l.slice(7).toUpperCase(); $('q').value = ''; if (cat !== 'all') setCat('all'); render(); if (!deals.some(d => live(d) && passes(d))) toast('Aún no hay promociones con el código ' + fBank + '. Vuelve en un rato.'); }
   else if (l.startsWith('#cat-')) { const k = l.slice(5), g = GROUPS.find(x => x[2] === k); setCat(g ? 'g:' + g[0] : k); }
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-});
+};
+$('ftrack').addEventListener('click', flyLink);
+$('pstrip').addEventListener('click', e => { const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
+async function copyStrip(b) {
+  const t = b.dataset.scopy;
+  let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
+  if (!ok) return toast('Código: ' + t + '. Escríbelo al pagar en Amazon.');
+  clearTimeout(b._t); b.classList.add('ok'); toast('Código ' + t + ' copiado. Pégalo al pagar en Amazon.');
+  b._t = setTimeout(() => b.classList.remove('ok'), 1800);
+}
 async function loadFlyers() {
   if (!db) return;
   const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(12);
-  usingDefaults = !!error || !data || !data.length;
-  flyers = usingDefaults ? defaultFlyers() : data;
+  const rows = !error && data ? data : [], own = rows.filter(f => !FLY.isStrip(f));
+  usingDefaults = !own.length;
+  flyers = usingDefaults ? defaultFlyers() : own;
   renderFlyers();
+  renderStrip(rows.filter(f => FLY.isStrip(f)));
 }
 renderFlyers();
 
@@ -416,7 +446,7 @@ function card(d, isHot) {
     '<span class="dc-meta">' + meta + '</span>' +
     '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
       (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
-    '<div class="dc-cl">' + (d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
+    '<div class="dc-cl">' + (d.code && bankOn(d) ? codePair(d) : d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : bankOn(d) ? bankChip(d) : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
       (d._hsoc ? '' : '<button type="button" class="like" data-act="like" aria-pressed="' + has(d.id, 'like') + '" aria-label="Me gusta">' + IC.heart + '<span>' + (x.likes || 0) + '</span></button>' +
@@ -513,8 +543,14 @@ function howTo(d, btn, cup) {
 }
 
 async function copyCode(b) {
+  if (b.classList.contains('cp-seg')) {
+    const t = b.dataset.copy; let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
+    if (!ok) return toast('Código: ' + t + '. Escríbelo al pagar.');
+    clearTimeout(b._t); b.classList.add('ok'); toast('Código ' + t + ' copiado. Pégalo al pagar.'); b._t = setTimeout(() => b.classList.remove('ok'), 1800);
+    return;
+  }
   if (b.classList.contains('cupon')) {
-    const t = b.dataset.copy, sp = b.querySelector('span'); let ok = false;
+    const t = b.dataset.copy, sp = b.querySelector('span:not(.bk-bank)'); let ok = false;
     try { await navigator.clipboard.writeText(t); ok = true; } catch (err) {
       const r = document.createRange(); r.selectNodeContents(sp); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
       try { ok = document.execCommand('copy'); } catch (x) {}
