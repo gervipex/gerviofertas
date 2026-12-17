@@ -342,6 +342,8 @@ document.querySelectorAll('[data-eye]').forEach(b => b.addEventListener('click',
 for (const id of ['l-pass', 'l-pass2']) for (const ev of ['keydown', 'keyup']) $(id).addEventListener(ev, e => { if (e.getModifierState) $('lp-caps').hidden = !e.getModifierState('CapsLock'); });
 document.querySelectorAll('[data-to]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.to)));
 $('l-out').addEventListener('click', () => logout());
+// Al escribir (o pegar) los 6 dígitos del segundo paso, se verifica solo.
+$('l-code').addEventListener('input', e => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); if (v !== e.target.value) e.target.value = v; if (v.length === 6 && mode === 'mfa' && !$('lbtn').disabled) $('fl').requestSubmit(); });
 
 $('fl').addEventListener('submit', async e => {
   e.preventDefault(); if (!db) return;
@@ -350,6 +352,7 @@ $('fl').addEventListener('submit', async e => {
   $('lbtn').disabled = true;
   try {
     if (mode === 'in') {
+      busy('Entrando…');
       const { error } = await db.auth.signInWithPassword({ email, password: p });
       if (error) return err(humanError(error));
       try { $('l-remember').checked ? localStorage.setItem('ofx-login-email', email) : localStorage.removeItem('ofx-login-email'); } catch (e) {}
@@ -373,24 +376,33 @@ $('fl').addEventListener('submit', async e => {
       if (error) return err(humanError(error));
       toast('Contraseña actualizada'); await afterSignIn();
     } else if (mode === 'mfa') {
-      const { data: f } = await db.auth.mfa.listFactors();
-      const factor = f && f.totp && f.totp[0];
-      if (!factor) return err('No encontramos tu verificación en dos pasos.');
-      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: factor.id, code: $('l-code').value.trim() });
+      const code = $('l-code').value.replace(/\D/g, '');
+      if (code.length !== 6) return err('Escribe los 6 dígitos que muestra tu app.');
+      busy('Verificando…');
+      const fid = await (mfaFactor || mfaPrefetch());
+      if (!fid) return err('No encontramos tu verificación en dos pasos.');
+      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: fid, code });
       if (error) return err('Código incorrecto o vencido. Intenta con el siguiente.');
-      $('l-code').value = ''; await afterSignIn();
+      $('l-code').value = ''; mfaFactor = null; await afterSignIn();
     }
-  } finally { $('lbtn').disabled = false; $('l-pass').value = ''; $('l-pass2').value = ''; $('lp-caps').hidden = true; for (const id of ['l-pass', 'l-pass2']) $(id).type = 'password'; }
+  } finally { busy(''); $('lbtn').disabled = false; $('l-pass').value = ''; $('l-pass2').value = ''; $('lp-caps').hidden = true; for (const id of ['l-pass', 'l-pass2']) $(id).type = 'password'; }
 });
 
+// Entrada más rápida: el factor del segundo paso se busca apenas se pide el código, el usuario sale de la sesión guardada
+// (sin otra consulta) y mientras carga el panel se ve «Cargando el panel…» en vez del formulario quieto.
+let mfaFactor = null;
+const mfaPrefetch = () => (mfaFactor = db.auth.mfa.listFactors().then(({ data: f }) => { const x = f && f.totp && (f.totp.find(t => t.status === 'verified') || f.totp[0]); return x ? x.id : null; }, () => null));
+function busy(t) { const b = $('lbtn'); b.classList.toggle('busy', !!t); if (t) $('lbtn-t').textContent = t; else if (MODES[mode]) $('lbtn-t').textContent = MODES[mode][2]; }
 async function afterSignIn() {
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return setMode('mfa');
-  const { data: r, error } = await db.rpc('touch_login');
+  if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { mfaPrefetch(); return setMode('mfa'); }
+  const [{ data: r, error }, { data: ss }] = await Promise.all([db.rpc('touch_login'), db.auth.getSession()]);
   if (error) return setMode('in', humanError(error));
   if (!r) return setMode('noaccess');
   role = r;
-  const { data: u } = await db.auth.getUser(); me = u.user;
+  me = ss && ss.session && ss.session.user;
+  if (!me) { const { data: u } = await db.auth.getUser(); me = u.user; }
+  $('login').hidden = true; $('boot').hidden = false;
   try { await loadAll(); boot(); } catch (e) { setMode('in', humanError(e)); }
 }
 async function logout(msg) {
