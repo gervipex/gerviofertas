@@ -1663,7 +1663,83 @@ if (db) {
   $('ff-dest').innerHTML = DEST.map(d => '<option value="' + d[0] + '">' + d[1] + '</option>').join('');
   $('ff-theme').innerHTML = F.THEMES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
   $('ff-art').innerHTML = F.ARTS.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
-  let fEdit = null, fImg = '';
+  let fEdit = null, fImg = '', fMode = 'design';
+  // Banner de imagen completa: una imagen para PC (obligatoria) y otra para celular (opcional).
+  const fFull = { pc: null, cel: null }; // { file?, url, w?, h? }
+  const FULL_KIND = { pc: { min: 1000, name: 'PC' }, cel: { min: 600, name: 'celular' } };
+  const fdSet = (k, st, cls) => { $('ff-' + k + '-st').textContent = st || ''; $('ff-' + k + '-st').className = 'fd-st' + (cls ? ' ' + cls : ''); };
+  const fdPaint = k => {
+    const x = fFull[k]; $('ff-' + k + '-ic').innerHTML = x ? '<img src="' + esc(x.url) + '" alt="">' : (k === 'pc' ? '🖥️' : '📱');
+    $('ff-' + k + '-acts').innerHTML = x ? '<button type="button" data-fdx="' + k + '">Quitar</button>' : '';
+  };
+  const fdCheck = (k, w, h) => {
+    const [iw, ih] = F.FULL[k], r = (w / h) / (iw / ih), dims = w + ' × ' + h + ' px';
+    if (w < FULL_KIND[k].min) return ['✗ ' + dims + ': es muy pequeña y se vería borrosa. Usa una de al menos ' + FULL_KIND[k].min + ' px de ancho (ideal ' + iw + ' × ' + ih + ').', 'bad'];
+    if (r > 1.15) return ['⚠ ' + dims + ': es más alargada que la ideal (' + iw + ' × ' + ih + '). No se recorta, pero quedarán bordes difuminados arriba y abajo.', 'warn'];
+    if (r < 0.87) return ['⚠ ' + dims + ': es más alta que la ideal (' + iw + ' × ' + ih + '). No se recorta, pero quedarán bordes difuminados a los lados.', 'warn'];
+    if (w < iw * 0.8) return ['⚠ ' + dims + ': la proporción está bien, pero es algo pequeña; en pantallas grandes puede verse un poco borrosa.', 'warn'];
+    return ['✓ ' + dims + (w === iw && h === ih ? ': medida perfecta.' : ': la medida está bien.'), 'ok'];
+  };
+  const fdPick = async (k, file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { fdSet(k, '✗ Ese archivo no es una imagen JPG, PNG o WEBP.', 'bad'); return; }
+    if (file.size > 15 * 1024 * 1024) { fdSet(k, '✗ La imagen pesa más de 15 MB. Expórtala de nuevo como JPG.', 'bad'); return; }
+    const url = URL.createObjectURL(file);
+    const img = await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = url; });
+    if (!img || !img.naturalWidth) { URL.revokeObjectURL(url); fdSet(k, '✗ No se pudo abrir la imagen. Prueba exportarla de nuevo como JPG o PNG.', 'bad'); return; }
+    const [msg, cls] = fdCheck(k, img.naturalWidth, img.naturalHeight);
+    fdSet(k, msg, cls);
+    if (cls === 'bad') { URL.revokeObjectURL(url); if (fFull[k]) fdSet(k, msg + ' Se mantiene la imagen anterior.', 'bad'); return; }
+    fFull[k] = { file, url, w: img.naturalWidth, h: img.naturalHeight };
+    if (!$('ff-title').value.trim()) $('ff-title').value = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ').trim().slice(0, 90);
+    fdPaint(k); preview();
+  };
+  for (const k of ['pc', 'cel']) {
+    const drop = $('ff-' + k + '-drop');
+    $('ff-' + k).addEventListener('change', e => { e.stopPropagation(); fdPick(k, e.target.files[0]); e.target.value = ''; });
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); fdPick(k, e.dataTransfer.files[0]); });
+    drop.addEventListener('click', e => { const b = e.target.closest('[data-fdx]'); if (!b) return; e.preventDefault(); fFull[k] = null; fdSet(k, ''); fdPaint(k); preview(); });
+  }
+  // Plantillas con la medida exacta y el margen seguro, para diseñar encima.
+  const fdTpl = k => {
+    const [w, h] = F.FULL[k], cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#3b1d5e'); g.addColorStop(1, '#e8293f');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const m = Math.round(Math.min(w, h) * 0.08); c.setLineDash([18, 12]); c.lineWidth = 4; c.strokeStyle = '#ffffffaa'; c.strokeRect(m, m, w - 2 * m, h - 2 * m);
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '700 ' + Math.round(Math.min(h * 0.13, w * 0.04)) + 'px system-ui,sans-serif'; c.fillText('Tu banner para ' + FULL_KIND[k].name + ' · ' + w + ' × ' + h + ' px', w / 2, h / 2 - h * 0.07);
+    c.font = '500 ' + Math.round(Math.min(h * 0.07, w * 0.025)) + 'px system-ui,sans-serif'; c.fillStyle = '#ffffffcc'; c.fillText('Pon los textos y el botón dentro de la línea punteada', w / 2, h / 2 + h * 0.1);
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'plantilla-banner-' + k + '-' + w + 'x' + h + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+  };
+  $('ff-tpl-pc').addEventListener('click', () => fdTpl('pc')); $('ff-tpl-cel').addEventListener('click', () => fdTpl('cel'));
+  const setFMode = m => {
+    fMode = m;
+    for (const b of document.querySelectorAll('[data-fmode]')) b.setAttribute('aria-checked', b.dataset.fmode === m);
+    for (const el of document.querySelectorAll('#ff .ff-d')) el.hidden = m === 'full';
+    $('ff-rmimg-l').hidden = m === 'full' || !fImg;
+    $('ff-full').hidden = m !== 'full';
+    $('ff-title-t').innerHTML = m === 'full' ? 'Nombre del banner <small>no sale en la imagen: te sirve para ubicarlo y lo leen los lectores de pantalla</small>' : 'Título';
+    $('ff-dest-t').textContent = m === 'full' ? 'Al tocar el banner lleva a' : 'El botón lleva a';
+    preview();
+  };
+  document.querySelector('.ffmode').addEventListener('click', e => { const b = e.target.closest('[data-fmode]'); if (b && b.dataset.fmode !== fMode) setFMode(b.dataset.fmode); });
+  // Sube la imagen del banner sin achicarla de más (máx. el ancho ideal) y por debajo del límite de 2 MB del almacenamiento.
+  async function uploadBanner(file, maxW) {
+    const src = URL.createObjectURL(file);
+    const img = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('No se pudo leer la imagen.')); im.src = src; });
+    const k = Math.min(1, maxW / img.naturalWidth), cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(src);
+    let blob = null; for (const q of [0.9, 0.82, 0.72, 0.6]) { blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (blob && blob.size < 1.9 * 1024 * 1024) break; }
+    if (!blob || blob.size >= 2 * 1024 * 1024) throw new Error('La imagen quedó muy pesada. Expórtala de nuevo como JPG más liviano.');
+    const path = 'banner-' + crypto.randomUUID() + '.jpg';
+    const { error } = await db.storage.from('deal-images').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (error) throw error;
+    return db.storage.from('deal-images').getPublicUrl(path).data.publicUrl;
+  }
   const formVal = () => {
     const dest = $('ff-dest').value;
     return { kicker: $('ff-kick').value.trim(), title: $('ff-title').value.trim(), body: $('ff-body').value.trim(), cta: $('ff-cta').value.trim(),
@@ -1671,6 +1747,13 @@ if (db) {
   };
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
+    $('ff-prev').classList.toggle('full', fMode === 'full');
+    if (fMode === 'full') {
+      const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc;
+      const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + '"><small>' + lbl + '</small>' + (u ? F.fullSlide(v, { pc: u, cel: '' }, 1) : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
+      $('ff-prev').innerHTML = box('fbv-pc', 'Así se ve en PC', pc, 'Sube la imagen de PC para ver cómo queda') + box('fbv-cel', 'En celular' + (fFull.cel || !pc ? '' : ' (usa la de PC)'), cel, 'Vista en celular');
+      return;
+    }
     const v = formVal(); const fu = $('ff-imgurl').value.trim(); v.image_url = $('ff-rmimg').checked ? '' : (/^https:\/\//i.test(fu) ? fu : fImg);
     if (!v.title) v.title = 'Título del banner';
     $('ff-prev').innerHTML = F.slide(v, 1, 'h3');
@@ -1683,7 +1766,10 @@ if (db) {
     $('ff-dest').value = known ? l : 'url'; $('ff-url').value = known ? '' : l;
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
     $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
-    preview();
+    const fx = F.fullOf(f);
+    for (const k of ['pc', 'cel']) { const u = fx && fx[k]; fFull[k] = u ? { url: u } : null; fdSet(k, u ? '✓ Imagen actual. Toca aquí si quieres cambiarla.' : '', u ? 'ok' : ''); fdPaint(k); }
+    if (fx) { fImg = ''; $('ff-theme').value = 'morado'; $('ff-art').value = 'regalo'; $('ff-cta').value = 'Ver ofertas'; }
+    setFMode(fx ? 'full' : 'design');
   };
   $('ff').addEventListener('input', preview); $('ff').addEventListener('change', preview);
   $('fly-new').addEventListener('click', () => { fill(null); $('ff-title').focus(); });
@@ -1692,14 +1778,22 @@ if (db) {
     e.preventDefault();
     if (!flyOk) return ($('ff-err').textContent = 'Primero corre supabase/flyers.sql en Supabase › SQL Editor.');
     const v = formVal();
-    if (v.title.length < 2) return ($('ff-err').textContent = 'Escribe el título.');
+    if (v.title.length < 2) return ($('ff-err').textContent = fMode === 'full' ? 'Ponle un nombre al banner (mínimo 2 letras).' : 'Escribe el título.');
+    if (fMode === 'full' && !fFull.pc) return ($('ff-err').textContent = 'Sube la imagen para PC: es la única obligatoria.');
     if ($('ff-dest').value === 'url' && !/^https:\/\/\S+\.\S+/i.test(v.link)) return ($('ff-err').textContent = 'El link debe empezar por https://');
     $('ff-save').disabled = true;
     try {
+      if (fMode === 'full') {
+        const up = async (k, w) => { const x = fFull[k]; if (!x) return ''; if (x.file) { if (!x.up) x.up = await uploadBanner(x.file, w); return x.up; } return x.url; };
+        const pc = await up('pc', F.FULL.pc[0]), cel = await up('cel', F.FULL.cel[0]);
+        Object.assign(v, { kicker: '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel) });
+        if (v.image_url.length > 1000) { $('ff-err').textContent = 'Los links de las imágenes son muy largos. Vuelve a subirlas desde tu equipo.'; return; }
+      } else {
       const file = $('ff-img').files[0];
       const fu = $('ff-imgurl').value.trim();
       if (fu && !/^https:\/\/\S+$/i.test(fu)) { $('ff-err').textContent = 'El link de la imagen debe empezar por https://'; return; }
       v.image_url = file ? await uploadImage(file) : ($('ff-rmimg').checked ? '' : (fu || fImg));
+      }
       if (!fEdit) v.position = flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0;
       const r = fEdit ? await db.from('flyers').update(v).eq('id', fEdit) : await db.from('flyers').insert(v);
       if (r.error) { $('ff-err').textContent = humanError(r.error); return; }
@@ -1712,7 +1806,7 @@ if (db) {
     if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
     const on = flys.filter(f => f.active).length;
     $('fly-note').textContent = on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles, así que la página muestra los 6 de ejemplo.';
-    PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
+    PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (F.fullOf(f) ? ' · 🖼️ imagen propia' + (F.fullOf(f).cel ? ' (PC y celular)' : '') : f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
       '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
       (flys.length && F.DEFAULTS.some(d => !flys.some(f => f.title === d.title)) ? '<div class="fly-add"><span>✨ Hay banners nuevos de la casa listos para la portada.</span><button class="btn" type="button" id="fly-add">Agregar los banners nuevos</button></div>' : '') +
