@@ -375,7 +375,10 @@
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera unos minutos.';
     if (/Password should/i.test(m)) return 'La contraseña es muy débil: usa al menos 10 caracteres con letras y números.';
     if (/deals_description_check/i.test(m)) return 'La descripción es más larga de lo que acepta la base. Corre supabase/descripcion.sql en Supabase › SQL Editor (permite hasta 2000 caracteres).';
-    if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+    if (/Failed to fetch|NetworkError|Load failed|AuthRetryableFetchError|network|timed? ?out|ECONN|50[234]/i.test(m)) return 'La conexión falló un momento. Revisa tu internet e intenta otra vez.';
+    if (/JWT|refresh token|session (missing|not found|expired)|Auth session|not authenticated|PGRST30/i.test(m)) return 'Tu sesión venció. Vuelve a entrar.';
+    if (/TOTP|mfa|challenge|factor/i.test(m)) return 'Código incorrecto o vencido. Espera el siguiente código de tu app e intenta otra vez.';
+    if (/lock/i.test(m)) return 'El panel está abierto en otra pestaña. Ciérrala y vuelve a intentar.';
     return m;
   };
 
