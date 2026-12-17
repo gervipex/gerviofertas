@@ -1882,6 +1882,7 @@ if (db) {
     const fx = F.fullOf(f);
     for (const k of ['pc', 'cel']) { const u = fx && fx[k]; fFull[k] = u ? { url: u } : null; fdSet(k, u ? '✓ Imagen actual. Toca aquí si quieres cambiarla.' : '', u ? 'ok' : ''); fdPaint(k); }
     if (fx) { fImg = ''; $('ff-theme').value = 'morado'; $('ff-art').value = 'regalo'; $('ff-cta').value = 'Ver ofertas'; }
+    $('ff-place').value = fx && fx.strip ? 'strip' : 'carrusel';
     setFMode(fx ? 'full' : 'design');
   };
   $('ff').addEventListener('input', preview); $('ff').addEventListener('change', preview);
@@ -1899,7 +1900,7 @@ if (db) {
       if (fMode === 'full') {
         const up = async (k, w) => { const x = fFull[k]; if (!x) return ''; if (x.file) { if (!x.up) x.up = await uploadBanner(x.file, w); return x.up; } return x.url; };
         const pc = await up('pc', F.FULL.pc[0]), cel = await up('cel', F.FULL.cel[0]);
-        Object.assign(v, { kicker: '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel) });
+        Object.assign(v, { kicker: '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
         if (v.image_url.length > 1000) { $('ff-err').textContent = 'Los links de las imágenes son muy largos. Vuelve a subirlas desde tu equipo.'; return; }
       } else {
       const file = $('ff-img').files[0];
@@ -1917,9 +1918,9 @@ if (db) {
   });
   window.renderFlyAdmin = () => {
     if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
-    const on = flys.filter(f => f.active).length;
-    $('fly-note').textContent = on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles, así que la página muestra los 6 de ejemplo.';
-    PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (F.fullOf(f) ? ' · 🖼️ imagen propia' + (F.fullOf(f).cel ? ' (PC y celular)' : '') : f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
+    const on = flys.filter(f => f.active && !F.isStrip(f)).length, st = flys.find(f => f.active && F.isStrip(f));
+    $('fly-note').textContent = (on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles en el carrusel, así que la página muestra los 6 de ejemplo.') + (st ? ' Franja de promoción visible: ' + st.title + '.' : '');
+    PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (F.fullOf(f) ? (F.isStrip(f) ? ' · 📌 franja entre el carrusel y las promociones' : ' · 🖼️ imagen propia') + (F.fullOf(f).cel ? ' (PC y celular)' : '') : f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
       '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
       (flys.length && F.DEFAULTS.some(d => !flys.some(f => f.title === d.title)) ? '<div class="fly-add"><span>✨ Hay banners nuevos de la casa listos para la portada.</span><button class="btn" type="button" id="fly-add">Agregar los banners nuevos</button></div>' : '') +
@@ -1988,6 +1989,13 @@ const CAL = { y: null, m: 0, sel: null, f: 'all', form: false };
 const calAll = () => CAL_FIXED.concat(cals.map(r => ({ id: r.id, own: true, day: r.day, until: r.until, kind: CAL_KIND[r.kind] ? r.kind : 'otro', title: r.title, code: r.code || '', info: r.info || '', tag: 'Agregada por ti',
   bank: r.code && ['bc', 'dv'].includes(r.kind) ? { name: r.kind === 'bc' ? 'Bancolombia' : 'Davivienda', promo: r.code, code: r.code } : r.code && r.kind === 'otro' ? { name: '', promo: r.code, code: r.code } : null })));
 const onDay = (e, k) => e.day <= k && (e.until || e.day) >= k;
+// Banner fijo de la promoción (CASITA, BANCOLMARTES): se muestra en la tienda entre el carrusel y las promociones.
+const stripOf = e => { const S = window.FLY && window.FLY.PROMO_STRIPS[e.kind]; return S && e.code === S.code ? S : null; };
+const stripRow = S => flys.find(f => f.title === S.title);
+const stripOn = S => { const r = stripRow(S); return !!(r && r.active); };
+const stripBtn = (e, cls) => { const S = stripOf(e); if (!S || !flyOk) return ''; return '<button type="button" class="' + cls + '" data-cstrip="' + esc(e.kind) + '">' + (stripOn(S) ? 'Quitar banner de la tienda' : '🖼️ Mostrar banner en la tienda') + '</button>'; };
+const stripBox = e => { const S = stripOf(e); if (!S || !flyOk) return ''; const on = stripOn(S);
+  return '<div class="cl-strip' + (on ? ' on' : '') + '"><img src="' + esc(S.pc) + '" alt="" loading="lazy"><small>' + (on ? '✓ Visible en la tienda, entre el carrusel y las promociones' : 'Banner de esta promoción, listo para mostrar el día que toca') + '</small></div>'; };
 const evTxt = e => e.kind === 'bc' ? 'Bancol martes' : e.code || e.title;
 
 window.renderCal = () => {
@@ -1999,8 +2007,11 @@ window.renderCal = () => {
   if (nx) {
     const n = cDays(nx.day), big = n <= 0 ? 'HOY' : n, unit = n <= 0 ? (nx.until && nx.until > tk ? 'EN CURSO' : '') : n === 1 ? 'DÍA' : 'DÍAS';
     top = '<section class="cl-top"><div class="cl-n"><b>' + big + '</b><small>' + unit + '</small></div><div class="cl-tx"><small>La próxima</small><b>' + esc(cap(cNice(nx.day)) + ' · ' + nx.title + (nx.kind === 'am' ? '' : ' · ' + CAL_KIND[nx.kind])) + '</b><span>' + esc(nx.info) + '</span></div><div class="cl-acts">' +
-      (nx.code ? '<button type="button" class="cl-y" data-ccopy="' + esc(nx.code) + '">Copiar ' + esc(nx.code) + '</button>' : '') + '<button type="button" class="cl-g" data-cpub="' + esc(nx.id) + '">Publicar esta promoción</button></div></section>';
+      (nx.code ? '<button type="button" class="cl-y" data-ccopy="' + esc(nx.code) + '">Copiar ' + esc(nx.code) + '</button>' : '') + '<button type="button" class="cl-g" data-cpub="' + esc(nx.id) + '">Publicar esta promoción</button>' + (cDays(nx.day) <= 0 ? stripBtn(nx, 'cl-y') : '') + '</div></section>';
   }
+  // Aviso si quedó prendido el banner de una promoción que hoy no está.
+  const late = flyOk ? Object.entries(window.FLY.PROMO_STRIPS).filter(([k, S]) => stripOn(S) && !all.some(e => e.kind === k && e.code === S.code && onDay(e, tk))) : [];
+  top += late.map(([k, S]) => '<div class="warnbox cl-late">El banner de <b>' + esc(S.code) + '</b> sigue visible en la tienda, pero hoy no hay esa promoción. <button type="button" class="btn alt" data-cstrip="' + esc(k) + '">Quitarlo</button></div>').join('');
   const chips = '<div class="cl-chips" role="group" aria-label="Filtrar">' + [['all', 'Todas']].concat(Object.entries(CAL_KIND)).map(([k, l]) => '<button type="button" data-cf="' + k + '" aria-pressed="' + (CAL.f === k) + '">' + (k === 'all' ? '' : '<i class="cl-dot k-' + k + '"></i>') + l + '</button>').join('') + '</div>';
   const first = new Date(CAL.y, CAL.m, 1), start = new Date(CAL.y, CAL.m, 1 - ((first.getDay() + 6) % 7));
   let cells = '';
@@ -2014,8 +2025,8 @@ window.renderCal = () => {
   const sel = vis.filter(e => onDay(e, CAL.sel));
   const card = e => '<div class="cl-card"><div class="cl-tags"><span class="cl-tag k-' + e.kind + '">' + CAL_KIND[e.kind] + '</span><span class="cl-tag cl-t2">' + esc(e.tag) + '</span></div><b>' + esc(e.title) + '</b>' +
     (e.until && e.until !== e.day ? '<small class="meta">Del ' + esc(cNice(e.day)) + ' al ' + esc(cNice(e.until)) + '</small>' : '') + (e.info ? '<p>' + esc(e.info) + '</p>' : '') +
-    (e.code ? '<div class="cl-cr"><span class="cl-code">' + esc(e.code) + '</span><button type="button" class="btn alt" data-ccopy="' + esc(e.code) + '">Copiar código</button></div>' : '') +
-    '<div class="cl-cr">' + (e.kind !== 'yo' ? '<button type="button" class="btn" data-cpub="' + esc(e.id) + '">Publicar esta promoción</button>' : '') + (e.own ? '<button type="button" class="btn alt" data-cdel="' + esc(e.id) + '">Borrar</button>' : '') + '</div></div>';
+    (e.code ? '<div class="cl-cr"><span class="cl-code">' + esc(e.code) + '</span><button type="button" class="btn alt" data-ccopy="' + esc(e.code) + '">Copiar código</button></div>' : '') + stripBox(e) +
+    '<div class="cl-cr">' + (e.kind !== 'yo' ? '<button type="button" class="btn" data-cpub="' + esc(e.id) + '">Publicar esta promoción</button>' : '') + stripBtn(e, 'btn alt') + (e.own ? '<button type="button" class="btn alt" data-cdel="' + esc(e.id) + '">Borrar</button>' : '') + '</div></div>';
   const kOpts = Object.entries(CAL_KIND).map(([k, l]) => '<option value="' + k + '"' + (k === (CAL.f === 'all' ? 'yo' : CAL.f) ? ' selected' : '') + '>' + l + '</option>').join('');
   const form = !CAL.form ? '' : !calOk ? '<div class="warnbox">Para guardar fechas propias, corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/calendario.sql" target="_blank" rel="noopener">calendario.sql</a> en Supabase › SQL Editor.</div>' :
     '<form class="cl-form" id="cal-f" novalidate><b>Agregar fecha</b><div class="row"><label>Fecha<input type="date" name="day" value="' + CAL.sel + '" required></label><label>Hasta <small>opcional</small><input type="date" name="until"></label></div>' +
@@ -2042,6 +2053,19 @@ const calBind = () => {
       const e = calAll().find(x => x.id === b.dataset.cpub); if (!e) return;
       go('new'); resetA();
       if (e.bank) { bankSet(Object.assign({}, e.bank, { until: e.until || e.day })); toast('El código ' + e.bank.code + ' ya quedó puesto. Solo falta el producto.'); }
+      return;
+    }
+    if (b.dataset.cstrip) {
+      const S = window.FLY.PROMO_STRIPS[b.dataset.cstrip]; if (!S) return;
+      const r = stripRow(S);
+      if (r && r.active) { if (await run(db.from('flyers').update({ active: false }).eq('id', r.id), 'Banner quitado de la tienda')) db.rpc('log_action', { msg: 'Quitó el banner de ' + S.code }); return; }
+      b.disabled = true;
+      // Solo una franja a la vez: se apagan las demás.
+      const others = flys.filter(f => f.active && window.FLY.isStrip(f) && (!r || f.id !== r.id));
+      if (others.length) { const x = await db.from('flyers').update({ active: false }).in('id', others.map(f => f.id)); if (x.error) { b.disabled = false; return toast(humanError(x.error)); } }
+      const row = { title: S.title, kicker: '', body: '', cta: '', link: '#ofertas', theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
+      const p = r ? db.from('flyers').update(row).eq('id', r.id) : db.from('flyers').insert(Object.assign(row, { position: flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0 }));
+      if (await run(p, 'Listo: el banner de ' + S.code + ' ya se ve en la tienda')) db.rpc('log_action', { msg: 'Mostró el banner de ' + S.code });
       return;
     }
     if (b.dataset.cdel) {

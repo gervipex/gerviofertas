@@ -320,21 +320,30 @@ $('flyers').addEventListener('touchend', e => {
   if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goFly(fi + (dx < 0 ? 1 : -1));
 });
 $('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(fi - 1); if (e.key === 'ArrowRight') goFly(fi + 1); });
-// Botones de los flyers que llevan a una parte de la página.
-$('ftrack').addEventListener('click', e => {
+// Franja de promoción entre el carrusel y las promociones (se prende y apaga desde el panel).
+function renderStrip(list) {
+  const f = list[0], box = $('pstrip');
+  box.innerHTML = f ? FLY.stripHTML(f) : ''; box.hidden = !f;
+}
+// Botones de los flyers (y de la franja) que llevan a una parte de la página.
+const flyLink = e => {
   const a = e.target.closest('[data-flink]'); if (!a) return;
   const l = a.dataset.flink; if (l === '#enviar') return;
   e.preventDefault();
   if (l === '#top' || l === '#exp' || l === '#off') { $('sort').value = l.slice(1); if (cat !== 'all') setCat('all'); render(); }
   else if (l.startsWith('#cat-')) { const k = l.slice(5), g = GROUPS.find(x => x[2] === k); setCat(g ? 'g:' + g[0] : k); }
   $('v-pub').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-});
+};
+$('ftrack').addEventListener('click', flyLink);
+$('pstrip').addEventListener('click', flyLink);
 async function loadFlyers() {
   if (!db) return;
   const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(12);
-  usingDefaults = !!error || !data || !data.length;
-  flyers = usingDefaults ? defaultFlyers() : data;
+  const rows = !error && data ? data : [], own = rows.filter(f => !FLY.isStrip(f));
+  usingDefaults = !own.length;
+  flyers = usingDefaults ? defaultFlyers() : own;
   renderFlyers();
+  renderStrip(rows.filter(f => FLY.isStrip(f)));
 }
 renderFlyers();
 
