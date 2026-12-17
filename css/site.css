@@ -2823,3 +2823,4 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 #lbtn.busy svg{display:none}
 #lbtn.busy::after{content:"";width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:lbspin .7s linear infinite;margin-left:8px}
 @keyframes lbspin{to{transform:rotate(360deg)}}
+#lerr .lerr-d{display:block;margin-top:4px;font-size:11.5px;font-weight:500;opacity:.7;word-break:break-word}

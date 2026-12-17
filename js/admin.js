@@ -298,7 +298,7 @@ const MODES = {
 function setMode(m, msg) {
   mode = m; const [t, h, b] = MODES[m];
   $('ltitle').textContent = m === 'in' ? greet() : t; $('lhelp').textContent = m === 'in' ? 'Entra con tu correo del equipo.' : h; $('lbtn-t').textContent = b; $('lbtn').hidden = !b;
-  $('lerr').textContent = msg || '';
+  loginMsg(msg);
   for (const el of document.querySelectorAll('#fl [data-m]')) el.hidden = !el.dataset.m.split(' ').includes(m);
   $('l-pass').autocomplete = m === 'in' ? 'current-password' : 'new-password';
   $('boot').hidden = true; $('login').hidden = false; $('app').hidden = true;
@@ -347,14 +347,14 @@ $('l-code').addEventListener('input', e => { const v = e.target.value.replace(/\
 
 $('fl').addEventListener('submit', async e => {
   e.preventDefault(); if (!db) return;
-  const err = m => { $('lerr').textContent = m; };
+  const err = m => { loginMsg(m); };
   const email = $('l-email').value.trim().toLowerCase(), p = $('l-pass').value;
   $('lbtn').disabled = true;
   try {
     if (mode === 'in') {
       busy('Entrando…');
-      const { error } = await db.auth.signInWithPassword({ email, password: p });
-      if (error) return err(humanError(error));
+      const { error } = await again(() => db.auth.signInWithPassword({ email, password: p }));
+      if (error) return err(error);
       try { $('l-remember').checked ? localStorage.setItem('ofx-login-email', email) : localStorage.removeItem('ofx-login-email'); } catch (e) {}
       await afterSignIn();
     } else if (mode === 'up') {
@@ -362,18 +362,18 @@ $('fl').addEventListener('submit', async e => {
       if (!strong(p)) return err('Usa al menos 10 caracteres, con letras y números.');
       if (p !== $('l-pass2').value) return err('Las contraseñas no coinciden.');
       const { data, error } = await db.auth.signUp({ email, password: p, options: { data: { name: $('l-name').value.trim() }, emailRedirectTo: ADMIN_URL } });
-      if (error) return err(humanError(error));
+      if (error) return err(error);
       if (data.session) await afterSignIn();
       else setMode('in', 'Te enviamos un correo para confirmar tu cuenta. Ábrelo y luego entra aquí.');
     } else if (mode === 'forgot') {
       const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: ADMIN_URL });
-      if (error) return err(humanError(error));
+      if (error) return err(error);
       setMode('in', 'Si ese correo está registrado, te llegará un enlace para cambiar la contraseña.');
     } else if (mode === 'recover') {
       if (!strong(p)) return err('Usa al menos 10 caracteres, con letras y números.');
       if (p !== $('l-pass2').value) return err('Las contraseñas no coinciden.');
       const { error } = await db.auth.updateUser({ password: p });
-      if (error) return err(humanError(error));
+      if (error) return err(error);
       toast('Contraseña actualizada'); await afterSignIn();
     } else if (mode === 'mfa') {
       const code = $('l-code').value.replace(/\D/g, '');
@@ -381,8 +381,8 @@ $('fl').addEventListener('submit', async e => {
       busy('Verificando…');
       const fid = await (mfaFactor || mfaPrefetch());
       if (!fid) return err('No encontramos tu verificación en dos pasos.');
-      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: fid, code });
-      if (error) return err('Código incorrecto o vencido. Intenta con el siguiente.');
+      const { error } = await again(() => db.auth.mfa.challengeAndVerify({ factorId: fid, code }));
+      if (error) return err(isNet(error) ? error : { message: 'Código incorrecto o vencido. Espera el siguiente código de tu app e intenta otra vez.', raw: error });
       $('l-code').value = ''; mfaFactor = null; await afterSignIn();
     }
   } finally { busy(''); $('lbtn').disabled = false; $('l-pass').value = ''; $('l-pass2').value = ''; $('lp-caps').hidden = true; for (const id of ['l-pass', 'l-pass2']) $(id).type = 'password'; }
@@ -391,19 +391,36 @@ $('fl').addEventListener('submit', async e => {
 // Entrada más rápida: el factor del segundo paso se busca apenas se pide el código, el usuario sale de la sesión guardada
 // (sin otra consulta) y mientras carga el panel se ve «Cargando el panel…» en vez del formulario quieto.
 let mfaFactor = null;
+// Errores de conexión pasajeros (datos móviles, Wi-Fi que se cae): se reintenta una vez antes de mostrar el error.
+const isNet = e => !!e && /Failed to fetch|NetworkError|Load failed|AuthRetryableFetchError|network|timed? ?out|ECONN|50[234]/i.test((e.message || e.error_description || '') + ' ' + (e.name || '') + ' ' + (e.status || ''));
+async function again(fn) { let r; try { r = await fn(); } catch (e) { r = { error: e }; } if (!r || !isNet(r.error)) return r; await new Promise(ok => setTimeout(ok, 900)); try { return await fn(); } catch (e) { return { error: e }; } }
+// Mensaje de la pantalla de entrada: en palabras simples y, debajo, el detalle técnico para poder mandarlo en una captura.
+function loginMsg(m) {
+  const el = $('lerr'); if (!m) { el.textContent = ''; return; }
+  if (typeof m === 'string') { el.textContent = m; return; }
+  const raw = m.raw || m, rt = String((raw && (raw.message || raw.error_description)) || raw || ''), t = m.raw ? m.message : humanError(m);
+  el.innerHTML = esc(t) + (rt && rt !== t ? '<small class="lerr-d">Detalle: ' + esc(rt.slice(0, 160)) + (raw && raw.status ? ' (' + esc(raw.status) + ')' : '') + '</small>' : '');
+  try { localStorage.setItem('ofx-login-err', JSON.stringify({ at: new Date().toISOString(), t, d: rt })); } catch (e) {}
+}
 const mfaPrefetch = () => (mfaFactor = db.auth.mfa.listFactors().then(({ data: f }) => { const x = f && f.totp && (f.totp.find(t => t.status === 'verified') || f.totp[0]); return x ? x.id : null; }, () => null));
 function busy(t) { const b = $('lbtn'); b.classList.toggle('busy', !!t); if (t) $('lbtn-t').textContent = t; else if (MODES[mode]) $('lbtn-t').textContent = MODES[mode][2]; }
 async function afterSignIn() {
   const { data: aal } = await db.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') { mfaPrefetch(); return setMode('mfa'); }
-  const [{ data: r, error }, { data: ss }] = await Promise.all([db.rpc('touch_login'), db.auth.getSession()]);
-  if (error) return setMode('in', humanError(error));
+  let [{ data: r, error }, { data: ss }] = await Promise.all([again(() => db.rpc('touch_login')), db.auth.getSession()]);
+  // Sesión vieja (token vencido o usado en otra pestaña): se renueva una vez; si no sirve, se sale y se pide entrar de nuevo.
+  if (error && !isNet(error)) {
+    const rf = await db.auth.refreshSession().catch(e => ({ error: e }));
+    if (!rf.error) ({ data: r, error } = await db.rpc('touch_login'));
+    if (error) { await db.auth.signOut({ scope: 'local' }).catch(() => {}); return setMode('in', { message: 'Tu sesión venció. Vuelve a entrar.', raw: error }); }
+  }
+  if (error) return setMode('in', error);
   if (!r) return setMode('noaccess');
   role = r;
   me = ss && ss.session && ss.session.user;
   if (!me) { const { data: u } = await db.auth.getUser(); me = u.user; }
   $('login').hidden = true; $('boot').hidden = false;
-  try { await loadAll(); boot(); } catch (e) { setMode('in', humanError(e)); }
+  try { await loadAll(); boot(); } catch (e) { setMode('in', e); }
 }
 async function logout(msg) {
   try { sessionStorage.removeItem('ofx-last'); } catch (e) {}
@@ -1634,7 +1651,7 @@ $('fp').addEventListener('submit', async e => {
   if (!strong(p)) return err('Usa al menos 10 caracteres, con letras y números.');
   if (p !== $('p-new2').value) return err('Las contraseñas no coinciden.');
   const { error } = await db.auth.updateUser({ password: p });
-  if (error) return err(humanError(error));
+  if (error) return err(error);
   $('fp').reset(); err(''); await db.rpc('log_action', { msg: 'Cambió su contraseña' }); toast('Contraseña cambiada');
 });
 let enrolling = null;
