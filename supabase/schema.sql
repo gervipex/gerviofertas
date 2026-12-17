@@ -670,6 +670,14 @@ alter table public.deals add column if not exists flash boolean not null default
 
 -- ============ Promoción fijada de primera ============
 alter table public.deals add column if not exists pinned_at timestamptz;
+-- De dónde salió la fecha de vencimiento: 'link' (la trajo el lector) o 'manual' (la puso el equipo). Ver vence-origen.sql.
+alter table public.deals add column if not exists exp_src text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'deals_exp_src_check') then
+    alter table public.deals add constraint deals_exp_src_check check (exp_src is null or exp_src in ('link', 'manual'));
+  end if;
+end $$;
 
 -- Solo el equipo puede fijar: si un visitante envía una promoción, nunca llega fijada.
 create or replace function public.deals_guard_pin() returns trigger

@@ -774,7 +774,8 @@ async function importLink() {
   if (r.code) { put('a-code', r.code); filled.push('código'); if (r.code_included) { $('a-coff').value = ''; } }
   if (r.coupon && r.coupon.on) { $('a-cupon').checked = true; if (r.coupon.off > 0) { $('a-cup').value = r.coupon.off; $('a-cuptype').value = r.coupon.type === 'usd' ? 'usd' : 'pct'; } cupSync(); window.CZ.calcBox('a'); filled.push('cupón de Amazon'); }
   if (r.store) { const known = window.CZ.STORES.includes(r.store); $('a-store').value = known ? r.store : 'Otra tienda'; $('a-store2').value = known ? '' : r.store; $('a-store2-l').hidden = known; flash('a-store'); filled.push('tienda'); }
-  if (r.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(r.expires_on) && put('a-exp', r.expires_on)) filled.push('vencimiento');
+  if (r.expires_on && /^\d{4}-\d{2}-\d{2}$/.test(r.expires_on) && put('a-exp', r.expires_on)) { expLink = r.expires_on; filled.push('vencimiento'); }
+  expSrcPaint();
   if (r.shipping) { $('a-ship').value = r.shipping === 'prime' ? 'gratis' : r.shipping; flash('a-ship'); filled.push('envío'); }
   const amzSrc = r.link && /amazon\./i.test(r.link) ? r.link : (r.url || url);
   const isAmz = /(^|\.)amazon\./i.test((() => { try { return new URL(amzSrc).hostname; } catch (e) { return ''; } })());
@@ -830,7 +831,22 @@ const pubDone = t => {
   b.hidden = false; b.querySelector('.a-done-x').onclick = () => { b.hidden = true; };
   clearTimeout(pubDone.t); pubDone.t = setTimeout(() => { b.hidden = true; }, 12000);
 };
-const resetA = () => { $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); gal = []; galRender(); };
+/* ---------- Vencimiento: ¿la fecha salió del link o la puso alguien? ---------- */
+// exp_src: 'link' = la trajo el lector del link (suele ser cuando vence el código), 'manual' = la puso el equipo.
+const srcOk = () => !!deals.length && 'exp_src' in deals[0];
+const SRC = { link: ['📎', 'Fecha del link', 'Esta fecha la trajo el link: suele ser el día en que vence el código.'], manual: ['✍️', 'Fecha puesta por ti', 'Esta fecha la puso alguien del equipo: se puede renovar si la oferta sigue.'] };
+const srcOf = d => d && d.expires_on && SRC[d.exp_src] ? d.exp_src : '';
+const srcTag = (d, cls) => { const k = srcOf(d); return k ? '<i class="xsrc ' + k + (cls ? ' ' + cls : '') + '" title="' + SRC[k][2] + '">' + SRC[k][0] + (cls === 'long' ? ' ' + (k === 'link' ? 'del link' : 'puesta por ti') : '') + '</i>' : ''; };
+let expLink = '', expOrig = null;
+const expSrcNow = () => { const v = $('a-exp') ? $('a-exp').value : ''; return !v ? null : v === expLink ? 'link' : expOrig && v === expOrig.date ? expOrig.src : 'manual'; };
+const expSrcPaint = () => {
+  const inp = $('a-exp'); if (!inp) return; let h = $('a-expsrc');
+  if (!h) { h = document.createElement('span'); h.id = 'a-expsrc'; h.className = 'xsrc-h'; inp.closest('label').appendChild(h); h.parentElement.style.position = 'relative'; }
+  const k = expSrcNow(); h.className = 'xsrc-h ' + (k || ''); h.textContent = k ? SRC[k][0] + ' ' + SRC[k][1] : ''; h.title = k ? SRC[k][2] : '';
+};
+document.addEventListener('input', e => { if (e.target && e.target.id === 'a-exp') expSrcPaint(); });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'a-exp') expSrcPaint(); });
+const resetA = () => { expLink = ''; expOrig = null; setTimeout(expSrcPaint, 0); $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); gal = []; galRender(); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
 
 async function uploadImage(file) {
@@ -1004,6 +1020,7 @@ const visHideOut = () => { const h = {}; for (const k in visHide) if (visHide[k]
 $('fa').addEventListener('submit', async e => {
   e.preventDefault(); const d = readForm('a'); if (!d) return;
   d.hide = visHideOut();
+  if (srcOk()) d.exp_src = expSrcNow();
   d.bank = bankOut(); d.coupon = cupOut(); d.images = galOut(); d.flash = $('a-flash').checked; d.prime_only = $('a-prime').checked;
   if ($('a-bank-on').checked && !d.bank) { $('a-err').textContent = 'Escribe el código del banco o apaga «Código de banco».'; $('a-bank-code').focus(); return; }
   $('a-save').disabled = true;
@@ -1043,7 +1060,7 @@ const actions = d => {
 };
 const item = (d, pill) => {
   const [et] = expTxt(d.expires_on), s = stOf(d);
-  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
+  return '<div class="item"><div class="thumb">' + pic(d) + '</div><div><b>' + (d.pinned_at ? '📌 ' : '') + esc(d.title) + '</b><span class="meta">' + (pill ? '<span class="pill ' + s + '">' + PILL[s] + '</span>' : '') + (d.store ? esc(d.store) + ' · ' : '') + (d.code ? 'Código <b style="display:inline">' + esc(d.code) + '</b>' : 'Sin código') + ' · ' + (d.price_now !== null ? money(d.price_now) + ' · ' : '') + et + srcTag(d, 'long') + '</span><span class="meta">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) + ' · ' : '') + '<a href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Abrir link para verificar</a>' + (d.reject_reason ? ' · Motivo: ' + esc(d.reject_reason) : '') + '</span>' + socLine(d) + '</div><div class="mini">' + actions(d) + '</div></div>';
 };
 /* Promociones en celular y tablet: tarjetas con foto, chips y acciones a la mano. */
 const MQ_PC = matchMedia('(max-width: 1099px)');
@@ -1079,7 +1096,7 @@ const pcard = d => {
   return '<article class="pc pc-' + s + (d.pinned_at ? ' pinned' : '') + '">' +
     '<div class="pc-pic">' + pic(d) + (p ? '<span class="pc-off">−' + p + '%</span>' : '') + '</div>' +
     '<div class="pc-info">' +
-      '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + (d.flash ? '<span class="pc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + (d.prime_only ? '<span class="pc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + '</span></div>' +
+      '<div class="pc-head"><span class="pc-st ' + s + '"><i></i>' + PILL[s] + '</span>' + (d.pinned_at ? '<span class="pc-tag">Fijada</span>' : '') + (d.flash ? '<span class="pc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + (d.prime_only ? '<span class="pc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + '<span class="pc-exp ' + (ec || '') + '">' + (/^Sin fecha/.test(et) ? 'Sin fecha' : et) + srcTag(d) + '</span></div>' +
       '<b class="pc-t" title="' + esc(d.title) + '">' + esc(d.title) + '</b>' +
       '<div class="pc-price">' + (hasPrice ? '<b>' + money(d.price_now) + '</b>' : '') + (hasPrice && d.price_was ? '<s>' + money(d.price_was) + '</s>' : '') + (d.code ? '<span class="pc-code" title="Código de descuento">' + esc(d.code) + '</span>' : '') + '</div>' +
       (d.submitted_by || d.reject_reason ? '<small class="pc-by">' + (d.submitted_by ? 'Enviada por ' + esc(d.submitted_by) : '') + (d.reject_reason ? (d.submitted_by ? ' · ' : '') + 'Motivo: ' + esc(d.reject_reason) : '') + '</small>' : '') +
@@ -1168,6 +1185,7 @@ function renderAdmin() {
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);
+    if (deals.length && !('exp_src' in deals[0])) miss.push(['vence-origen.sql', 'saber qué fechas vienen del link y cuáles pusiste tú']);
     if (db && themeMissing) miss.push(['apariencia.sql', 'colores y botones guardados (Apariencia)']);
     if (db && !calOk) miss.push(['calendario.sql', 'fechas que agregues al Calendario de promociones']);
     $('migr').hidden = !miss.length;
@@ -1361,7 +1379,7 @@ $('dlg-sub').addEventListener('close', async () => {
 // ---------- Renovar fechas: vencidas o por vencer que siguen activas ----------
 // Opción 1: el dueño marca las que ya revisó y les pone una fecha nueva a todas de una vez.
 // Opción 2: «Revisar en Amazon» abre cada link con el lector (product-info) y marca solas las que siguen al mismo precio o menos.
-const REN = { tab: 'exp', rows: [], busy: false };
+const REN = { tab: 'exp', src: 'all', rows: [], busy: false };
 const renYmd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const renPlus = n => { const t = new Date(); t.setHours(12, 0, 0, 0); t.setDate(t.getDate() + n); return renYmd(t); };
 const renEnd = () => { const t = new Date(); return renYmd(new Date(t.getFullYear(), t.getMonth() + 1, 0, 12)); };
@@ -1371,16 +1389,20 @@ const REN_ST = {
   wait: ['wait', '⏳ Revisando…'], ok: ['ok', ''], up: ['warn', ''], gone: ['bad', '❌ Ya no aparece el precio en Amazon (agotado o sin oferta)'],
   na: ['na', '❔ Amazon no dejó revisarla: ábrela con «Ver» y márcala tú'], skip: ['na', '❔ No es de Amazon: ábrela con «Ver» y márcala tú']
 };
-const renList = () => REN.rows.filter(r => REN.tab === 'all' || r.tab === REN.tab);
+const renSrcIn = r => REN.src === 'all' || (REN.src === 'link' ? srcOf(r.d) === 'link' : srcOf(r.d) === 'manual');
+const renList = () => REN.rows.filter(r => (REN.tab === 'all' || r.tab === REN.tab) && renSrcIn(r));
 const renPaint = () => {
   const c = { exp: 0, soon: 0 }; REN.rows.forEach(r => c[r.tab]++);
   $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  let sb = $('ren-src'); if (!sb) { sb = document.createElement('div'); sb.id = 'ren-src'; sb.className = 'ren-src'; $('ren-tabs').after(sb); }
+  const inTab = REN.rows.filter(r => REN.tab === 'all' || r.tab === REN.tab), cs = k => inTab.filter(r => srcOf(r.d) === k).length;
+  sb.hidden = !srcOk(); sb.innerHTML = '<span>Fecha:</span>' + [['all', 'Todas', inTab.length], ['manual', '✍️ Puestas por ti', cs('manual')], ['link', '📎 Del link (código)', cs('link')]].map(t => '<button type="button" class="ren-c' + (REN.src === t[0] ? ' on' : '') + '" data-rsrc="' + t[0] + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
   const v = $('ren-exp').value; $('ren-q').innerHTML = REN_Q.map(q => { const d = q[1](); return '<button type="button" class="ren-c' + (d === v ? ' on' : '') + '" data-rq="' + d + '">' + q[0] + '</button>'; }).join('');
   const L = renList();
   $('ren-list').innerHTML = L.length ? L.map(r => { const d = r.d, st = r.st && REN_ST[r.st], i = REN.rows.indexOf(r);
     return '<div class="dsub-r ren-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-rri="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Renovar esta">' +
-      '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
-      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + '</div>' +
+      '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + srcTag(d, 'long') + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
+      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
       (d.link ? '<a class="btn alt ren-v" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Ver ↗</a>' : '') + '</div>'; }).join('')
     : '<p class="meta ren-empty">' + (REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
   const n = REN.rows.filter(r => r.on).length;
@@ -1391,7 +1413,7 @@ $('ren-open').addEventListener('click', () => {
   REN.rows = deals.filter(d => d.status === 'pub' && d.expires_on && daysLeft(d.expires_on) <= 3)
     .sort((a, b) => String(b.expires_on).localeCompare(String(a.expires_on)))
     .map(d => ({ d, tab: daysLeft(d.expires_on) < 0 ? 'exp' : 'soon', on: false, st: '', msg: '' }));
-  REN.tab = REN.rows.some(r => r.tab === 'exp') || !REN.rows.length ? 'exp' : 'soon';
+  REN.tab = REN.rows.some(r => r.tab === 'exp') || !REN.rows.length ? 'exp' : 'soon'; REN.src = 'all';
   $('ren-note').textContent = 'Marca las que siguen activas y elige la fecha nueva. Si no estás seguro, «Revisar en Amazon» las abre una por una y marca solas las que siguen al mismo precio o más baratas.';
   $('ren-exp').value = renPlus(7); $('ren-prog').hidden = true;
   renPaint(); const dl = $('dlg-ren'); dl.returnValue = ''; dl.showModal();
@@ -1399,6 +1421,7 @@ $('ren-open').addEventListener('click', () => {
 $('ren-exp').addEventListener('change', renPaint);
 $('dlg-ren').addEventListener('click', e => {
   const t = e.target.closest('[data-rtab]'); if (t) { REN.tab = t.dataset.rtab; renPaint(); return; }
+  const sr = e.target.closest('[data-rsrc]'); if (sr) { REN.src = sr.dataset.rsrc; renPaint(); return; }
   const q = e.target.closest('[data-rq]'); if (q) { $('ren-exp').value = q.dataset.rq; renPaint(); }
 });
 $('ren-list').addEventListener('change', e => { const c = e.target.closest('[data-rri]'); if (!c) return; REN.rows[+c.dataset.rri].on = c.checked; renPaint(); });
@@ -1422,7 +1445,7 @@ $('ren-chk').addEventListener('click', async () => {
   REN.busy = true; L.forEach(r => { r.st = 'wait'; r.msg = ''; }); renPaint();
   const pr = $('ren-prog'); pr.hidden = false; let done = 0, nofn = false;
   const say = () => { pr.textContent = 'Revisando ' + done + ' de ' + L.length + '… puedes seguir marcando mientras tanto.'; }; say();
-  const q = L.slice(); const work = async () => { while (q.length && !nofn && $('dlg-ren').open) { const r = q.shift(); const o = await renCheck(r); if (o.st === 'nofn') { nofn = true; r.st = ''; break; } r.st = o.st; r.msg = o.msg || ''; if (o.st === 'ok') r.on = true; else if (o.st === 'gone' || o.st === 'up') r.on = false; done++; say(); renPaint(); } };
+  const q = L.slice(); const work = async () => { while (q.length && !nofn && $('dlg-ren').open) { const r = q.shift(); const o = await renCheck(r); if (o.st === 'nofn') { nofn = true; r.st = ''; break; } r.st = o.st; r.msg = o.msg || ''; if (o.st === 'ok' && srcOf(r.d) !== 'link') r.on = true; else if (o.st === 'gone' || o.st === 'up') r.on = false; done++; say(); renPaint(); } };
   await Promise.all([work(), work()]);
   REN.busy = false; L.forEach(r => { if (r.st === 'wait') r.st = ''; });
   if (nofn) pr.innerHTML = '⚠️ Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.';
@@ -1434,7 +1457,7 @@ $('dlg-ren').addEventListener('close', async () => {
   if ($('dlg-ren').returnValue !== 'ok') return;
   const todo = REN.rows.filter(r => r.on), exp = $('ren-exp').value; if (!todo.length || !exp) return;
   toast('Renovando ' + todo.length + '…'); let ok = 0, err = null;
-  for (const r of todo) { const { error } = await db.from('deals').update({ expires_on: exp }).eq('id', r.d.id); if (error) { err = error; break; } ok++; }
+  for (const r of todo) { const { error } = await db.from('deals').update(srcOk() ? { expires_on: exp, exp_src: 'manual' } : { expires_on: exp }).eq('id', r.d.id); if (error) { err = error; break; } ok++; }
   if (err) toast((ok ? 'Se renovaron ' + ok + '. ' : '') + humanError(err));
   else toast('📅 ' + ok + (ok === 1 ? ' promoción renovada' : ' promociones renovadas') + ' hasta el ' + dShort(exp));
   if (ok) { db.rpc('log_action', { msg: 'Renovó la fecha de ' + ok + (ok === 1 ? ' promoción' : ' promociones') + ' hasta el ' + exp }); notifyDeals(); await loadAll(); renderAdmin(); }
@@ -1495,7 +1518,7 @@ $('app').addEventListener('click', async e => {
     if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada arriba en la tienda' + (deals.filter(x => x.pinned_at).length ? ' (con ' + deals.filter(x => x.pinned_at).length + ' más)' : '') : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
     return;
   }
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); expLink = ''; expOrig = { date: d.expires_on || '', src: d.exp_src || null }; expSrcPaint(); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };
