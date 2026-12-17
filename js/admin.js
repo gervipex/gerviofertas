@@ -523,6 +523,39 @@ function mobileNavSync() {
 }
 
 
+/* ---------- Menú del panel: efectos al pasar el mouse (solo PC con mouse; el CSS los apaga si se pide menos movimiento) ---------- */
+{
+  const nav = $('anav'), fine = matchMedia('(hover:hover) and (pointer:fine) and (min-width:821px) and (prefers-reduced-motion:no-preference)');
+  let hl = null, cur = null;
+  const grpOf = b => { let n = b.previousElementSibling; while (n && !n.classList.contains('ngrp')) n = n.previousElementSibling; return n; };
+  const light = b => { for (const g of nav.querySelectorAll('.ngrp.lit')) g.classList.remove('lit'); const g = b && grpOf(b); if (g) g.classList.add('lit'); };
+  const moveTo = b => {
+    if (!hl || !hl.isConnected) { hl = document.createElement('i'); hl.className = 'nav-hl'; hl.setAttribute('aria-hidden', 'true'); nav.appendChild(hl); }
+    const first = !hl.classList.contains('on');
+    if (first) hl.style.transition = 'none';
+    nav.style.setProperty('--hc', getComputedStyle(b).color);
+    hl.style.width = b.offsetWidth + 'px'; hl.style.height = b.offsetHeight + 'px'; hl.style.transform = 'translate(' + b.offsetLeft + 'px,' + b.offsetTop + 'px)';
+    if (first) { hl.offsetWidth; hl.style.transition = ''; }
+    hl.classList.add('on');
+  };
+  nav.addEventListener('pointermove', e => {
+    if (!fine.matches) return;
+    const b = e.target.closest('button'); if (!b || b.hidden) return;
+    const r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    b.style.setProperty('--mx', x + 'px'); b.style.setProperty('--my', y + 'px');
+    const ic = b.querySelector('.ni'); if (ic) { const c = ic.getBoundingClientRect(); b.style.setProperty('--ix', Math.max(-3, Math.min(3, (e.clientX - c.left - c.width / 2) / 6)) + 'px'); b.style.setProperty('--iy', Math.max(-3, Math.min(3, (e.clientY - c.top - c.height / 2) / 6)) + 'px'); }
+    if (b !== cur) { cur = b; moveTo(b); light(b); }
+  });
+  nav.addEventListener('pointerleave', () => { cur = null; if (hl) hl.classList.remove('on'); light(null); });
+  nav.addEventListener('scroll', () => { if (cur) moveTo(cur); }, { passive: true });
+  nav.addEventListener('pointerdown', e => {
+    if (!fine.matches) return;
+    const b = e.target.closest('button'); if (!b) return;
+    const r = b.getBoundingClientRect(), rp = document.createElement('i'); rp.className = 'nav-rp'; rp.setAttribute('aria-hidden', 'true');
+    rp.style.left = (e.clientX - r.left) + 'px'; rp.style.top = (e.clientY - r.top) + 'px'; b.appendChild(rp); setTimeout(() => rp.remove(), 650);
+  });
+}
+
 /* ---------- Estilo del menú: sale de Apariencia ---------- */
 const menuSaved = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).menu;
 function menuStyle(v) {
