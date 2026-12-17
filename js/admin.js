@@ -843,8 +843,10 @@ const expSrcPaint = () => {
   const inp = $('a-exp'); if (!inp) return; let h = $('a-expsrc');
   if (!h) { h = document.createElement('span'); h.id = 'a-expsrc'; h.className = 'xsrc-h'; inp.closest('label').appendChild(h); h.parentElement.style.position = 'relative'; }
   const k = expSrcNow(); h.className = 'xsrc-h ' + (k || ''); h.textContent = k ? SRC[k][0] + ' ' + SRC[k][1] : ''; h.title = k ? SRC[k][2] : '';
+  if (!k && inp.value && expOrig && srcOk()) { h.className = 'xsrc-h ask'; h.title = '¿De dónde salió esta fecha? Márcalo y guarda'; h.innerHTML = 'Marcar: <b data-xs="link">📎 Link</b> · <b data-xs="manual">✍️ Yo</b>'; }
 };
 document.addEventListener('input', e => { if (e.target && e.target.id === 'a-exp') expSrcPaint(); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-xs]'); if (!b || !expOrig) return; e.preventDefault(); e.stopPropagation(); expOrig.src = b.dataset.xs; expSrcPaint(); }, true);
 document.addEventListener('change', e => { if (e.target && e.target.id === 'a-exp') expSrcPaint(); });
 const resetA = () => { expLink = ''; expOrig = null; setTimeout(expSrcPaint, 0); $('fa').reset(); cupSync(); bankSet(null); trNote(null); editing = null; visHide = Object.assign({}, window.CZ.HIDE_NEW); visRender(); $('a-save').textContent = 'Publicar ahora'; $('fa').querySelector('h2').textContent = 'Nueva promoción'; $('a-cancel').hidden = true; $('a-err').textContent = ''; $('a-cop').textContent = ''; $('a-calc').hidden = true; $('a-auto').hidden = true; $('imp-url').value = ''; $('imp-out').innerHTML = ''; $('a-link').classList.remove('need'); window.CZ.imgPreview('a'); gal = []; galRender(); };
 $('a-cancel').addEventListener('click', () => { const back = editing && deals.find(x => x.id === editing); resetA(); go(back && back.status === 'pend' ? 'rev' : 'pro'); });
@@ -1390,30 +1392,52 @@ const REN_ST = {
   na: ['na', '❔ Amazon no dejó revisarla: ábrela con «Ver» y márcala tú'], skip: ['na', '❔ No es de Amazon: ábrela con «Ver» y márcala tú']
 };
 const renSrcIn = r => REN.src === 'all' || (REN.src === 'link' ? srcOf(r.d) === 'link' : srcOf(r.d) === 'manual');
-const renList = () => REN.rows.filter(r => (REN.tab === 'all' || r.tab === REN.tab) && renSrcIn(r));
+const renInTab = r => REN.tab === 'mark' ? !srcOf(r.d) : REN.tab === 'all' ? r.tab !== 'later' : r.tab === REN.tab;
+const renList = () => REN.rows.filter(r => renInTab(r) && (REN.tab === 'mark' || renSrcIn(r)));
+// Adivina el origen de las fechas sin marca con lo que hay guardado:
+// 1) si la fecha es una a la que se renovó desde «Renovar» (registro de actividad) → la pusiste tú;
+// 2) si la promoción tiene código → del link (los links con fecha siempre traen el código);
+// 3) si no tiene código → la pusiste tú.
+const renGuess = () => {
+  const ren = new Set(); for (const l of logs) { const m = /^Renovó la fecha .* hasta el (\d{4}-\d{2}-\d{2})/.exec(l.action || ''); if (m) ren.add(m[1]); }
+  for (const r of REN.rows) { if (srcOf(r.d)) continue; const d = r.d;
+    if (ren.has(d.expires_on)) { r.sug = 'manual'; r.why = 'la renovaste a esa fecha'; }
+    else if (d.code) { r.sug = 'link'; r.why = 'tiene código, y las fechas del link llegan con el código'; }
+    else { r.sug = 'manual'; r.why = 'no tiene código'; } }
+};
+// Marca a mano de dónde salió la fecha de una promoción que no la tenía.
+const markSrc = async (id, k) => {
+  const d = deals.find(x => x.id === id); if (!d || !SRC[k]) return false;
+  const { error } = await db.from('deals').update({ exp_src: k }).eq('id', id);
+  if (error) { toast(humanError(error)); return false; }
+  d.exp_src = k; for (const r of REN.rows) if (r.d.id === id) r.d.exp_src = k; return true;
+};
 const renPaint = () => {
-  const c = { exp: 0, soon: 0 }; REN.rows.forEach(r => c[r.tab]++);
-  $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  const c = { exp: 0, soon: 0, later: 0 }; REN.rows.forEach(r => c[r.tab]++); const nm = REN.rows.filter(r => !srcOf(r.d)).length;
+  $('ren-tabs').innerHTML = [['exp', 'Vencidas', c.exp], ['soon', 'Vencen pronto', c.soon], ['all', 'Todas', c.exp + c.soon]].concat(srcOk() && (nm || REN.tab === 'mark') ? [['mark', '❔ Sin marcar', nm]] : []).map(t => '<button type="button" role="tab" class="pch' + (REN.tab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '" aria-selected="' + (REN.tab === t[0]) + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
   let sb = $('ren-src'); if (!sb) { sb = document.createElement('div'); sb.id = 'ren-src'; sb.className = 'ren-src'; $('ren-tabs').after(sb); }
-  const inTab = REN.rows.filter(r => REN.tab === 'all' || r.tab === REN.tab), cs = k => inTab.filter(r => srcOf(r.d) === k).length;
-  sb.hidden = !srcOk(); sb.innerHTML = '<span>Fecha:</span>' + [['all', 'Todas', inTab.length], ['manual', '✍️ Puestas por ti', cs('manual')], ['link', '📎 Del link (código)', cs('link')]].map(t => '<button type="button" class="ren-c' + (REN.src === t[0] ? ' on' : '') + '" data-rsrc="' + t[0] + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join('');
+  const inTab = REN.rows.filter(renInTab), cs = k => inTab.filter(r => srcOf(r.d) === k).length;
+  if (REN.tab === 'mark') { const L0 = renList(), ns = L0.filter(r => r.sug).length; sb.hidden = !L0.length; sb.innerHTML = ns ? '<span>' + ns + (ns === 1 ? ' sugerencia lista.' : ' sugerencias listas.') + ' Revísalas y cambia la que no sea.</span><button type="button" class="ren-c on" data-sugok>✅ Guardar ' + ns + (ns === 1 ? ' sugerencia' : ' sugerencias') + '</button>' : '<span>¿No te acuerdas?</span><button type="button" class="ren-c on" data-sug>✨ Que el panel las adivine</button>'; }
+  else { sb.hidden = !srcOk(); sb.innerHTML = '<span>Fecha:</span>' + [['all', 'Todas', inTab.length], ['manual', '✍️ Puestas por ti', cs('manual')], ['link', '📎 Del link (código)', cs('link')]].map(t => '<button type="button" class="ren-c' + (REN.src === t[0] ? ' on' : '') + '" data-rsrc="' + t[0] + '">' + t[1] + ' <i>' + t[2] + '</i></button>').join(''); }
   const v = $('ren-exp').value; $('ren-q').innerHTML = REN_Q.map(q => { const d = q[1](); return '<button type="button" class="ren-c' + (d === v ? ' on' : '') + '" data-rq="' + d + '">' + q[0] + '</button>'; }).join('');
   const L = renList();
   $('ren-list').innerHTML = L.length ? L.map(r => { const d = r.d, st = r.st && REN_ST[r.st], i = REN.rows.indexOf(r);
     return '<div class="dsub-r ren-r' + (r.on ? ' on' : '') + '"><input type="checkbox" data-rri="' + i + '"' + (r.on ? ' checked' : '') + ' aria-label="Renovar esta">' +
       '<div class="dsub-t"><b>' + esc(d.title) + '</b><small><span class="ren-w ' + r.tab + '">' + renWhen(d) + '</span>' + srcTag(d, 'long') + (d.price_now ? ' · ' + money(d.price_now) : '') + (d.code ? ' · código ' + esc(d.code) : '') + '</small>' +
-      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
+      (st ? '<span class="ren-s ' + st[0] + '">' + (r.msg || st[1]) + '</span>' : '') + (srcOk() && !srcOf(d) ? '<span class="ren-mk">' + (r.sug ? '<em>Sugerido: ' + SRC[r.sug][0] + ' ' + (r.sug === 'link' ? 'del link' : 'puesta por ti') + ' · ' + r.why + '</em>' : '¿De dónde salió esta fecha?') + ' <button type="button" class="' + (r.sug === 'link' ? 'sug' : '') + '" data-mk="link" data-mid="' + esc(d.id) + '">📎 Del link</button><button type="button" class="' + (r.sug === 'manual' ? 'sug' : '') + '" data-mk="manual" data-mid="' + esc(d.id) + '">✍️ La puse yo</button></span>' : '') + (srcOf(d) === 'link' ? '<span class="ren-s warn">📎 Esta fecha vino con el link: el código probablemente venció ese día. Renuévala solo si comprobaste que el código sigue sirviendo.</span>' : '') + '</div>' +
       (d.link ? '<a class="btn alt ren-v" href="' + esc(safeUrl(d.link)) + '" target="_blank" rel="noopener">Ver ↗</a>' : '') + '</div>'; }).join('')
-    : '<p class="meta ren-empty">' + (REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
+    : '<p class="meta ren-empty">' + (REN.tab === 'mark' ? 'Todas las fechas ya están marcadas. 🎉' : REN.tab === 'exp' ? 'No hay promociones vencidas. 🎉' : REN.tab === 'soon' ? 'Ninguna vence en los próximos 3 días.' : 'No hay promociones vencidas ni por vencer.') + '</p>';
   const n = REN.rows.filter(r => r.on).length;
   $('ren-save').textContent = n ? 'Renovar ' + n + (n === 1 ? ' promoción' : ' promociones') : 'Renovar'; $('ren-save').disabled = !n || !v;
   $('ren-all').checked = !!L.length && L.every(r => r.on); $('ren-all').closest('label').hidden = !L.length; $('ren-chk').hidden = !L.length; $('ren-chk').disabled = REN.busy;
 };
 $('ren-open').addEventListener('click', () => {
-  REN.rows = deals.filter(d => d.status === 'pub' && d.expires_on && daysLeft(d.expires_on) <= 3)
+  REN.rows = deals.filter(d => d.status === 'pub' && d.expires_on && (daysLeft(d.expires_on) <= 3 || (srcOk() && !srcOf(d))))
     .sort((a, b) => String(b.expires_on).localeCompare(String(a.expires_on)))
-    .map(d => ({ d, tab: daysLeft(d.expires_on) < 0 ? 'exp' : 'soon', on: false, st: '', msg: '' }));
+    .map(d => ({ d, tab: daysLeft(d.expires_on) < 0 ? 'exp' : daysLeft(d.expires_on) <= 3 ? 'soon' : 'later', on: false, st: '', msg: '' }));
   REN.tab = REN.rows.some(r => r.tab === 'exp') || !REN.rows.length ? 'exp' : 'soon'; REN.src = 'all';
+  // Si el link guardado trae la fecha (enlaces de dealseek), y coincide, se marca sola como «del link».
+  if (srcOk()) for (const r of REN.rows) { if (srcOf(r.d)) continue; let ds = null; try { ds = dealseekParse(r.d.link || ''); } catch (e) {} if (ds && ds.expires_on && ds.expires_on === r.d.expires_on) markSrc(r.d.id, 'link').then(ok => ok && renPaint()); }
   $('ren-note').textContent = 'Marca las que siguen activas y elige la fecha nueva. Si no estás seguro, «Revisar en Amazon» las abre una por una y marca solas las que siguen al mismo precio o más baratas.';
   $('ren-exp').value = renPlus(7); $('ren-prog').hidden = true;
   renPaint(); const dl = $('dlg-ren'); dl.returnValue = ''; dl.showModal();
@@ -1422,6 +1446,9 @@ $('ren-exp').addEventListener('change', renPaint);
 $('dlg-ren').addEventListener('click', e => {
   const t = e.target.closest('[data-rtab]'); if (t) { REN.tab = t.dataset.rtab; renPaint(); return; }
   const sr = e.target.closest('[data-rsrc]'); if (sr) { REN.src = sr.dataset.rsrc; renPaint(); return; }
+  if (e.target.closest('[data-sug]')) { renGuess(); renPaint(); return; }
+  const so = e.target.closest('[data-sugok]'); if (so) { e.preventDefault(); so.disabled = true; const L = renList().filter(r => r.sug); (async () => { let ok = 0; for (const r of L) if (await markSrc(r.d.id, r.sug)) ok++; toast('Listo: ' + ok + (ok === 1 ? ' fecha marcada' : ' fechas marcadas')); renPaint(); })(); return; }
+  const mk = e.target.closest('[data-mk]'); if (mk) { e.preventDefault(); mk.disabled = true; markSrc(mk.dataset.mid, mk.dataset.mk).then(ok => { if (ok) toast(mk.dataset.mk === 'link' ? '📎 Marcada: fecha del link' : '✍️ Marcada: fecha puesta por ti'); renPaint(); }); return; }
   const q = e.target.closest('[data-rq]'); if (q) { $('ren-exp').value = q.dataset.rq; renPaint(); }
 });
 $('ren-list').addEventListener('change', e => { const c = e.target.closest('[data-rri]'); if (!c) return; REN.rows[+c.dataset.rri].on = c.checked; renPaint(); });
@@ -1431,7 +1458,9 @@ const renCheck = async r => {
   const d = r.d; if (!d.link || !/amazon\.|amzn\.|a\.co\//i.test(d.link)) return { st: 'skip' };
   let res; try { res = await Promise.race([db.functions.invoke('product-info', { body: { url: d.link } }), new Promise(ok => setTimeout(() => ok({ error: { message: 'timeout' } }), 30000))]); } catch (e) { res = { error: { message: 'fail' } }; }
   if (res.error) { const ctx = res.error.context; return { st: ctx && ctx.status === 404 ? 'nofn' : 'na' }; }
-  const x = res.data || {}; if (!x.ok) return { st: x.error === 'blocked' || x.error === 'fetch' || x.error === 'timeout' ? 'na' : 'gone' };
+  const x = res.data || {};
+  if (srcOk() && !srcOf(d) && x.expires_on && x.expires_on === d.expires_on && await markSrc(d.id, 'link')) r.auto = true;
+  if (!x.ok) return { st: x.error === 'blocked' || x.error === 'fetch' || x.error === 'timeout' ? 'na' : 'gone' };
   let p = Number(x.price_now) || null;
   if (p && String(x.currency || '').toUpperCase() === 'COP') { const rate = adminRate || await window.CZ.copRate(settings).catch(() => null) || Number(settings.cop_rate) || 4000; adminRate = adminRate || rate; p = Math.round(p / rate * 100) / 100; }
   if (!p) return { st: 'gone' };
@@ -1445,7 +1474,7 @@ $('ren-chk').addEventListener('click', async () => {
   REN.busy = true; L.forEach(r => { r.st = 'wait'; r.msg = ''; }); renPaint();
   const pr = $('ren-prog'); pr.hidden = false; let done = 0, nofn = false;
   const say = () => { pr.textContent = 'Revisando ' + done + ' de ' + L.length + '… puedes seguir marcando mientras tanto.'; }; say();
-  const q = L.slice(); const work = async () => { while (q.length && !nofn && $('dlg-ren').open) { const r = q.shift(); const o = await renCheck(r); if (o.st === 'nofn') { nofn = true; r.st = ''; break; } r.st = o.st; r.msg = o.msg || ''; if (o.st === 'ok' && srcOf(r.d) !== 'link') r.on = true; else if (o.st === 'gone' || o.st === 'up') r.on = false; done++; say(); renPaint(); } };
+  const q = L.slice(); const work = async () => { while (q.length && !nofn && $('dlg-ren').open) { const r = q.shift(); const o = await renCheck(r); if (o.st === 'nofn') { nofn = true; r.st = ''; break; } r.st = o.st; r.msg = (o.msg || (REN_ST[o.st] || [])[1] || '') + (r.auto ? ' · 📎 La fecha coincide con la del link: quedó marcada.' : ''); if (o.st === 'ok' && srcOf(r.d) !== 'link') r.on = true; else if (o.st === 'gone' || o.st === 'up') r.on = false; done++; say(); renPaint(); } };
   await Promise.all([work(), work()]);
   REN.busy = false; L.forEach(r => { if (r.st === 'wait') r.st = ''; });
   if (nofn) pr.innerHTML = '⚠️ Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.';
