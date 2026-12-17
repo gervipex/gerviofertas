@@ -2797,3 +2797,20 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ren-mk button:hover{border-color:var(--tm,#6d28d9);color:var(--tt,var(--tm,#6d28d9))}
 .ren-mk em{font-style:normal;color:var(--ink);flex-basis:100%}
 .ren-mk button.sug{border-color:var(--tm,#6d28d9);background:color-mix(in srgb,var(--tm,#6d28d9) 12%,var(--card));color:var(--tt,var(--tm,#6d28d9))}
+
+/* ===== Renovar: un solo estilo para pestañas, filtros y atajos (se adapta a cualquier apariencia) ===== */
+.dren .ren-tabs{display:inline-flex;gap:2px;padding:3px;border-radius:calc(min(var(--tr,12px),14px) + 3px);background:color-mix(in srgb,var(--ink) 6%,var(--card));border:1px solid var(--line);justify-self:start;max-width:100%}
+.dren .ren-tabs .pch{border:0;background:transparent;color:var(--mute);box-shadow:none;padding:7px 12px;font-size:13px;font-weight:600;border-radius:min(var(--tr,12px),12px);transition:background .15s,color .15s}
+.dren .ren-tabs .pch:hover{color:var(--ink)}
+.dren .ren-tabs .pch i{background:color-mix(in srgb,var(--ink) 8%,transparent);color:inherit;font-weight:700;padding:1px 7px}
+.dren .ren-tabs .pch.on{background:var(--card);color:var(--tt,var(--tm,#6d28d9));box-shadow:0 1px 3px #0000001f,0 0 0 1px color-mix(in srgb,var(--tm,#6d28d9) 22%,transparent)}
+.dren .ren-tabs .pch.on i{background:color-mix(in srgb,var(--tm,#6d28d9) 14%,transparent)}
+.dren .ren-c{border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;border-radius:min(var(--tr,999px),999px);transition:border-color .15s,background .15s,color .15s}
+.dren .ren-c:hover{border-color:color-mix(in srgb,var(--tm,#6d28d9) 45%,var(--line));color:var(--tt,var(--tm,#6d28d9))}
+.dren .ren-c.on{background:color-mix(in srgb,var(--tm,#6d28d9) 12%,var(--card));border-color:color-mix(in srgb,var(--tm,#6d28d9) 50%,transparent);color:var(--tt,var(--tm,#6d28d9))}
+.dren .ren-c i{font-style:normal;opacity:.65;margin-left:2px}
+.dren .ren-src{gap:6px;margin-top:0}
+.dren .ren-src>span{font-weight:600}
+.dren .ren-src .btn{min-height:32px;padding:4px 14px;font-size:13px;width:auto;margin:0}
+.dren .ren-mk button{border-radius:min(var(--tr,999px),999px);font-weight:600;font-size:12.5px}
+@media(max-width:600px){.dren .ren-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;overflow:visible}.dren .ren-tabs .pch{justify-content:center}}
