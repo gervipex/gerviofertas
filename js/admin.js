@@ -1802,7 +1802,24 @@ if (db) {
     return { kicker: $('ff-kick').value.trim(), title: $('ff-title').value.trim(), body: $('ff-body').value.trim(), cta: $('ff-cta').value.trim(),
       link: dest === 'url' ? $('ff-url').value.trim() : dest === 'sel' ? (fSel.length ? '#sel-' + fSel.join('_') : '') : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
   };
-  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim() });
+  let ovB = { bp: null, bm: null }; // posición del botón arrastrado en la vista previa (PC y celular)
+  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm });
+  // Arrastrar el botón dentro de la vista previa de la franja.
+  $('ff-prev').addEventListener('click', e => { if (e.target.closest('.pstrip-in')) e.preventDefault(); });
+  $('ff-prev').addEventListener('pointerdown', e => {
+    const btn = e.target.closest('.ps-btn'), box = btn && btn.closest('.pstrip-in'); if (!btn || !box) return;
+    e.preventDefault(); const k = btn.closest('.fbv-cel') ? 'bm' : 'bp', r = box.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    const dx = e.clientX - (br.left + br.width / 2), dy = e.clientY - (br.top + br.height / 2);
+    const hw = br.width / 2 / r.width * 100, hh = br.height / 2 / r.height * 100;
+    const at = ev => [Math.min(100 - hw, Math.max(hw, (ev.clientX - dx - r.left) / r.width * 100)), Math.min(100 - hh, Math.max(hh, (ev.clientY - dy - r.top) / r.height * 100))];
+    if (!btn.classList.contains('ps-abs')) { const p0 = at(e); btn.classList.add('ps-abs'); btn.style.left = p0[0] + '%'; btn.style.top = p0[1] + '%'; }
+    btn.classList.add('drag'); btn.setPointerCapture(e.pointerId);
+    const mv = ev => { const p1 = at(ev); btn.style.left = p1[0] + '%'; btn.style.top = p1[1] + '%'; };
+    const up = ev => { btn.removeEventListener('pointermove', mv); btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', up);
+      ovB[k] = at(ev).map(n => Math.round(n * 10) / 10); if (k === 'bp' && !ovB.bm && !(fFull.cel)) ovB.bm = ovB.bp; preview(); };
+    btn.addEventListener('pointermove', mv); btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
+  });
+  $('ff-breset').addEventListener('click', () => { ovB = { bp: null, bm: null }; preview(); });
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
     const selOn = $('ff-dest').value === 'sel', wasOff = $('ff-sel-l').hidden; $('ff-sel-l').hidden = !selOn; if (selOn && wasOff) selPaint();
@@ -1810,6 +1827,7 @@ if (db) {
     if (fMode === 'full' && $('ff-place').value === 'strip') {
       const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc, ov = ovVal();
       // Las imágenes recién elegidas son blob:, que la franja no acepta: se arma con un link de relleno y se cambia por la imagen.
+      $('ff-bhint').hidden = !ov.b; $('ff-breset').hidden = !(ovB.bp || ovB.bm);
       const one = u => F.stripHTML(Object.assign({}, v, { kicker: '', body: F.overlayBody(ov), cta: ov.b, image_url: F.fullUrl('https://preview.invalid/img', '', true) })).split('https://preview.invalid/img').join(esc(u));
       const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + ' fbv-strip"><small>' + lbl + '</small>' + (u ? '<div class="ps-view">' + one(u) + '</div>' : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
       $('ff-prev').innerHTML = box('fbv-pc', 'Así se ve en PC', pc, 'Sube la imagen de PC para ver cómo queda') + box('fbv-cel', 'En celular' + (fFull.cel || !pc ? '' : ' (usa la de PC)'), cel, 'Vista en celular');
@@ -1833,7 +1851,7 @@ if (db) {
     fSel = isSel ? l.slice(5).split('_').filter(Boolean) : []; $('ff-sel-q').value = ''; $('ff-sel-l').hidden = true;
     $('ff-dest').value = isSel ? 'sel' : known ? l : 'url'; $('ff-url').value = known ? '' : l;
     const ov = F.overlayOf(f) || { t: '', f: 'moderna', c: '#ffffff', p: 'izq' };
-    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
+    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; ovB = { bp: ov.bp || null, bm: ov.bm || null }; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
     $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
     const fx = F.fullOf(f);
