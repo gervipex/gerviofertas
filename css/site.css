@@ -2934,3 +2934,10 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ps-f-marcador .ps-tx{font-family:"Permanent Marker",cursive;font-weight:400}
 .ps-f-retro .ps-tx{font-family:Lobster,cursive;font-weight:400}
 .ps-f-clasica .ps-tx{font-family:"Roboto Slab",Georgia,serif;font-weight:800}
+
+/* Mientras llegan las promociones por primera vez: tarjetas de muestra en vez de un hueco vacío. */
+.deal.sk{pointer-events:none;padding:0 0 14px;gap:10px;cursor:default}
+.deal.sk i{display:block;height:12px;margin:0 14px;border-radius:6px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:impsh 1.1s linear infinite}
+.deal.sk i.sk-pic{height:auto;aspect-ratio:1;margin:0;border-radius:0}
+.deal.sk i:nth-child(3){width:60%}.deal.sk i.sk-s{width:40%;height:22px}
+@media(prefers-reduced-motion:reduce){.deal.sk i{animation:none}}

@@ -389,7 +389,11 @@ async function copyStrip(b) {
 async function loadFlyers() {
   if (!db) return;
   const { data, error } = await db.from('flyers').select('kicker,title,body,cta,link,image_url,theme,art').eq('active', true).order('position').order('created_at').limit(60);
-  const rows = !error && data ? data : [], own = rows.filter(f => !FLY.isStrip(f));
+  if (error) return; // si falla la red, se quedan los banners que ya se ven
+  showFlyers(data || []); snapSave({ flyers: data || [] });
+}
+function showFlyers(rows) {
+  const own = rows.filter(f => !FLY.isStrip(f));
   usingDefaults = !own.length;
   // El carrusel muestra hasta 12; la franja se busca aparte para que no quede por fuera de ese límite.
   flyers = usingDefaults ? defaultFlyers() : own.slice(0, 12);
@@ -429,6 +433,7 @@ function render() {
   renderFilters();
   const hot = new Set(deals.filter(live).filter(d => score(d) >= 10).sort((a, b) => score(b) - score(a)).slice(0, 3).map(d => d.id));
   const PG = window.CZ.pg; PG.resize('shop', shopSize()); PG.of('shop', v.length, [cat, q, s, fStore, fOff, fCode, fExp, fShip].join('|'));
+  $('grid').removeAttribute('aria-busy');
   $('grid').innerHTML = v.length ? PG.slice('shop', v).map(d => card(d, hot.has(d.id))).join('') + PG.html('shop', v.length) : cat !== 'all' && !deals.some(d => live(d) && inCat(d))
     ? '<div class="empty catempty"><span class="ce-ico">' + icoOf(cat) + '</span><b>Todavía no hay promociones de ' + esc(label(cat)) + '</b><span>Estamos buscando las mejores. Mientras tanto, mira las demás ofertas.</span><button type="button" class="btn" data-allcats>Ver todas las ofertas</button></div>'
     : '<div class="empty">' + (deals.length ? 'No hay promociones con ese filtro.' : 'Pronto habrá promociones aquí.') + '</div>';
@@ -819,8 +824,33 @@ async function loadRecent() {
   renderRecent();
 }
 
+// Copia de lo último que se vio, guardada en este navegador. Al actualizar la página se muestra
+// al instante y, en segundo plano, se trae lo nuevo de la base y se reemplaza sin parpadeo.
+const SNAP_KEY = 'ofx-snap-1';
+let snap = {};
+try { snap = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}') || {}; } catch (e) { snap = {}; }
+function snapSave(part) {
+  Object.assign(snap, part, { t: Date.now() });
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(snap)); }
+  catch (e) { try { localStorage.removeItem(SNAP_KEY); } catch (x) {} } // sin espacio: se deja de guardar
+}
+function fromSnap() {
+  if (!db || !snap.t || !Array.isArray(snap.deals) || Date.now() - snap.t > 14 * 864e5) return;
+  try {
+    if (snap.settings) { settings = snap.settings; applySettings(); }
+    RATE = snap.rate || null; window.CZ.CALC.rate = RATE;
+    deals = snap.deals.map(window.CZ.showDeal);
+    stats = snap.stats || {}; mine = new Set(snap.mine || []);
+    if (Array.isArray(snap.recent)) { recent = snap.recent; renderRecent(); }
+    if (Array.isArray(snap.flyers)) showFlyers(snap.flyers);
+    render(); renderFlyers();
+    focusHash();
+  } catch (e) { snap = {}; }
+}
+
 async function load() {
   if (!db) { RATE = await copRate(settings); render(); renderFlyers(); return focusHash(); }
+  loadFlyers();
   const [s, d] = await Promise.all([
     getSettings(),
     (async () => {
@@ -832,12 +862,17 @@ async function load() {
   window.CZ.theme.get().then(r => { window._thRaw = r.theme; window.CZ.theme.apply(r.theme, 'store'); }, () => {});
   if (s.data) { settings = s.data; if (!settings.site || ['Codigazo', 'Ofertix'].includes(settings.site)) settings.site = 'GerviOfertas'; applySettings(); }
   RATE = await copRate(settings); window.CZ.CALC.rate = RATE;
-  loadFlyers();
-  if (d.error) { $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return; }
+  if (d.error) {
+    if (deals.length) return; // sin conexión: se queda lo que ya se ve
+    $('count').textContent = 'No se pudieron cargar las promociones'; $('grid').innerHTML = '<div class="empty">' + esc(humanError(d.error)) + '</div>'; return;
+  }
   deals = (d.data || []).map(window.CZ.showDeal);
-  await Promise.all([loadStats(), loadRecent().catch(() => {})]);
+  // Se muestran las promociones apenas llegan; los me gusta y comentarios se suman después.
   render(); renderFlyers();
   focusHash();
+  await Promise.all([loadStats(), loadRecent().catch(() => {})]);
+  render(); renderFlyers();
+  snapSave({ settings: s.data ? settings : snap.settings, rate: RATE, deals: d.data || [], stats, mine: [...mine], recent });
 }
 
 // Link compartido (#p-...): baja hasta la promoción y la resalta.
@@ -880,6 +915,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 route();
+fromSnap();
 load();
 
 // Sincronización en vivo: si el equipo publica o retira algo, la página se actualiza sola.

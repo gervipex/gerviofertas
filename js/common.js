@@ -567,7 +567,15 @@
   };
   // Tasa de dólar a peso: la del día (se guarda 6 horas en el navegador) o la fija de Ajustes.
   const fetchRate = async () => {
-    try { const c = JSON.parse(localStorage.getItem('ofx-rate') || 'null'); if (c && c.rate > 1000 && Date.now() - c.t < 216e5) return c.rate; } catch (e) {}
+    let old = null;
+    try { const c = JSON.parse(localStorage.getItem('ofx-rate') || 'null'); if (c && c.rate > 1000) { if (Date.now() - c.t < 216e5) return c.rate; old = c.rate; } } catch (e) {}
+    // Si ya hay una tasa guardada (aunque sea de ayer), se usa enseguida y la nueva se trae sin hacer esperar la página.
+    if (old) { fetchRate0(); return old; }
+    return fetchRate0();
+  };
+  let ratePend = null;
+  const fetchRate0 = () => ratePend || (ratePend = fetchRate1().finally(() => { ratePend = null; }));
+  const fetchRate1 = async () => {
     try {
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
       const j = await (await fetch('https://open.er-api.com/v6/latest/USD', { signal: ctl.signal })).json(); clearTimeout(tm);
@@ -831,6 +839,8 @@
     el.textContent = themeCss(t, where);
     // Modo claro, oscuro o automático (sigue al teléfono). Sin tema guardado, automático como siempre.
     document.documentElement.dataset.mode = t ? themeClean(t).mode : 'auto';
+    // Se guarda tal cual para pintarlo desde el primer instante al volver a abrir la tienda (js/boot.js).
+    if (where === 'store') try { localStorage.setItem('ofx-boot-store', JSON.stringify({ css: el.textContent, mode: document.documentElement.dataset.mode })); } catch (e) {}
   };
   const isDark = () => { const m = document.documentElement.dataset.mode; return m === 'dark' || (m !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); };
   // Lee el tema guardado. missing = la base todavía no tiene la columna (falta apariencia.sql).
