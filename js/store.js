@@ -334,11 +334,30 @@ $('flyers').addEventListener('touchend', e => {
 });
 $('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(fi - 1); if (e.key === 'ArrowRight') goFly(fi + 1); });
 // Franja de promoción entre el carrusel y las promociones (se prende y apaga desde el panel).
-let stripRows = [];
+// Si hay varias franjas activas, rotan solas en su propio carrusel (aparte del de arriba).
+let stripRows = [], stripSig = '', si = 0, sTimer = null, sPaused = false;
 function renderStrip(list) {
   stripRows = list;
-  const f = list.filter(FLY.stripLive)[0], box = $('pstrip');
-  box.innerHTML = f ? FLY.stripHTML(f) : ''; box.hidden = !f;
+  const L = list.filter(FLY.stripLive), box = $('pstrip'), sig = L.map(f => f.image_url + f.link + f.body).join('|');
+  if (sig === stripSig) return; stripSig = sig; si = 0;
+  box.hidden = !L.length; box.classList.toggle('multi', L.length > 1);
+  box.innerHTML = !L.length ? '' : '<div class="ps-view"><div class="ps-track">' + L.map((f, i) => '<div class="ps-slide" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + L.length + '"' + (i ? ' aria-hidden="true"' : '') + '>' + FLY.stripHTML(f) + '</div>').join('') + '</div></div>' +
+    (L.length > 1 ? '<div class="ps-dots">' + L.map((f, i) => '<button type="button" data-si="' + i + '" aria-label="Ver banner ' + (i + 1) + '"' + (i ? '' : ' aria-current="true"') + '></button>').join('') + '</div>' : '');
+  clearInterval(sTimer); if (L.length > 1 && !still) sTimer = setInterval(() => { if (!sPaused && !document.hidden) goStrip(si + 1); }, 6000);
+}
+function goStrip(n) {
+  const sl = $('pstrip').querySelectorAll('.ps-slide'); if (!sl.length) return;
+  si = (n + sl.length) % sl.length;
+  $('pstrip').querySelector('.ps-track').style.transform = 'translateX(' + (-100 * si) + '%)';
+  sl.forEach((s, i) => s.setAttribute('aria-hidden', i !== si));
+  $('pstrip').querySelectorAll('[data-si]').forEach((d, i) => d.toggleAttribute('aria-current', i === si));
+}
+{
+  const ps = $('pstrip'); let x0 = null, y0 = 0;
+  ps.addEventListener('mouseenter', () => { sPaused = true; }); ps.addEventListener('mouseleave', () => { sPaused = false; });
+  ps.addEventListener('focusin', () => { sPaused = true; }); ps.addEventListener('focusout', () => { sPaused = false; });
+  ps.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; sPaused = true; }, { passive: true });
+  ps.addEventListener('touchend', e => { sPaused = false; if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { ps._swiped = Date.now(); goStrip(si + (dx < 0 ? 1 : -1)); } });
 }
 // Botones de los flyers (y de la franja) que llevan a una parte de la página.
 const flyLink = e => {
@@ -353,7 +372,7 @@ const flyLink = e => {
 $('ftrack').addEventListener('click', flyLink);
 // Si la página queda abierta, la franja se quita sola apenas cambia el día.
 setInterval(() => { if (stripRows.length) renderStrip(stripRows); }, 60000);
-$('pstrip').addEventListener('click', e => { const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
+$('pstrip').addEventListener('click', e => { if ($('pstrip')._swiped && Date.now() - $('pstrip')._swiped < 400) { e.preventDefault(); return; } const d = e.target.closest('[data-si]'); if (d) return goStrip(+d.dataset.si); const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
 async function copyStrip(b) {
   const t = b.dataset.scopy;
   let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (x) {}
