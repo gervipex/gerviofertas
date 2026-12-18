@@ -1702,13 +1702,16 @@ if (db) {
   // Banner de imagen completa: una imagen para PC (obligatoria) y otra para celular (opcional).
   const fFull = { pc: null, cel: null }; // { file?, url, w?, h? }
   const FULL_KIND = { pc: { min: 1000, name: 'PC' }, cel: { min: 600, name: 'celular' } };
+  // La franja de abajo es más delgada que el carrusel: medidas, plantilla y revisión cambian según "Dónde se ve".
+  const fSize = k => ($('ff-place') && $('ff-place').value === 'strip' ? F.STRIP : F.FULL)[k];
+  const fSizeTxt = () => { for (const k of ['pc', 'cel']) { const b = document.querySelector('#ff-' + k + '-drop .fd-sz b'); if (b) b.textContent = fSize(k).join(' × ') + ' px'; } };
   const fdSet = (k, st, cls) => { $('ff-' + k + '-st').textContent = st || ''; $('ff-' + k + '-st').className = 'fd-st' + (cls ? ' ' + cls : ''); };
   const fdPaint = k => {
     const x = fFull[k]; $('ff-' + k + '-ic').innerHTML = x ? '<img src="' + esc(x.url) + '" alt="">' : (k === 'pc' ? '🖥️' : '📱');
     $('ff-' + k + '-acts').innerHTML = x ? '<button type="button" data-fdx="' + k + '">Quitar</button>' : '';
   };
   const fdCheck = (k, w, h) => {
-    const [iw, ih] = F.FULL[k], r = (w / h) / (iw / ih), dims = w + ' × ' + h + ' px';
+    const [iw, ih] = fSize(k), r = (w / h) / (iw / ih), dims = w + ' × ' + h + ' px';
     if (w < FULL_KIND[k].min) return ['✗ ' + dims + ': es muy pequeña y se vería borrosa. Usa una de al menos ' + FULL_KIND[k].min + ' px de ancho (ideal ' + iw + ' × ' + ih + ').', 'bad'];
     if (r > 1.15) return ['⚠ ' + dims + ': es más alargada que la ideal (' + iw + ' × ' + ih + '). No se recorta, pero quedarán bordes difuminados arriba y abajo.', 'warn'];
     if (r < 0.87) return ['⚠ ' + dims + ': es más alta que la ideal (' + iw + ' × ' + ih + '). No se recorta, pero quedarán bordes difuminados a los lados.', 'warn'];
@@ -1739,7 +1742,7 @@ if (db) {
   }
   // Plantillas con la medida exacta y el margen seguro, para diseñar encima.
   const fdTpl = k => {
-    const [w, h] = F.FULL[k], cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const [w, h] = fSize(k), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#3b1d5e'); g.addColorStop(1, '#e8293f');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     const m = Math.round(Math.min(w, h) * 0.08); c.setLineDash([18, 12]); c.lineWidth = 4; c.strokeStyle = '#ffffffaa'; c.strokeRect(m, m, w - 2 * m, h - 2 * m);
@@ -1748,6 +1751,7 @@ if (db) {
     c.font = '500 ' + Math.round(Math.min(h * 0.07, w * 0.025)) + 'px system-ui,sans-serif'; c.fillStyle = '#ffffffcc'; c.fillText('Pon los textos y el botón dentro de la línea punteada', w / 2, h / 2 + h * 0.1);
     cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'plantilla-banner-' + k + '-' + w + 'x' + h + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   };
+  $('ff-place').addEventListener('change', fSizeTxt);
   $('ff-tpl-pc').addEventListener('click', () => fdTpl('pc')); $('ff-tpl-cel').addEventListener('click', () => fdTpl('cel'));
   const setFMode = m => {
     fMode = m;
@@ -1804,7 +1808,7 @@ if (db) {
     const fx = F.fullOf(f);
     for (const k of ['pc', 'cel']) { const u = fx && fx[k]; fFull[k] = u ? { url: u } : null; fdSet(k, u ? '✓ Imagen actual. Toca aquí si quieres cambiarla.' : '', u ? 'ok' : ''); fdPaint(k); }
     if (fx) { fImg = ''; $('ff-theme').value = 'morado'; $('ff-art').value = 'regalo'; $('ff-cta').value = 'Ver ofertas'; }
-    $('ff-place').value = fx && fx.strip ? 'strip' : 'carrusel';
+    $('ff-place').value = fx && fx.strip ? 'strip' : 'carrusel'; fSizeTxt();
     setFMode(fx ? 'full' : 'design');
   };
   $('ff').addEventListener('input', preview); $('ff').addEventListener('change', preview);
@@ -1822,7 +1826,7 @@ if (db) {
       if (fMode === 'full') {
         const up = async (k, w) => { const x = fFull[k]; if (!x) return ''; if (x.file) { if (!x.up) x.up = await uploadBanner(x.file, w); return x.up; } return x.url; };
         const pc = await up('pc', F.FULL.pc[0]), cel = await up('cel', F.FULL.cel[0]);
-        Object.assign(v, { kicker: v.link.startsWith('#banco-') ? v.link.slice(7) : '', body: '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
+        Object.assign(v, { kicker: v.link.startsWith('#banco-') ? v.link.slice(7) : '', body: (fEdit && (flys.find(f => f.id === fEdit) || {}).body) || '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
         if (v.image_url.length > 1000) { $('ff-err').textContent = 'Los links de las imágenes son muy largos. Vuelve a subirlas desde tu equipo.'; return; }
       } else {
       const file = $('ff-img').files[0];
@@ -1840,8 +1844,8 @@ if (db) {
   });
   window.renderFlyAdmin = () => {
     if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
-    const on = flys.filter(f => f.active && !F.isStrip(f)).length, st = flys.find(f => f.active && F.isStrip(f));
-    $('fly-note').textContent = (on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles en el carrusel, así que la página muestra los 6 de ejemplo.') + (st ? ' Franja de promoción visible: ' + st.title + '.' : '');
+    const on = flys.filter(f => f.active && !F.isStrip(f)).length, st = flys.filter(f => f.active && F.isStrip(f) && F.stripLive(f)).length;
+    $('fly-note').textContent = (on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles en el carrusel, así que la página muestra los 6 de ejemplo.') + (st ? ' En la franja de abajo: ' + st + (st === 1 ? ' banner visible.' : ' banners visibles, rotan solos.') : '');
     PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (F.fullOf(f) ? (F.isStrip(f) ? ' · 📌 franja entre el carrusel y las promociones' : ' · 🖼️ imagen propia') + (F.fullOf(f).cel ? ' (PC y celular)' : '') : f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
       '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
@@ -1982,9 +1986,6 @@ const calBind = () => {
       const r = stripRow(S);
       if (r && r.active && window.FLY.stripLive(r)) { if (await run(db.from('flyers').update({ active: false }).eq('id', r.id), 'Banner quitado de la tienda')) db.rpc('log_action', { msg: 'Quitó el banner de ' + S.code }); return; }
       b.disabled = true;
-      // Solo una franja a la vez: se apagan las demás.
-      const others = flys.filter(f => f.active && window.FLY.isStrip(f) && (!r || f.id !== r.id));
-      if (others.length) { const x = await db.from('flyers').update({ active: false }).in('id', others.map(f => f.id)); if (x.error) { b.disabled = false; return toast(humanError(x.error)); } }
       const day = /^\d{4}-\d{2}-\d{2}$/.test(b.dataset.cday || '') ? b.dataset.cday : window.FLY.bogotaToday();
       const row = { title: S.title, kicker: S.code, body: 'hasta:' + day, cta: '', link: '#banco-' + S.code, theme: 'noche', art: '', image_url: window.FLY.fullUrl(S.pc, S.cel, true), active: true };
       const p = r ? db.from('flyers').update(row).eq('id', r.id) : db.from('flyers').insert(Object.assign(row, { position: flys.length ? Math.max(...flys.map(f => f.position)) + 1 : 0 }));

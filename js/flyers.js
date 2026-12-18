@@ -26,6 +26,8 @@
   // Banner de imagen completa (diseñado afuera y subido tal cual). Se guarda en image_url, sin cambiar la base:
   // "https://imagen-pc#gfull" o "https://imagen-pc#gfull=<imagen-celular codificada>".
   const FULL = { pc: [1800, 400], cel: [1080, 690] };
+  // Medidas de la franja de abajo (más delgada que el carrusel de arriba).
+  const STRIP = { pc: [1800, 280], cel: [1080, 480] };
   // Franja de promoción (entre el carrusel y las promociones): igual que la imagen completa, pero marcada con #gstrip en vez de #gfull.
   const fullOf = f => {
     const m = /^(https:\/\/[^#\s]+)#g(full|strip)(?:=(.+))?$/.exec((f && f.image_url) || ''); if (!m) return null;
@@ -73,8 +75,8 @@
     const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link), code = /^[A-Z0-9-]{2,30}$/.test(f.kicker || '') ? f.kicker : '';
     const S = code && Object.values(PROMO_STRIPS).find(p => p.code === code && p.pc === x.pc);
     const hot = (k, r) => '<button type="button" class="pstrip-hot h-' + k + '" data-scopy="' + esc(code) + '" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%" aria-label="Copiar el código ' + esc(code) + '" title="Toca para copiar ' + esc(code) + '"><span class="ph-ok" aria-hidden="true">✓ Copiado</span></button>';
-    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '"><a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
+    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '">' + pic(x, 'pstrip-bg', '', true) + '<a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
       (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, stripUntil, stripLive, bogotaToday };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, STRIP, stripUntil, stripLive, bogotaToday };
 })();
