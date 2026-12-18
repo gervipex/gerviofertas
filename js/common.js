@@ -532,8 +532,8 @@
     el.textContent = m[1]; const b = document.createElement('b'); b.textContent = m[2]; el.append(b);
   };
   // Paginación para listados (tienda y panel).
-  // Tamaño por listado: tienda 24, Promociones e Historias en lote 12, el resto 10.
-  const PG_SIZES = { shop: 24, pro: 12, igb: 12 }, pgNow = {}, pgSig = {};
+  // Tamaño por listado: tienda 25 (la tienda lo ajusta a filas completas), Promociones e Historias en lote 12, el resto 10.
+  const PG_SIZES = { shop: 25, pro: 12, igb: 12 }, pgNow = {}, pgSig = {};
   const SZ = key => PG_SIZES[key] || 10;
   const pg = {
     size: 10, sizeOf: SZ,
@@ -546,6 +546,8 @@
     inPage: (key, i) => { const p = pgNow[key] || 1, z = SZ(key); return i >= (p - 1) * z && i < p * z; },
     slice: (key, arr) => arr.filter((x, i) => pg.inPage(key, i)),
     set: (key, p) => { pgNow[key] = p; },
+    // Cambia el tamaño de un listado manteniendo a la vista la primera promoción de la página.
+    resize(key, n) { const z = SZ(key); if (!n || n === z) return; const first = ((pgNow[key] || 1) - 1) * z; PG_SIZES[key] = n; pgNow[key] = Math.floor(first / n) + 1; },
     html(key, total, tag) {
       const z = SZ(key), n = Math.ceil(total / z); if (n <= 1) return '';
       const p = pgNow[key] || 1, nums = [];
