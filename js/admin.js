@@ -12,7 +12,7 @@ let sharesOk = false, statsSig = '';
 let me = null, role = null, deals = [], profiles = [], invites = [], logs = [], settings = {}, comments = [], dstats = {}, socialOk = true, flys = [], flyOk = true, sec = 'res', undo = null, editing = null, booted = false;
 let liveCh = null;
 const notifyLive = ev => { try { if (liveCh) liveCh.send({ type: 'broadcast', event: ev || 'settings', payload: { t: Date.now() } }); } catch (e) {} };
-let mineAt = 0, seenIds = null;
+let mineAt = 0, seenIds = null, liveOn = false;
 // Avisa a los otros paneles abiertos y a la tienda que cambió una promoción.
 const notifyDeals = () => { mineAt = Date.now(); notifyLive('deals'); };
 /* ---------- Apariencia (tema del panel y, si se elige, de la tienda) ---------- */
@@ -477,8 +477,8 @@ async function loadAll() {
 let reloadT;
 // Me gusta, comentarios y clics desde la tienda: recarga en silencio sin cerrar lo que estés editando.
 let socialT = null;
-const socialSoon = () => { clearTimeout(socialT); socialT = setTimeout(async () => { await loadAll(); if (!document.querySelector('dialog[open]')) renderAdmin(); }, 800); };
-const reloadSoon = () => { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); newDealsCheck(); }, 600); };
+const socialSoon = () => { if (!role) return; clearTimeout(socialT); socialT = setTimeout(async () => { await loadAll(); if (!document.querySelector('dialog[open]')) renderAdmin(); }, 800); };
+const reloadSoon = () => { if (!role) return; clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); renderAdmin(); newDealsCheck(); }, 600); };
 // Cuando otra cuenta publica o envía una promoción, la avisamos aquí sin recargar.
 function newDealsCheck() {
   const ids = new Set(deals.map(d => d.id));
@@ -620,8 +620,11 @@ function boot() {
   menuStyle();
   mobileNav();
   bump(); go(sec);
-  if (!booted) {
-    booted = true;
+  if (!booted) { booted = true; seenIds = new Set(deals.map(d => d.id)); }
+  // Canales en vivo y revisiones periódicas: una sola vez por carga de página. Al volver a entrar
+  // (p. ej. tras cerrar sesión por inactividad) el canal 'panel' ya está suscrito y no se puede volver a armar.
+  if (!liveOn) {
+    liveOn = true;
     db.channel('panel')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'deals' }, reloadSoon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity' }, reloadSoon)
@@ -635,12 +638,11 @@ function boot() {
       .on('broadcast', { event: 'deals' }, reloadSoon)
       .on('broadcast', { event: 'social' }, m => { const k = m && m.payload && m.payload.k; if (k === 'comment') toast('💬 Nuevo comentario en la tienda'); socialSoon(); })
       .subscribe();
-    seenIds = new Set(deals.map(d => d.id));
     // Respaldo: si el aviso en vivo no llega, revisa al volver a la pestaña y cada 30 segundos.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reloadSoon(); });
     setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]') && !editing) reloadSoon(); }, 30000);
     // Me gusta, comentarios, clics y compartidos: revisa cada 8 s (muy liviano) por si el aviso en vivo no llega.
-    setInterval(async () => { if (document.hidden) return; const [a, b] = await Promise.all([db.rpc('deal_stats'), sharesOk ? db.rpc('share_counts') : Promise.resolve({ data: [] })]); if (a.error) return; const g = JSON.stringify(a.data || []) + JSON.stringify((b && b.data) || []); if (statsSig && g !== statsSig) socialSoon(); }, 8000);
+    setInterval(async () => { if (document.hidden || !role) return; const [a, b] = await Promise.all([db.rpc('deal_stats'), sharesOk ? db.rpc('share_counts') : Promise.resolve({ data: [] })]); if (a.error) return; const g = JSON.stringify(a.data || []) + JSON.stringify((b && b.data) || []); if (statsSig && g !== statsSig) socialSoon(); }, 8000);
   }
 }
 
