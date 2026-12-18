@@ -42,7 +42,7 @@ create table if not exists public.invitations (
 
 create table if not exists public.deals (
   id uuid primary key default gen_random_uuid(),
-  status text not null default 'pend' check (status in ('pub', 'pend', 'rej')),
+  status text not null default 'pend' check (status in ('pub', 'pend', 'rej', 'ret')),
   title text not null check (char_length(title) between 3 and 120),
   link text not null check (link ~* '^https?://' and char_length(link) <= 2000),
   code text not null default '' check (char_length(code) <= 40),
@@ -189,7 +189,12 @@ begin
     who := coalesce(public.actor_name(), 'Equipo');
     msg := 'Borró “' || old.title || '”';
   elsif new.status <> old.status then
-    msg := case new.status when 'pub' then 'Aprobó y publicó “' when 'rej' then 'Rechazó “' else 'Devolvió a revisión “' end || new.title || '”';
+    msg := case
+      when new.status = 'pub' and old.status = 'ret' then 'Publicó de nuevo “'
+      when new.status = 'pub' then 'Aprobó y publicó “'
+      when new.status = 'rej' then 'Rechazó “'
+      when new.status = 'ret' then 'Retiró de la tienda “'
+      else 'Devolvió a revisión “' end || new.title || '”';
   else
     msg := 'Editó “' || new.title || '”';
   end if;
