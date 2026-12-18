@@ -75,25 +75,27 @@
   const OV_COLORS = [['#ffffff', 'Blanco'], ['#111111', 'Negro'], ['#ffd23f', 'Amarillo'], ['#e8293f', 'Rojo'], ['#7c3aed', 'Morado']];
   const OV_POS = [['izq', 'Izquierda'], ['centro', 'Centro'], ['der', 'Derecha']];
   // bp / bm: dónde va el botón en PC y en celular (centro del botón, en % del banner). Sin eso, va debajo del texto.
-  const ovPt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? v.map(n => Math.round(n * 10) / 10) : null;
+  const ovPt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? v.map(n => Math.round(n)) : null;
   const overlayOf = f => {
     const b = (f && f.body) || ''; if (!b.startsWith('tx:')) return null;
     try {
       const o = JSON.parse(b.slice(3)), ok = (L, v) => L.some(x => x[0] === v) ? v : L[0][0];
-      const t = String(o.t || '').slice(0, 60).trim(), bp = ovPt(o.bp), bm = ovPt(o.bm); if (!t && !bp && !bm) return null;
-      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm };
+      const t = String(o.t || '').slice(0, 60).trim(), bp = ovPt(o.bp), bm = ovPt(o.bm), tp = ovPt(o.tp), tm = ovPt(o.tm); if (!t && !bp && !bm) return null;
+      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm, tp, tm };
     } catch (e) { return null; }
   };
   const overlayBody = o => {
-    if (!o) return ''; const bp = ovPt(o.bp), bm = ovPt(o.bm); if (!o.t && !bp && !bm) return '';
-    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (bp) j.bp = bp; if (bm) j.bm = bm;
+    if (!o) return ''; const bp = ovPt(o.bp), bm = ovPt(o.bm), tp = o.t ? ovPt(o.tp) : null, tm = o.t ? ovPt(o.tm) : null; if (!o.t && !bp && !bm) return '';
+    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (bp) j.bp = bp; if (bm) j.bm = bm; if (tp) j.tp = tp; if (tm) j.tm = tm;
     return 'tx:' + JSON.stringify(j);
   };
   const overlayHTML = f => {
     const o = overlayOf(f), b = (f && f.cta || '').trim(); if (!o && !b) return '';
-    const o2 = o || { t: '', f: 'moderna', c: '#ffffff', p: 'centro' }, dark = o2.c === '#111111', free = o2.bp || o2.bm;
+    const o2 = o || { t: '', f: 'moderna', c: '#ffffff', p: 'centro' }, dark = o2.c === '#111111', free = o2.bp || o2.bm, tfree = o2.t && (o2.tp || o2.tm);
+    const pt = q => q ? ' style="left:' + q[0] + '%;top:' + q[1] + '%"' : '';
+    const tx = (cls, p1) => '<span class="ps-tx' + cls + '"' + pt(p1) + '>' + esc(o2.t) + '</span>';
     const btn = (cls, pt) => '<span class="ps-btn' + cls + '"' + (pt ? ' style="left:' + pt[0] + '%;top:' + pt[1] + '%"' : '') + '>' + esc(b) + ' →</span>';
-    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + '" aria-hidden="true">' + (o2.t ? '<span class="ps-tx">' + esc(o2.t) + '</span>' : '') +
+    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (tfree ? ' ps-tfree' : '') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + '" aria-hidden="true">' + (!o2.t ? '' : tfree ? tx(' ps-abs b-pc', o2.tp || [50, 50]) + tx(' ps-abs b-cel', o2.tm || o2.tp || [50, 50]) : tx('', null)) +
       (!b ? '' : free ? btn(' ps-abs b-pc', o2.bp || [50, 50]) + btn(' ps-abs b-cel', o2.bm || o2.bp || [50, 50]) : btn('', null)) + '</span>';
   };
   const stripHTML = f => {

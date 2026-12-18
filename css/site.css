@@ -2915,10 +2915,15 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 /* Botón de la franja ubicado a mano (arrastrado en el panel) */
 .ps-ov.ps-notx{background:none!important}
 .ps-btn.ps-abs{position:absolute;transform:translate(-50%,-50%);white-space:nowrap}
-.ps-btn.b-cel{display:none}
-@media(max-width:760px){.has-cel .ps-btn.b-pc{display:none}.has-cel .ps-btn.b-cel{display:inline-block}}
-.fbv-cel .ps-btn.b-pc{display:none}.fbv-cel .ps-btn.b-cel{display:inline-block}
-.fbv-pc .ps-btn.b-cel{display:none}.fbv-pc .ps-btn.b-pc{display:inline-block}
-#ff-prev .ps-ov{pointer-events:auto}#ff-prev .ps-btn{cursor:grab;touch-action:none;outline:2px dashed #fff9;outline-offset:3px}#ff-prev .ps-btn.drag{cursor:grabbing}
+.ps-abs.b-cel{display:none}
+@media(max-width:760px){.has-cel .ps-abs.b-pc{display:none}.has-cel .ps-abs.b-cel{display:inline-block}}
+.fbv-cel .ps-abs.b-pc{display:none}.fbv-cel .ps-abs.b-cel{display:inline-block}
+.fbv-pc .ps-abs.b-cel{display:none}.fbv-pc .ps-abs.b-pc{display:inline-block}
+#ff-prev .ps-ov{pointer-events:auto}#ff-prev .ps-btn,#ff-prev .ps-tx{cursor:grab;touch-action:none;outline:2px dashed #fff9;outline-offset:3px}#ff-prev .drag{cursor:grabbing}
 #ff-prev .ps-btn:not(.ps-abs){position:relative}
 .ff-bhint{font-size:12.5px;color:var(--mute);margin:-4px 0 0}.ff-bhint button{border:0;background:none;color:var(--tm,#6d28d9);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+.ps-ov.ps-tfree{background:none!important}
+.ps-tx.ps-abs{position:absolute;transform:translate(-50%,-50%);width:max-content;max-width:60cqw}
+.ps-centro .ps-tx.ps-abs{max-width:70cqw}
+@media(max-width:760px){.has-cel .ps-tx.ps-abs{max-width:80cqw}}
+.fbv-cel .ps-tx.ps-abs{max-width:80cqw}
