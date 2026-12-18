@@ -735,7 +735,7 @@ function trNote(t) {
 document.addEventListener('click', e => {
   if (e.target.id !== 'a-tr-b') return; e.preventDefault();
   const n = $('a-tr'), useOrig = n.dataset.on === 'tr';
-  $('a-title').value = useOrig ? n.dataset.orig : n.dataset.tr; window.CZ.fitTitle('a'); n.dataset.on = useOrig ? 'orig' : 'tr';
+  $('a-title').value = useOrig ? n.dataset.orig : n.dataset.tr; window.CZ.fitTitle('a'); $('a-title').dispatchEvent(new Event('input', { bubbles: true })); n.dataset.on = useOrig ? 'orig' : 'tr';
   e.target.textContent = useOrig ? 'Usar la traducción' : 'Usar el original'; flash('a-title'); if (typeof visPreview === 'function') visPreview();
 });
 /* ---------- Importar una oferta desde un enlace (ofertu, Amazon u otra página) ---------- */
@@ -797,7 +797,7 @@ async function importLink() {
   adminRate = adminRate || rate;
   const toUsd = v => v === null || v === undefined ? null : cur === 'COP' ? Math.round(v / rate * 100) / 100 : v;
   const now = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_now) : null, was = cur === 'COP' || cur === 'USD' || !cur ? toUsd(r.price_was) : null;
-  const put = (id, v) => { if (v === null || v === undefined || v === '') return false; $(id).value = v; flash(id); return true; };
+  const put = (id, v) => { if (v === null || v === undefined || v === '') return false; $(id).value = v; flash(id); if (id === 'a-title') $(id).dispatchEvent(new Event('input', { bubbles: true })); return true; };
   const filled = [];
   if (put('a-title', (r.title || '').slice(0, 200))) { filled.push('título'); window.CZ.fitTitle('a'); }
   trNote(r.translated && r.title_orig ? { tr: (r.title || '').slice(0, 200), orig: r.title_orig.slice(0, 200) } : null);
@@ -1292,91 +1292,8 @@ async function igMigrate() {
   if (!ids.length) return;
   const r = await db.from('ig_shares').upsert(ids.map(id => ({ deal_id: id }))); if (!r.error) { ids.forEach(id => igShared.add(id)); try { localStorage.removeItem('ofx-ig-done'); } catch (e) {} }
 }
-// Sugerencias de subcategoría por palabras del título (español e inglés). Va de lo más específico a lo más general.
-const SUB_RULES = [
-  ['suscrip', 'prime video|amazon prime|prime gratis|dias gratis|suscripcion|subscription|kindle unlimited|audible|tarjeta de regalo|gift card|membresia|music unlimited'],
-  ['seguridad', 'camara de seguridad|security camera|timbre|doorbell|cerradura|candado|caja fuerte|alarma|sensor de movimiento'],
-  ['monitores', 'monitor de bebe|baby monitor|vigila bebe'],
-  ['smarthome', 'alexa|echo dot|echo show|google home|google nest|enchufe inteligente|smart plug|bombillo inteligente|bombilla inteligente|smart bulb'],
-  ['smartwatch', 'smartwatch|smart watch|reloj inteligente|apple watch|galaxy watch|smart band|smartband|fitbit|pulsera inteligente'],
-  ['tablets', 'tablet|ipad|kindle|e-reader|lector de libros'],
-  ['memorias', 'memoria usb|usb flash|pendrive|pen drive|disco duro|hard drive|\\bssd\\b|microsd|micro sd|tarjeta sd|sd card|tarjeta de memoria|memory card'],
-  ['redes', 'router|wi-?fi|repetidor|extensor de senal|mesh|ethernet|access point'],
-  ['impresoras', 'impresora|printer|tinta para|cartucho|toner'],
-  ['cargadores', 'cargador|charger|power ?bank|bateria portatil|bateria externa|cable usb|cable tipo c|usb-c|lightning|adaptador de corriente|regleta|multitoma'],
-  ['tv', 'televisor|smart tv|\\btv\\b|proyector|projector|fire tv|roku|chromecast|soporte de tv'],
-  ['gamer', 'playstation|ps5|ps4|xbox|nintendo|switch oled|videojuego|video game|gamer|gaming|control inalambrico para'],
-  ['camaras', 'camara|camera|dron|drone|gopro|webcam|tripode|gimbal'],
-  ['audio', 'audifono|auricular|headphone|earbud|airpods|parlante|bocina|altavoz|speaker|barra de sonido|soundbar|microfono'],
-  ['compu', 'laptop|portatil|notebook|computador|computadora|macbook|chromebook|monitor|teclado|keyboard|mouse|raton|webcam|hub usb|docking'],
-  ['cel', 'celular|smartphone|iphone|galaxy s|galaxy a|telefono|funda para|case para|protector de pantalla|screen protector|soporte para celular|popsocket'],
-  ['viajes', 'maleta|equipaje|luggage|viaje|travel|almohada de viaje|organizador de viaje|neceser'],
-  ['organiza', 'organizador|organizer|caja organizadora|cajas de almacenamiento|almacenamiento|storage|estante|repisa|perchero|zapatero|gancho|ganchos|hanger|canasta|cesta|contenedor|recipientes'],
-  ['peces', 'acuario|pecera|peces|fish|pajaro|\\baves?\\b|jaula para|loro'],
-  ['paseo', 'correa|arnes|collar para|transportadora|guacal|kennel|carrier para'],
-  ['comidapet', 'comida para|alimento para|snack para|croquetas|purina|pedigree|dog food|cat food'],
-  ['perros', 'perro|\\bdogs?\\b|cachorro|puppy'],
-  ['gatos', 'gato|cat |gatito|arenero|arena para gato|rascador'],
-  ['panales', 'panal|panales|diaper|toallitas humedas|wipes|pampers|huggies|cambiador'],
-  ['alimbebe', 'biberon|tetero|formula infantil|extractor de leche|lactancia|chupo|chupete|silla de comer|esterilizador'],
-  ['coches', 'coche de bebe|cochecito|stroller|silla de carro|silla para auto|car seat|portabebe|cargador de bebe'],
-  ['ropabebe', 'ropa de bebe|body de bebe|mameluco|pijama de bebe|baby clothes'],
-  ['mesa', 'juego de mesa|board game|rompecabezas|puzzle|cartas|monopoly|ajedrez'],
-  ['educativos', 'educativo|didactico|montessori|\\bstem\\b|aprendizaje|bloques de construccion|lego|magnetic tiles|pizarra'],
-  ['exterior', 'columpio|tobogan|resbaladero|trampolin|carro electrico|carro montable|piscina inflable|pistola de agua|patines'],
-  ['munecas', 'muneca|barbie|figura de accion|action figure|peluche|funko|hot wheels'],
-  ['secadores', 'secador de pelo|secador de cabello|hair dryer|plancha de pelo|plancha de cabello|alisadora|rizador|onduladora|cepillo secador'],
-  ['bucal', 'cepillo de dientes|toothbrush|crema dental|pasta dental|blanqueador dental|irrigador|hilo dental|oral-b|enjuague bucal'],
-  ['afeitado', 'afeitadora|maquina de afeitar|razor|shaver|depiladora|depilacion|cortapelo|trimmer|patillera|recortadora de barba|gillette'],
-  ['perfumes', 'perfume|colonia|fragancia|eau de|body mist'],
-  ['maquillaje', 'maquillaje|makeup|labial|lipstick|pestanina|mascara de pestanas|rimel|base de maquillaje|corrector|sombras|paleta de|delineador|brochas|rubor|polvo compacto'],
-  ['facial', 'serum|crema hidratante|hidratante facial|crema de dia|crema de noche|suero facial|crema facial|protector solar|bloqueador|sunscreen|limpiador facial|tonico|contorno de ojos|retinol|niacinamida|acido hialuronico|mascarilla facial|skincare|skin care|cerave|la roche'],
-  ['capilar', 'shampoo|champu|acondicionador|tratamiento capilar|mascarilla capilar|aceite para el cabello|tinte|keratina'],
-  ['manos', 'unas|esmalte|nail|manicure|pedicure|lima de unas'],
-  ['corporal', 'crema corporal|body lotion|locion corporal|jabon|gel de ducha|body wash|exfoliante|desodorante'],
-  ['proteina', 'proteina|protein|whey|creatina|creatine|pre-?workout|bcaa|barra de proteina'],
-  ['botiquin', 'termometro|tensiometro|oximetro|botiquin|curitas|primeros auxilios|nebulizador'],
-  ['masajes', 'masajeador|massage|masaje|pistola de masaje|almohadilla termica'],
-  ['salud', 'vitamina|vitamin|suplemento|supplement|colageno|omega|magnesio|probiotico|melatonina'],
-  ['ciclismo', 'bicicleta|bike|ciclismo|casco de bici|patineta electrica|scooter'],
-  ['camping', 'camping|carpa|tienda de campana|sleeping|saco de dormir|hamaca|nevera portatil|pesca|senderismo|hiking|mochila de montana'],
-  ['equipo', 'balon|pelota de|futbol|soccer|baloncesto|basketball|voleibol|beisbol|tenis de mesa|ping pong|raqueta'],
-  ['yoga', 'yoga|pilates|mat de|tapete de yoga|colchoneta'],
-  ['equipos', 'mancuerna|dumbbell|pesas|kettlebell|banda elastica|bandas de resistencia|caminadora|treadmill|bicicleta estatica|barra de dominadas|gimnasio en casa|abdominales'],
-  ['ropadep', 'leggings|licra|ropa deportiva|sports bra|top deportivo|brasier deportivo|short deportivo|pantaloneta|jogger|sudadera|activewear|camiseta deportiva'],
-  ['interior', 'ropa interior|boxer|brasier|\\bbras?\\b|panty|pantys|calzoncillo|pijama|lenceria|medias|calcetines|socks'],
-  ['calzado', 'zapato|zapatilla|tenis|sneaker|shoe|bota|sandalia|chancla|crocs|nike|adidas'],
-  ['gafas', 'gafas de sol|lentes de sol|sunglasses|ray-ban'],
-  ['joyas', 'collar|anillo|arete|pulsera|joya|jewelry|reloj|watch|cadena'],
-  ['bolsos', 'bolso|cartera|billetera|wallet|morral|mochila|backpack|maleta de mano|rinonera|cinturon|gorra|sombrero'],
-  ['ninos', 'para ninos|para nino|para nina|infantil|kids|boys|girls'],
-  ['mujer', 'mujer|women|dama|vestido|blusa|falda'],
-  ['hombre', 'hombre|\\bmens?\\b|caballero|camisa|polo'],
-  ['cafe', 'cafetera|coffee|espresso|nespresso|keurig|molino de cafe|tetera|hervidor|kettle|licuadora|blender|extractor de jugo'],
-  ['vajilla', 'vajilla|platos|vasos|tazas|mug|cubiertos|copas|mantel|individuales|termo|botella de agua'],
-  ['clima', 'ventilador|fan |aire acondicionado|calentador|calefactor|heater|humidificador|deshumidificador|purificador de aire'],
-  ['lavanderia', 'plancha de ropa|plancha a vapor|vaporizador de ropa|tendedero|cesto de ropa|lavadora|secadora de ropa|detergente|suavizante'],
-  ['limpieza', 'aspiradora|vacuum|robot aspirador|trapeador|mopa|escoba|limpiador|cleaner|desinfectante|bolsas de basura|caneca|basurero'],
-  ['cortinas', 'cortina|persiana|alfombra|tapete|rug'],
-  ['cama', 'sabana|sabanas|cobija|edredon|almohada|pillow|colchon|toalla|cortina de bano|cama|bano'],
-  ['luces', 'lampara|lamp|bombillo|bombilla|led strip|tira led|luces led|luz led|foco|reflector|linterna'],
-  ['deco', 'decoracion|cuadro|espejo|jarron|vela|velas|reloj de pared|marco de fotos|planta artificial|adorno'],
-  ['muebles', 'silla|sofa|mesa de|escritorio|mueble|banco|taburete|comoda|mesita|biblioteca'],
-  ['electro', 'freidora|air fryer|microondas|horno|olla arrocera|olla electrica|batidora|procesador de alimentos|tostadora|sanduchera|nevera|refrigerador|robot de cocina'],
-  ['cocina', 'sarten|olla|cuchillo|tabla de picar|utensilios|cocina|kitchen|bowl|molde|reposteria|especiero'],
-  ['herram', 'taladro|destornillador|herramienta|\\btools?\\b|llave inglesa|pinza|alicate|martillo|caja de herramientas|sierra|pulidora|nivel laser|cinta metrica'],
-  ['jardin', 'jardin|manguera|maceta|matera|semillas|podadora|cortacesped|parrilla|asador|bbq|piscina'],
-  ['libros', 'libro|book|novela|comic|manga|tapa blanda|tapa dura'],
-  ['oficina', 'cuaderno|agenda|boligrafo|lapicero|esfero|marcador|resaltador|papel|grapadora|calculadora|oficina|office|archivador|silla de oficina'],
-  ['auto', 'carro|\\bauto\\b|vehiculo|car |llanta|aceite de motor|aspiradora para carro|soporte para carro|dash cam|camara para carro|\\bmoto\\b|casco'],
-  ['arte', 'pintura|acuarela|lienzo|manualidad|craft|marcadores de arte|plastilina|tejido|crochet|cricut'],
-  ['musica', 'guitarra|piano|teclado musical|ukulele|bateria electronica|violin|instrumento'],
-  ['fiestas', 'fiesta|party|globos|decoracion de cumpleanos|navidad|christmas|halloween|disfraz|regalo|gift'],
-  ['despensa', 'cafe molido|cafe en grano|snack|galletas|chocolate|dulces|cereal|bebida|agua mineral|despensa|grocery|te verde|aceite de oliva']
-];
-const SUB_RX = SUB_RULES.map(([k, r]) => [k, new RegExp(r)]);
-const subNorm = t => ' ' + String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
-const subGuess = t => { t = subNorm(t); for (const [k, r] of SUB_RX) if (window.CZ.SUBK[k] && r.test(t)) return k; return null; };
+// Sugerencias de subcategoría por palabras del título: las reglas viven en common.js.
+const subGuess = t => window.CZ.subGuess(t);
 // Solo las que están en «Otros» de cada categoría (Otra tecnología, Otros del hogar…): son las que no tienen subcategoría real.
 const SUB_GEN = new Set(Object.values(window.CZ.SUBS).flat().filter(x => /^Otr[ao]s?\b/.test(x[1])).map(x => x[0]));
 let subRows = [];
