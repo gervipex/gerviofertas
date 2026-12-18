@@ -2893,7 +2893,7 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ps-f-impacto .ps-tx{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:calc(4cqw * var(--ts,1))}
 .ps-btn{display:inline-block;padding:.7cqw 1.8cqw;border-radius:999px;background:var(--ovc,#fff);color:#111;font:800 1.5cqw/1.2 Inter,system-ui,sans-serif;box-shadow:0 .3cqw 1cqw #0005}
 .ps-btn{color:#fff}.ps-ov[style*="#ffffff"] .ps-btn,.ps-ov[style*="#ffd23f"] .ps-btn{color:#111}
-@media(max-width:760px){.has-cel .ps-tx{font-size:calc(7cqw * var(--ts,1));max-width:78%}.has-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--ts,1))}.has-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--ts,1))}.has-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.has-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
+@media(max-width:760px){.has-cel .ps-tx{font-size:calc(7cqw * var(--tsm,var(--ts,1)));max-width:78%}.has-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--tsm,var(--ts,1)))}.has-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--tsm,var(--ts,1)))}.has-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.has-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
 .pstrip-in:not(.has-cel) .ps-btn{font-size:2.2cqw}}
 /* Panel: texto encima de la franja y selector de ofertas */
 .ff-ov{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}
@@ -2910,7 +2910,7 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ff-sel-list small{display:block}
 .fbv-strip{grid-template-columns:minmax(0,1fr)}.fbv-strip .ps-view{border-radius:12px;width:100%}
 .fbv-strip.fbv-cel .pstrip-in{aspect-ratio:1080/480}
-.fbv-cel .ps-tx{font-size:calc(7cqw * var(--ts,1));max-width:78%}.fbv-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--ts,1))}.fbv-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--ts,1))}.fbv-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.fbv-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
+.fbv-cel .ps-tx{font-size:calc(7cqw * var(--tsm,var(--ts,1)));max-width:78%}.fbv-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--tsm,var(--ts,1)))}.fbv-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--tsm,var(--ts,1)))}.fbv-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.fbv-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
 .fprev.full:has(.fbv-strip){grid-template-columns:minmax(0,1fr)}.fbv-strip.fbv-cel{max-width:240px}
 /* Botón de la franja ubicado a mano (arrastrado en el panel) */
 .ps-ov.ps-notx{background:none!important}
@@ -2941,3 +2941,9 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .deal.sk i.sk-pic{height:auto;aspect-ratio:1;margin:0;border-radius:0}
 .deal.sk i:nth-child(3){width:60%}.deal.sk i.sk-s{width:40%;height:22px}
 @media(prefers-reduced-motion:reduce){.deal.sk i{animation:none}}
+/* Manija para cambiar el ancho del texto en la vista previa del panel */
+#ff-prev .ps-tx{position:relative}#ff-prev .ps-tx.ps-abs{position:absolute}
+.ps-rz{position:absolute;right:-9px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#fff;border:2px solid var(--tm,#6d28d9);box-shadow:0 1px 4px #0006;cursor:ew-resize;touch-action:none;scale:calc(1 / var(--ts,1))}
+.fbv-cel .ps-rz{scale:calc(1 / var(--tsm,var(--ts,1)))}
+.ps-rz::after{content:"";position:absolute;inset:-10px}
+.ps-btn{display:inline-flex;align-items:center;justify-content:center;gap:.3em;line-height:1;text-align:center}

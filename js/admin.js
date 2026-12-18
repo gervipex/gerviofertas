@@ -1803,12 +1803,13 @@ if (db) {
       link: dest === 'url' ? $('ff-url').value.trim() : dest === 'sel' ? (fSel.length ? '#sel-' + fSel.join('_') : '') : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
   };
   let ovB = { bp: null, bm: null, tp: null, tm: null }; // posición del botón arrastrado en la vista previa (PC y celular)
-  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm, tp: ovB.tp, tm: ovB.tm, ts: +$('ff-ovts').value, bs: +$('ff-ovbs').value });
+  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm, tp: ovB.tp, tm: ovB.tm, ts: +$('ff-ovts').value, tsm: +$('ff-ovtsm').value, bs: +$('ff-ovbs').value });
   // Arrastrar el botón dentro de la vista previa de la franja.
   $('ff-prev').addEventListener('click', e => { if (e.target.closest('.pstrip-in')) e.preventDefault(); });
   $('ff-prev').addEventListener('pointerdown', e => {
     const btn = e.target.closest('.ps-btn, .ps-tx'), box = btn && btn.closest('.pstrip-in'); if (!btn || !box) return;
     const isTx = btn.classList.contains('ps-tx'), cel = !!btn.closest('.fbv-cel');
+    if (e.target.closest('.ps-rz')) return txResize(e, btn, box, cel ? 'tm' : 'tp');
     e.preventDefault(); const k = isTx ? (cel ? 'tm' : 'tp') : (cel ? 'bm' : 'bp'), r = box.getBoundingClientRect(), br = btn.getBoundingClientRect();
     const dx = e.clientX - (br.left + br.width / 2), dy = e.clientY - (br.top + br.height / 2);
     const hw = br.width / 2 / r.width * 100, hh = br.height / 2 / r.height * 100;
@@ -1817,9 +1818,23 @@ if (db) {
     btn.classList.add('drag'); btn.setPointerCapture(e.pointerId);
     const mv = ev => { const p1 = at(ev); btn.style.left = p1[0] + '%'; btn.style.top = p1[1] + '%'; };
     const up = ev => { btn.removeEventListener('pointermove', mv); btn.removeEventListener('pointerup', up); btn.removeEventListener('pointercancel', up);
-      ovB[k] = at(ev).map(n => Math.round(n)); const km = k === 'bp' ? 'bm' : k === 'tp' ? 'tm' : ''; if (km && !ovB[km] && !fFull.cel) ovB[km] = ovB[k]; preview(); };
+      ovB[k] = at(ev).map(n => Math.round(n)).concat(ovB[k] && ovB[k][2] ? [ovB[k][2]] : []); const km = k === 'bp' ? 'bm' : k === 'tp' ? 'tm' : ''; if (km && !ovB[km] && !fFull.cel) ovB[km] = ovB[k]; preview(); };
     btn.addEventListener('pointermove', mv); btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up);
   });
+  // Manija del texto: cambia el ancho de la caja (el texto hace salto de línea) sin moverle el centro.
+  const txResize = (e, el, box, k) => {
+    e.preventDefault(); e.stopPropagation();
+    const r = box.getBoundingClientRect(), er = el.getBoundingClientRect(), cx = er.left + er.width / 2;
+    const c = [Math.round((cx - r.left) / r.width * 100), Math.round((er.top + er.height / 2 - r.top) / r.height * 100)];
+    if (!el.classList.contains('ps-abs')) { el.closest('.ps-ov').classList.add('ps-tfree'); el.classList.add('ps-abs'); el.style.left = c[0] + '%'; el.style.top = c[1] + '%'; }
+    el.style.translate = ''; el.style.maxWidth = 'none';
+    const h = e.target; h.setPointerCapture(e.pointerId);
+    const w = ev => Math.max(12, Math.min(98, Math.round(2 * Math.abs(ev.clientX - cx) / r.width * 100)));
+    const mv = ev => { el.style.width = w(ev) + '%'; };
+    const up = ev => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      const p0 = ovB[k] || c; ovB[k] = [p0[0], p0[1], w(ev)]; if (k === 'tp' && !ovB.tm && !fFull.cel) ovB.tm = ovB.tp; preview(); };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  };
   $('ff-breset').addEventListener('click', () => { ovB = { bp: null, bm: null, tp: null, tm: null }; preview(); });
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
@@ -1828,11 +1843,12 @@ if (db) {
     if (fMode === 'full' && $('ff-place').value === 'strip') {
       const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc, ov = ovVal();
       // Las imágenes recién elegidas son blob:, que la franja no acepta: se arma con un link de relleno y se cambia por la imagen.
-      $('ff-ovts-o').textContent = ov.ts + '%'; $('ff-ovbs-o').textContent = ov.bs + '%';
+      $('ff-ovts-o').textContent = ov.ts + '%'; $('ff-ovtsm-o').textContent = ov.tsm + '%'; $('ff-ovbs-o').textContent = ov.bs + '%';
       $('ff-bhint').hidden = !ov.b && !ov.t; $('ff-breset').hidden = !(ovB.bp || ovB.bm || ovB.tp || ovB.tm);
       const one = u => F.stripHTML(Object.assign({}, v, { kicker: '', body: F.overlayBody(ov), cta: ov.b, image_url: F.fullUrl('https://preview.invalid/img', '', true) })).split('https://preview.invalid/img').join(esc(u));
       const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + ' fbv-strip"><small>' + lbl + '</small>' + (u ? '<div class="ps-view">' + one(u) + '</div>' : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
       $('ff-prev').innerHTML = box('fbv-pc', 'Así se ve en PC', pc, 'Sube la imagen de PC para ver cómo queda') + box('fbv-cel', 'En celular' + (fFull.cel || !pc ? '' : ' (usa la de PC)'), cel, 'Vista en celular');
+      for (const t of $('ff-prev').querySelectorAll('.ps-tx')) t.insertAdjacentHTML('beforeend', '<i class="ps-rz" title="Arrastra para hacer el texto más ancho o más angosto"></i>');
       F.fitStrip($('ff-prev')); if (document.fonts) document.fonts.ready.then(() => F.fitStrip($('ff-prev')));
       return;
     }
@@ -1854,7 +1870,7 @@ if (db) {
     fSel = isSel ? l.slice(5).split('_').filter(Boolean) : []; $('ff-sel-q').value = ''; $('ff-sel-l').hidden = true;
     $('ff-dest').value = isSel ? 'sel' : known ? l : 'url'; $('ff-url').value = known ? '' : l;
     const ov = F.overlayOf(f) || { t: '', f: 'moderna', c: '#ffffff', p: 'izq' };
-    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; ovB = { bp: ov.bp || null, bm: ov.bm || null, tp: ov.tp || null, tm: ov.tm || null }; $('ff-ovts').value = ov.ts || 100; $('ff-ovbs').value = ov.bs || 100; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
+    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; ovB = { bp: ov.bp || null, bm: ov.bm || null, tp: ov.tp || null, tm: ov.tm || null }; $('ff-ovts').value = ov.ts || 100; $('ff-ovtsm').value = ov.tsm || ov.ts || 100; $('ff-ovbs').value = ov.bs || 100; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
     $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
     const fx = F.fullOf(f);

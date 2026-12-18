@@ -75,7 +75,8 @@
   const OV_COLORS = [['#ffffff', 'Blanco'], ['#111111', 'Negro'], ['#ffd23f', 'Amarillo'], ['#e8293f', 'Rojo'], ['#7c3aed', 'Morado']];
   const OV_POS = [['izq', 'Izquierda'], ['centro', 'Centro'], ['der', 'Derecha']];
   // bp / bm: dónde va el botón en PC y en celular (centro del botón, en % del banner). Sin eso, va debajo del texto.
-  const ovPt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? v.map(n => Math.round(n)) : null;
+  // Tercer número opcional (solo el texto): ancho de la caja del texto en % del banner, para que haga salto de línea.
+  const ovPt = v => Array.isArray(v) && (v.length === 2 || (v.length === 3 && v[2] >= 10)) && v.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? v.map(n => Math.round(n)) : null;
   // ts / bs: tamaño de las letras y del botón en % (50 a 200; 100 = normal).
   const ovSz = v => { v = Math.round(+v); return v >= 50 && v <= 200 && v !== 100 ? v : 100; };
   const overlayOf = f => {
@@ -83,23 +84,23 @@
     try {
       const o = JSON.parse(b.slice(3)), ok = (L, v) => L.some(x => x[0] === v) ? v : L[0][0];
       const t = String(o.t || '').slice(0, 60).trim(), bp = ovPt(o.bp), bm = ovPt(o.bm), tp = ovPt(o.tp), tm = ovPt(o.tm); if (!t && !bp && !bm && !o.bs) return null;
-      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm, tp, tm, ts: ovSz(o.ts), bs: ovSz(o.bs) };
+      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm, tp, tm, ts: ovSz(o.ts), tsm: ovSz(o.tsm || o.ts), bs: ovSz(o.bs) };
     } catch (e) { return null; }
   };
   const overlayBody = o => {
     if (!o) return ''; const bp = ovPt(o.bp), bm = ovPt(o.bm), tp = o.t ? ovPt(o.tp) : null, tm = o.t ? ovPt(o.tm) : null; const ts = ovSz(o.ts), bs = ovSz(o.bs); if (!o.t && !bp && !bm && bs === 100) return '';
-    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (ts !== 100 && o.t) j.ts = ts; if (bs !== 100) j.bs = bs; if (bp) j.bp = bp; if (bm) j.bm = bm; if (tp) j.tp = tp; if (tm) j.tm = tm;
+    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (ts !== 100 && o.t) j.ts = ts; const tsm = ovSz(o.tsm); if (tsm !== ts && o.t) j.tsm = tsm; if (bs !== 100) j.bs = bs; if (bp) j.bp = bp; if (bm) j.bm = bm; if (tp) j.tp = tp; if (tm) j.tm = tm;
     return 'tx:' + JSON.stringify(j);
   };
   const overlayHTML = f => {
     const o = overlayOf(f), b = (f && f.cta || '').trim(); if (!o && !b) return '';
     const o2 = o || { t: '', f: 'moderna', c: '#ffffff', p: 'centro' }, dark = o2.c === '#111111', free = o2.bp || o2.bm, tfree = o2.t && (o2.tp || o2.tm);
-    const pt = q => q ? ' style="left:' + q[0] + '%;top:' + q[1] + '%"' : '';
+    const pt = q => q ? ' style="left:' + q[0] + '%;top:' + q[1] + '%' + (q[2] ? ';width:' + q[2] + '%;max-width:none' : '') + '"' : '';
     // Si se movió el texto pero no el botón, el botón va debajo del texto.
     const under = (q, d) => q ? [q[0], Math.min(88, q[1] + d)] : [50, 50];
     const tx = (cls, p1) => '<span class="ps-tx' + cls + '"' + pt(p1) + '>' + esc(o2.t) + '</span>';
     const btn = (cls, pt) => '<span class="ps-btn' + cls + '"' + (pt ? ' style="left:' + pt[0] + '%;top:' + pt[1] + '%"' : '') + '>' + esc(b) + ' →</span>';
-    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (tfree ? ' ps-tfree' : '') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + (o2.ts && o2.ts !== 100 ? ';--ts:' + o2.ts / 100 : '') + (o2.bs && o2.bs !== 100 ? ';--bs:' + o2.bs / 100 : '') + '" aria-hidden="true">' + (!o2.t ? '' : tfree ? tx(' ps-abs b-pc', o2.tp || [50, 50]) + tx(' ps-abs b-cel', o2.tm || o2.tp || [50, 50]) : tx('', null)) +
+    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (tfree ? ' ps-tfree' : '') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + (o2.ts && o2.ts !== 100 ? ';--ts:' + o2.ts / 100 : '') + (o2.tsm && o2.tsm !== (o2.ts || 100) ? ';--tsm:' + o2.tsm / 100 : '') + (o2.bs && o2.bs !== 100 ? ';--bs:' + o2.bs / 100 : '') + '" aria-hidden="true">' + (!o2.t ? '' : tfree ? tx(' ps-abs b-pc', o2.tp || [50, 50]) + tx(' ps-abs b-cel', o2.tm || o2.tp || [50, 50]) : tx('', null)) +
       (!b ? '' : free || tfree ? btn(' ps-abs b-pc', o2.bp || under(o2.tp, 30)) + btn(' ps-abs b-cel', o2.bm || o2.bp || under(o2.tm || o2.tp, 26)) : btn('', null)) + '</span>';
   };
   // Que el texto y el botón ubicados a mano nunca queden cortados por el borde (cambian con la letra, el tamaño y la pantalla).
