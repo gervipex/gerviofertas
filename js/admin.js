@@ -1087,10 +1087,11 @@ $('fa').addEventListener('submit', async e => {
 
 /* ---------- Listas ---------- */
 const stOf = d => d.status === 'pub' && !live(d) ? 'exp' : d.status;
-const PILL = { pub: 'Publicada', pend: 'Por revisar', rej: 'Rechazada', exp: 'Vencida' };
+const PILL = { pub: 'Publicada', pend: 'Por revisar', rej: 'Rechazada', exp: 'Vencida', ret: 'Retirada' };
 const actions = d => {
   const id = esc(d.id), s = stOf(d);
   if (s === 'pend') return '<button class="ap" data-a="ok" data-id="' + id + '">Aprobar</button><button data-a="ed" data-id="' + id + '">Revisar y editar</button><button class="rj" data-a="rj" data-id="' + id + '">Rechazar</button>';
+  if (s === 'ret') return '<button class="ap" data-a="ok" data-id="' + id + '">Publicar de nuevo</button><button data-a="ed" data-id="' + id + '">Editar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
   if (s === 'rej') return '<button data-a="back" data-id="' + id + '">Volver a revisar</button><button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
   return (s === 'pub' ? '<button data-a="pin" data-id="' + id + '" title="' + (d.pinned_at ? 'Quitar de las fijadas' : 'Dejarla arriba en la tienda (puedes fijar varias)') + '">' + (d.pinned_at ? '📌 Desfijar' : '📌 Fijar') + '</button>' : '') + '<button data-a="igq" data-id="' + id + '" title="Copia el link y abre compartir con la imagen lista">📤 Compartir en IG</button><button data-a="ig" data-id="' + id + '" title="Elegir diseño de la imagen">📸 Diseño</button><button data-a="ed" data-id="' + id + '">Editar</button>' + (s === 'pub' ? '<button data-a="hide" data-id="' + id + '">Retirar</button>' : '') + '<button class="rj" data-a="del" data-id="' + id + '">Borrar</button>';
 };
@@ -1120,8 +1121,8 @@ const PI = {
   shr: ['Compartida', PSV('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4M8.6 13.4l6.8 4"/>')],
   copy: ['Copiar', PSV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>')]
 };
-const PRIMARY = { pend: ['ok', 'ed'], rej: ['back'], pub: ['igq', 'ed'], exp: ['ed'] };
-const pcBtn = (d, a, cls) => { const s = stOf(d), lab = a === 'pin' ? (d.pinned_at ? 'Desfijar' : 'Fijar') : PI[a][0]; return '<button type="button" class="' + cls + (a === 'del' || a === 'rj' ? ' rj' : '') + '" data-a="' + a + '" data-id="' + esc(d.id) + '" title="' + lab + '">' + PI[a][1] + '<span>' + lab + '</span></button>'; };
+const PRIMARY = { pend: ['ok', 'ed'], rej: ['back'], pub: ['igq', 'ed'], exp: ['ed'], ret: ['ok', 'ed'] };
+const pcBtn = (d, a, cls) => { const s = stOf(d), lab = a === 'pin' ? (d.pinned_at ? 'Desfijar' : 'Fijar') : a === 'ok' && s === 'ret' ? 'Publicar de nuevo' : PI[a][0]; return '<button type="button" class="' + cls + (a === 'del' || a === 'rj' ? ' rj' : '') + '" data-a="' + a + '" data-id="' + esc(d.id) + '" title="' + lab + '">' + PI[a][1] + '<span>' + lab + '</span></button>'; };
 const pcMax = () => Math.max(1, ...deals.map(d => Number((dstats[d.id] || {}).clicks || 0)));
 const pcard = d => {
   const s = stOf(d), [et, ec] = expTxt(d.expires_on), x = dstats[d.id] || {}, p = window.CZ.pct(d), n = k => Number(x[k] || 0);
@@ -1178,7 +1179,7 @@ const proKpi = () => {
 };
 const proChips = () => {
   const f = $('pst').value, c = { all: deals.length }; for (const d of deals) { const k = stOf(d); c[k] = (c[k] || 0) + 1; }
-  return [['all', 'Todas'], ['pub', 'Publicadas'], ['pend', 'Por revisar'], ['exp', 'Vencidas'], ['rej', 'Rechazadas']].filter(o => o[0] === 'all' || c[o[0]]).map(o => '<button type="button" class="pch' + (f === o[0] ? ' on' : '') + '" data-pst="' + o[0] + '">' + o[1] + ' <i>' + (c[o[0]] || 0) + '</i></button>').join('');
+  return [['all', 'Todas'], ['pub', 'Publicadas'], ['pend', 'Por revisar'], ['exp', 'Vencidas'], ['ret', 'Retiradas'], ['rej', 'Rechazadas']].filter(o => o[0] === 'all' || c[o[0]]).map(o => '<button type="button" class="pch' + (f === o[0] ? ' on' : '') + '" data-pst="' + o[0] + '">' + o[1] + ' <i>' + (c[o[0]] || 0) + '</i></button>').join('');
 };
 document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (!c) return; e.preventDefault(); navigator.clipboard && navigator.clipboard.writeText(c.dataset.copy).catch(() => {}); c.classList.add('done'); setTimeout(() => c.classList.remove('done'), 1200); toast('Código copiado: ' + c.dataset.copy); });
 document.addEventListener('click', e => { if (!e.target.closest('.pc-mw')) document.querySelectorAll('.pc.open').forEach(x => { x.classList.remove('open'); x.querySelector('[data-pcmore]').setAttribute('aria-expanded', 'false'); }); });
@@ -1498,12 +1499,17 @@ $('app').addEventListener('click', async e => {
     if (await run(db.from('deals').update({ pinned_at: on ? new Date().toISOString() : null }).eq('id', d.id), on ? '📌 Fijada arriba en la tienda' + (deals.filter(x => x.pinned_at).length ? ' (con ' + deals.filter(x => x.pinned_at).length + ' más)' : '') : 'Ya no está fijada')) db.rpc('log_action', { msg: (on ? 'Fijó' : 'Desfijó') + ' la promoción: ' + d.title });
     return;
   }
-  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); expLink = ''; expOrig = { date: d.expires_on || '', src: d.exp_src || null }; expSrcPaint(); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
+  if (a === 'ed') { go('new'); editing = d.id; fillForm('a', d); expLink = ''; expOrig = { date: d.expires_on || '', src: d.exp_src || null }; expSrcPaint(); $('a-flash').checked = !!d.flash; $('a-prime').checked = !!d.prime_only; bankSet(d.bank); visHide = Object.assign({}, window.CZ.hideOf(d)); visRender(); copHint(); $('a-save').textContent = d.status === 'pend' ? 'Aprobar y publicar' : d.status === 'ret' ? 'Guardar y publicar de nuevo' : 'Guardar cambios'; $('fa').querySelector('h2').textContent = d.status === 'pend' ? 'Revisar promoción enviada' : 'Editar promoción'; $('a-cancel').hidden = false; $('a-title').focus(); return; }
   if (a === 'rj') { const dl = $('dlg'); $('r-why').value = ''; dl.returnValue = ''; dl.onclose = async () => { if (dl.returnValue !== 'ok') return; undo = { kind: 'upd', row: pick(d) }; await run(db.from('deals').update({ status: 'rej', reject_reason: $('r-why').value.trim() }).eq('id', d.id), 'Promoción rechazada'); }; dl.showModal(); return; }
   if (a === 'del' && !await confirmBox('¿Borrar esta promoción?', d.title + '. Podrás deshacerlo mientras sigas en esta pantalla.')) return;
   undo = { kind: a === 'del' ? 'del' : 'upd', row: pick(d) };
-  if (a === 'ok') await run(db.from('deals').update({ status: 'pub' }).eq('id', d.id), 'Aprobada y publicada');
-  if (a === 'hide') await run(db.from('deals').update({ status: 'pend' }).eq('id', d.id), 'Retirada: volvió a "Por revisar"');
+  if (a === 'ok') await run(db.from('deals').update({ status: 'pub' }).eq('id', d.id), d.status === 'ret' ? 'Publicada de nuevo en la tienda' : 'Aprobada y publicada');
+  // Retirar: sale de la tienda y queda aparte como «Retirada», sin pasar por «Por revisar».
+  if (a === 'hide') {
+    const r = await db.from('deals').update({ status: 'ret' }).eq('id', d.id);
+    if (r.error && /check|constraint|violates/i.test((r.error.message || '') + ' ' + (r.error.code || ''))) { undo = null; toast('⚠️ Para retirar sin mandar a revisión corre supabase/retirar.sql en Supabase › SQL Editor'); return; }
+    await run(Promise.resolve(r), 'Retirada de la tienda. La encuentras en «Retiradas»');
+  }
   if (a === 'back') await run(db.from('deals').update({ status: 'pend', reject_reason: '' }).eq('id', d.id), 'Devuelta a revisión');
   if (a === 'del') await run(db.from('deals').delete().eq('id', d.id), 'Promoción borrada');
 });
