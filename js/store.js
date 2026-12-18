@@ -341,11 +341,12 @@ $('flyers').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') goFly(
 let stripRows = [], stripSig = '', si = 0, sTimer = null, sPaused = false;
 function renderStrip(list) {
   stripRows = list;
-  const L = list.filter(FLY.stripLive), box = $('pstrip'), sig = L.map(f => f.image_url + f.link + f.body).join('|');
+  const L = list.filter(FLY.stripLive), box = $('pstrip'), sig = L.map(f => [f.image_url, f.link, f.body, f.cta, f.title, f.kicker].join('¦')).join('|');
   if (sig === stripSig) return; stripSig = sig; si = 0;
   box.hidden = !L.length; box.classList.toggle('multi', L.length > 1);
   box.innerHTML = !L.length ? '' : '<div class="ps-view"><div class="ps-track">' + L.map((f, i) => '<div class="ps-slide" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + ' de ' + L.length + '"' + (i ? ' aria-hidden="true"' : '') + '>' + FLY.stripHTML(f) + '</div>').join('') + '</div></div>' +
     (L.length > 1 ? '<div class="ps-dots">' + L.map((f, i) => '<button type="button" data-si="' + i + '" aria-label="Ver banner ' + (i + 1) + '"' + (i ? '' : ' aria-current="true"') + '></button>').join('') + '</div>' : '');
+  const fit = () => FLY.fitStrip(box); fit(); if (document.fonts) document.fonts.ready.then(fit); setTimeout(fit, 800);
   clearInterval(sTimer); if (L.length > 1 && !still) sTimer = setInterval(() => { if (!sPaused && !document.hidden) goStrip(si + 1); }, 6000);
 }
 function goStrip(n) {
@@ -376,6 +377,7 @@ const flyLink = e => {
 $('ftrack').addEventListener('click', flyLink);
 // Si la página queda abierta, la franja se quita sola apenas cambia el día.
 setInterval(() => { if (stripRows.length) renderStrip(stripRows); }, 60000);
+let fitT; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => FLY.fitStrip($('pstrip')), 150); });
 $('pstrip').addEventListener('click', e => { if ($('pstrip')._swiped && Date.now() - $('pstrip')._swiped < 400) { e.preventDefault(); return; } const d = e.target.closest('[data-si]'); if (d) return goStrip(+d.dataset.si); const c = e.target.closest('[data-scopy]'); if (c) { e.preventDefault(); return copyStrip(c); } flyLink(e); });
 async function copyStrip(b) {
   const t = b.dataset.scopy;
@@ -889,7 +891,7 @@ if (db) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => { clearTimeout(t); t = setTimeout(async () => { await loadStats(); if (openId) await loadComments(); await loadRecent(); render(); }, 600); })
     .subscribe();
   // Ajustes y apariencia: el panel avisa al guardar y la tienda se actualiza sola.
-  window.liveStore = db.channel('gervi-live').on('broadcast', { event: 'settings' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).on('broadcast', { event: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).subscribe();
+  window.liveStore = db.channel('gervi-live').on('broadcast', { event: 'settings' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).on('broadcast', { event: 'deals' }, () => { clearTimeout(t); t = setTimeout(load, 300); }).on('broadcast', { event: 'flyers' }, () => loadFlyers()).subscribe();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearTimeout(t); t = setTimeout(load, 300); } });
   // Si el panel está abierto en otra pestaña de este navegador, el tema cambia al instante.
   addEventListener('storage', e => { if (e.key === 'ofx-theme') window.CZ.theme.apply(window.CZ.theme.cached(), 'store'); });

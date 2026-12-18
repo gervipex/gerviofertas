@@ -2883,17 +2883,17 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ps-ov.ps-der{align-items:flex-end;text-align:right;background:linear-gradient(270deg,#0008,#0000 60%)}
 .ps-ov.ps-centro{align-items:center;text-align:center;background:radial-gradient(ellipse at center,#0006,#0000 70%)}
 .ps-ov.ps-dark.ps-izq{background:linear-gradient(90deg,#fff9,#fff0 60%)}.ps-ov.ps-dark.ps-der{background:linear-gradient(270deg,#fff9,#fff0 60%)}.ps-ov.ps-dark.ps-centro{background:radial-gradient(ellipse at center,#fff8,#fff0 70%)}
-.ps-tx{max-width:62%;font-size:3.6cqw;line-height:1.05;font-weight:800;text-shadow:0 .2cqw 1.2cqw #000a;overflow-wrap:anywhere}
+.ps-tx{max-width:62%;font-size:calc(3.6cqw * var(--ts,1));line-height:1.05;font-weight:800;text-shadow:0 .2cqw 1.2cqw #000a;overflow-wrap:anywhere}
 .ps-dark .ps-tx{text-shadow:0 .1cqw .8cqw #fffa}
 .ps-centro .ps-tx{max-width:80%}
 .ps-f-moderna .ps-tx{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700}
 .ps-f-redonda .ps-tx{font-family:"Baloo 2",sans-serif}
 .ps-f-elegante .ps-tx{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-style:italic}
-.ps-f-manuscrita .ps-tx{font-family:Pacifico,"Brush Script MT",cursive;font-weight:400;font-size:3.3cqw;line-height:1.25}
-.ps-f-impacto .ps-tx{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:4cqw}
+.ps-f-manuscrita .ps-tx{font-family:Pacifico,"Brush Script MT",cursive;font-weight:400;font-size:calc(3.3cqw * var(--ts,1));line-height:1.25}
+.ps-f-impacto .ps-tx{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.02em;font-size:calc(4cqw * var(--ts,1))}
 .ps-btn{display:inline-block;padding:.7cqw 1.8cqw;border-radius:999px;background:var(--ovc,#fff);color:#111;font:800 1.5cqw/1.2 Inter,system-ui,sans-serif;box-shadow:0 .3cqw 1cqw #0005}
 .ps-btn{color:#fff}.ps-ov[style*="#ffffff"] .ps-btn,.ps-ov[style*="#ffd23f"] .ps-btn{color:#111}
-@media(max-width:760px){.has-cel .ps-tx{font-size:7cqw;max-width:78%}.has-cel .ps-f-manuscrita .ps-tx{font-size:6.4cqw}.has-cel .ps-f-impacto .ps-tx{font-size:8cqw}.has-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.has-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
+@media(max-width:760px){.has-cel .ps-tx{font-size:calc(7cqw * var(--ts,1));max-width:78%}.has-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--ts,1))}.has-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--ts,1))}.has-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.has-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
 .pstrip-in:not(.has-cel) .ps-btn{font-size:2.2cqw}}
 /* Panel: texto encima de la franja y selector de ofertas */
 .ff-ov{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}
@@ -2910,7 +2910,7 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ff-sel-list small{display:block}
 .fbv-strip{grid-template-columns:minmax(0,1fr)}.fbv-strip .ps-view{border-radius:12px;width:100%}
 .fbv-strip.fbv-cel .pstrip-in{aspect-ratio:1080/480}
-.fbv-cel .ps-tx{font-size:7cqw;max-width:78%}.fbv-cel .ps-f-manuscrita .ps-tx{font-size:6.4cqw}.fbv-cel .ps-f-impacto .ps-tx{font-size:8cqw}.fbv-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.fbv-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
+.fbv-cel .ps-tx{font-size:calc(7cqw * var(--ts,1));max-width:78%}.fbv-cel .ps-f-manuscrita .ps-tx{font-size:calc(6.4cqw * var(--ts,1))}.fbv-cel .ps-f-impacto .ps-tx{font-size:calc(8cqw * var(--ts,1))}.fbv-cel .ps-btn{font-size:3.4cqw;padding:1.4cqw 3.6cqw}.fbv-cel .ps-ov{gap:2.6cqw;padding:0 6cqw}
 .fprev.full:has(.fbv-strip){grid-template-columns:minmax(0,1fr)}.fbv-strip.fbv-cel{max-width:240px}
 /* Botón de la franja ubicado a mano (arrastrado en el panel) */
 .ps-ov.ps-notx{background:none!important}
@@ -2927,3 +2927,10 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .ps-centro .ps-tx.ps-abs{max-width:70cqw}
 @media(max-width:760px){.has-cel .ps-tx.ps-abs{max-width:80cqw}}
 .fbv-cel .ps-tx.ps-abs{max-width:80cqw}
+.ps-btn{scale:var(--bs,1)}
+.ff-sz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ff-sz label{display:grid;gap:4px}.ff-sz output{font-weight:700;color:var(--tm,#6d28d9)}.ff-sz input[type=range]{width:100%;accent-color:var(--tm,#6d28d9)}
+.ps-f-gruesa .ps-tx{font-family:Montserrat,Inter,sans-serif;font-weight:900;letter-spacing:-.01em}
+.ps-f-limpia .ps-tx{font-family:Poppins,Inter,sans-serif;font-weight:700}
+.ps-f-marcador .ps-tx{font-family:"Permanent Marker",cursive;font-weight:400}
+.ps-f-retro .ps-tx{font-family:Lobster,cursive;font-weight:400}
+.ps-f-clasica .ps-tx{font-family:"Roboto Slab",Georgia,serif;font-weight:800}
