@@ -39,7 +39,7 @@ alter table public.comments enable row level security;
 -- Una promoción que el público puede ver.
 create or replace function public.deal_visible(did uuid) returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.deals d where d.id = did and d.status = 'pub' and (d.expires_on is null or d.expires_on >= current_date))
+  select exists (select 1 from public.deals d where d.id = did and d.status = 'pub' and (d.expires_on is null or d.expires_on >= (now() at time zone 'America/Bogota')::date))
 $$;
 
 -- Conteos de todas las promociones visibles.
@@ -53,7 +53,7 @@ language sql stable security definer set search_path = public as $$
     coalesce((select c.clicks from public.deal_clicks c where c.deal_id = d.id), 0),
     (select count(*) from public.comments m where m.deal_id = d.id and not m.hidden)
   from public.deals d
-  where d.status = 'pub' and (d.expires_on is null or d.expires_on >= current_date)
+  where d.status = 'pub' and (d.expires_on is null or d.expires_on >= (now() at time zone 'America/Bogota')::date)
 $$;
 
 -- Lo que este navegador ya marcó.
