@@ -1803,7 +1803,7 @@ if (db) {
       link: dest === 'url' ? $('ff-url').value.trim() : dest === 'sel' ? (fSel.length ? '#sel-' + fSel.join('_') : '') : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
   };
   let ovB = { bp: null, bm: null, tp: null, tm: null }; // posición del botón arrastrado en la vista previa (PC y celular)
-  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm, tp: ovB.tp, tm: ovB.tm });
+  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm, tp: ovB.tp, tm: ovB.tm, ts: +$('ff-ovts').value, bs: +$('ff-ovbs').value });
   // Arrastrar el botón dentro de la vista previa de la franja.
   $('ff-prev').addEventListener('click', e => { if (e.target.closest('.pstrip-in')) e.preventDefault(); });
   $('ff-prev').addEventListener('pointerdown', e => {
@@ -1828,10 +1828,12 @@ if (db) {
     if (fMode === 'full' && $('ff-place').value === 'strip') {
       const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc, ov = ovVal();
       // Las imágenes recién elegidas son blob:, que la franja no acepta: se arma con un link de relleno y se cambia por la imagen.
+      $('ff-ovts-o').textContent = ov.ts + '%'; $('ff-ovbs-o').textContent = ov.bs + '%';
       $('ff-bhint').hidden = !ov.b && !ov.t; $('ff-breset').hidden = !(ovB.bp || ovB.bm || ovB.tp || ovB.tm);
       const one = u => F.stripHTML(Object.assign({}, v, { kicker: '', body: F.overlayBody(ov), cta: ov.b, image_url: F.fullUrl('https://preview.invalid/img', '', true) })).split('https://preview.invalid/img').join(esc(u));
       const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + ' fbv-strip"><small>' + lbl + '</small>' + (u ? '<div class="ps-view">' + one(u) + '</div>' : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
       $('ff-prev').innerHTML = box('fbv-pc', 'Así se ve en PC', pc, 'Sube la imagen de PC para ver cómo queda') + box('fbv-cel', 'En celular' + (fFull.cel || !pc ? '' : ' (usa la de PC)'), cel, 'Vista en celular');
+      F.fitStrip($('ff-prev')); if (document.fonts) document.fonts.ready.then(() => F.fitStrip($('ff-prev')));
       return;
     }
     if (fMode === 'full') {
@@ -1852,7 +1854,7 @@ if (db) {
     fSel = isSel ? l.slice(5).split('_').filter(Boolean) : []; $('ff-sel-q').value = ''; $('ff-sel-l').hidden = true;
     $('ff-dest').value = isSel ? 'sel' : known ? l : 'url'; $('ff-url').value = known ? '' : l;
     const ov = F.overlayOf(f) || { t: '', f: 'moderna', c: '#ffffff', p: 'izq' };
-    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; ovB = { bp: ov.bp || null, bm: ov.bm || null, tp: ov.tp || null, tm: ov.tm || null }; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
+    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; ovB = { bp: ov.bp || null, bm: ov.bm || null, tp: ov.tp || null, tm: ov.tm || null }; $('ff-ovts').value = ov.ts || 100; $('ff-ovbs').value = ov.bs || 100; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
     $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
     const fx = F.fullOf(f);
@@ -1891,6 +1893,7 @@ if (db) {
       const r = fEdit ? await db.from('flyers').update(v).eq('id', fEdit) : await db.from('flyers').insert(v);
       if (r.error) { $('ff-err').textContent = humanError(r.error); return; }
       db.rpc('log_action', { msg: (fEdit ? 'Editó el banner “' : 'Creó el banner “') + v.title + '”' });
+      notifyLive('flyers'); // la tienda abierta se actualiza al instante
       toast(fEdit ? 'Banner actualizado' : 'Banner creado'); fill(null); await loadAll(); renderAdmin();
     } catch (er) { $('ff-err').textContent = humanError(er); }
     finally { $('ff-save').disabled = false; }
@@ -1919,7 +1922,7 @@ if (db) {
       const order = flys.slice(); [order[i], order[j]] = [order[j], order[i]];
       const res = await Promise.all(order.map((f, k) => f.position === k ? null : db.from('flyers').update({ position: k }).eq('id', f.id)).filter(Boolean));
       const bad = res.find(r => r.error); if (bad) toast(humanError(bad.error));
-      await loadAll(); renderAdmin();
+      notifyLive('flyers'); await loadAll(); renderAdmin();
     }
   });
 }

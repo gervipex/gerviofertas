@@ -71,32 +71,48 @@
     // La franja en la tienda: una sola imagen fija (PC o celular) que lleva a la promoción al tocarla.
   // El código dibujado en la imagen se puede tocar para copiarlo (zona invisible encima del código, en % de la imagen).
   // Texto con estilo encima de un banner de la franja: se guarda en body como "tx:{...}".
-  const OV_FONTS = [['moderna', 'Moderna'], ['redonda', 'Redonda'], ['elegante', 'Elegante'], ['manuscrita', 'Manuscrita'], ['impacto', 'Impacto']];
+  const OV_FONTS = [['moderna', 'Moderna'], ['gruesa', 'Gruesa'], ['limpia', 'Limpia'], ['redonda', 'Redonda'], ['impacto', 'Impacto'], ['clasica', 'Clásica'], ['elegante', 'Elegante'], ['manuscrita', 'Manuscrita'], ['retro', 'Retro'], ['marcador', 'Marcador']];
   const OV_COLORS = [['#ffffff', 'Blanco'], ['#111111', 'Negro'], ['#ffd23f', 'Amarillo'], ['#e8293f', 'Rojo'], ['#7c3aed', 'Morado']];
   const OV_POS = [['izq', 'Izquierda'], ['centro', 'Centro'], ['der', 'Derecha']];
   // bp / bm: dónde va el botón en PC y en celular (centro del botón, en % del banner). Sin eso, va debajo del texto.
   const ovPt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number' && n >= 0 && n <= 100) ? v.map(n => Math.round(n)) : null;
+  // ts / bs: tamaño de las letras y del botón en % (50 a 200; 100 = normal).
+  const ovSz = v => { v = Math.round(+v); return v >= 50 && v <= 200 && v !== 100 ? v : 100; };
   const overlayOf = f => {
     const b = (f && f.body) || ''; if (!b.startsWith('tx:')) return null;
     try {
       const o = JSON.parse(b.slice(3)), ok = (L, v) => L.some(x => x[0] === v) ? v : L[0][0];
-      const t = String(o.t || '').slice(0, 60).trim(), bp = ovPt(o.bp), bm = ovPt(o.bm), tp = ovPt(o.tp), tm = ovPt(o.tm); if (!t && !bp && !bm) return null;
-      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm, tp, tm };
+      const t = String(o.t || '').slice(0, 60).trim(), bp = ovPt(o.bp), bm = ovPt(o.bm), tp = ovPt(o.tp), tm = ovPt(o.tm); if (!t && !bp && !bm && !o.bs) return null;
+      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p), bp, bm, tp, tm, ts: ovSz(o.ts), bs: ovSz(o.bs) };
     } catch (e) { return null; }
   };
   const overlayBody = o => {
-    if (!o) return ''; const bp = ovPt(o.bp), bm = ovPt(o.bm), tp = o.t ? ovPt(o.tp) : null, tm = o.t ? ovPt(o.tm) : null; if (!o.t && !bp && !bm) return '';
-    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (bp) j.bp = bp; if (bm) j.bm = bm; if (tp) j.tp = tp; if (tm) j.tm = tm;
+    if (!o) return ''; const bp = ovPt(o.bp), bm = ovPt(o.bm), tp = o.t ? ovPt(o.tp) : null, tm = o.t ? ovPt(o.tm) : null; const ts = ovSz(o.ts), bs = ovSz(o.bs); if (!o.t && !bp && !bm && bs === 100) return '';
+    const j = { t: o.t || '', f: o.f, c: o.c, p: o.p }; if (ts !== 100 && o.t) j.ts = ts; if (bs !== 100) j.bs = bs; if (bp) j.bp = bp; if (bm) j.bm = bm; if (tp) j.tp = tp; if (tm) j.tm = tm;
     return 'tx:' + JSON.stringify(j);
   };
   const overlayHTML = f => {
     const o = overlayOf(f), b = (f && f.cta || '').trim(); if (!o && !b) return '';
     const o2 = o || { t: '', f: 'moderna', c: '#ffffff', p: 'centro' }, dark = o2.c === '#111111', free = o2.bp || o2.bm, tfree = o2.t && (o2.tp || o2.tm);
     const pt = q => q ? ' style="left:' + q[0] + '%;top:' + q[1] + '%"' : '';
+    // Si se movió el texto pero no el botón, el botón va debajo del texto.
+    const under = (q, d) => q ? [q[0], Math.min(88, q[1] + d)] : [50, 50];
     const tx = (cls, p1) => '<span class="ps-tx' + cls + '"' + pt(p1) + '>' + esc(o2.t) + '</span>';
     const btn = (cls, pt) => '<span class="ps-btn' + cls + '"' + (pt ? ' style="left:' + pt[0] + '%;top:' + pt[1] + '%"' : '') + '>' + esc(b) + ' →</span>';
-    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (tfree ? ' ps-tfree' : '') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + '" aria-hidden="true">' + (!o2.t ? '' : tfree ? tx(' ps-abs b-pc', o2.tp || [50, 50]) + tx(' ps-abs b-cel', o2.tm || o2.tp || [50, 50]) : tx('', null)) +
-      (!b ? '' : free ? btn(' ps-abs b-pc', o2.bp || [50, 50]) + btn(' ps-abs b-cel', o2.bm || o2.bp || [50, 50]) : btn('', null)) + '</span>';
+    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + (o2.t ? '' : ' ps-notx') + (tfree ? ' ps-tfree' : '') + (free ? ' ps-free' : '') + '" style="--ovc:' + o2.c + (o2.ts && o2.ts !== 100 ? ';--ts:' + o2.ts / 100 : '') + (o2.bs && o2.bs !== 100 ? ';--bs:' + o2.bs / 100 : '') + '" aria-hidden="true">' + (!o2.t ? '' : tfree ? tx(' ps-abs b-pc', o2.tp || [50, 50]) + tx(' ps-abs b-cel', o2.tm || o2.tp || [50, 50]) : tx('', null)) +
+      (!b ? '' : free || tfree ? btn(' ps-abs b-pc', o2.bp || under(o2.tp, 30)) + btn(' ps-abs b-cel', o2.bm || o2.bp || under(o2.tm || o2.tp, 26)) : btn('', null)) + '</span>';
+  };
+  // Que el texto y el botón ubicados a mano nunca queden cortados por el borde (cambian con la letra, el tamaño y la pantalla).
+  const fitStrip = root => {
+    for (const el of (root || document).querySelectorAll('.pstrip-in .ps-abs')) {
+      if (!el.offsetParent) continue;
+      el.style.translate = '';
+      const box = el.closest('.pstrip-in').getBoundingClientRect(), r = el.getBoundingClientRect(), m = box.width * 0.015;
+      let dx = 0, dy = 0;
+      if (r.left < box.left + m) dx = box.left + m - r.left; else if (r.right > box.right - m) dx = box.right - m - r.right;
+      if (r.top < box.top + m) dy = box.top + m - r.top; else if (r.bottom > box.bottom - m) dy = box.bottom - m - r.bottom;
+      if (dx || dy) el.style.translate = Math.round(dx) + 'px ' + Math.round(dy) + 'px';
+    }
   };
   const stripHTML = f => {
     const x = fullOf(f); if (!x) return '';
@@ -106,5 +122,5 @@
     return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '">' + pic(x, 'pstrip-bg', '', true) + '<a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + (S ? '' : overlayHTML(f)) + '</a>' +
       (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, STRIP, stripUntil, stripLive, bogotaToday, OV_FONTS, OV_COLORS, OV_POS, overlayOf, overlayBody };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, STRIP, stripUntil, stripLive, bogotaToday, OV_FONTS, OV_COLORS, OV_POS, overlayOf, overlayBody, fitStrip };
 })();
