@@ -2947,3 +2947,9 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .fbv-cel .ps-rz{scale:calc(1 / var(--tsm,var(--ts,1)))}
 .ps-rz::after{content:"";position:absolute;inset:-10px}
 .ps-btn{display:inline-flex;align-items:center;justify-content:center;gap:.3em;line-height:1;text-align:center}
+/* Editor de la franja: la vista previa queda fija arriba mientras bajas a los controles */
+.fprev.full:has(.fbv-strip){position:sticky;top:8px;z-index:4;background:var(--card);margin:-6px -8px 0;padding:8px;border-radius:12px;box-shadow:0 8px 18px -10px #0004}
+@media(max-width:820px){
+  .fprev.full:has(.fbv-strip){top:var(--side-h,62px);grid-template-columns:minmax(0,1fr) 38%;align-items:start}
+  .fprev.full:has(.fbv-strip) .fbv-cel{max-width:none}
+}
