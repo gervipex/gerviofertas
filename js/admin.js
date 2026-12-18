@@ -1802,6 +1802,9 @@ if (db) {
     return { kicker: $('ff-kick').value.trim(), title: $('ff-title').value.trim(), body: $('ff-body').value.trim(), cta: $('ff-cta').value.trim(),
       link: dest === 'url' ? $('ff-url').value.trim() : dest === 'sel' ? (fSel.length ? '#sel-' + fSel.join('_') : '') : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
   };
+  // En celular la barra del panel queda fija arriba: la vista previa de la franja se pega justo debajo.
+  const sideH = () => { const sd = document.querySelector('.side'); document.documentElement.style.setProperty('--side-h', (sd && getComputedStyle(sd).position === 'sticky' && innerWidth <= 820 ? sd.offsetHeight + 6 : 8) + 'px'); };
+  sideH(); addEventListener('resize', sideH);
   let ovB = { bp: null, bm: null, tp: null, tm: null }; // posición del botón arrastrado en la vista previa (PC y celular)
   const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim(), bp: ovB.bp, bm: ovB.bm, tp: ovB.tp, tm: ovB.tm, ts: +$('ff-ovts').value, tsm: +$('ff-ovtsm').value, bs: +$('ff-ovbs').value });
   // Arrastrar el botón dentro de la vista previa de la franja.
