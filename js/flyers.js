@@ -70,13 +70,31 @@
   };
     // La franja en la tienda: una sola imagen fija (PC o celular) que lleva a la promoción al tocarla.
   // El código dibujado en la imagen se puede tocar para copiarlo (zona invisible encima del código, en % de la imagen).
+  // Texto con estilo encima de un banner de la franja: se guarda en body como "tx:{...}".
+  const OV_FONTS = [['moderna', 'Moderna'], ['redonda', 'Redonda'], ['elegante', 'Elegante'], ['manuscrita', 'Manuscrita'], ['impacto', 'Impacto']];
+  const OV_COLORS = [['#ffffff', 'Blanco'], ['#111111', 'Negro'], ['#ffd23f', 'Amarillo'], ['#e8293f', 'Rojo'], ['#7c3aed', 'Morado']];
+  const OV_POS = [['izq', 'Izquierda'], ['centro', 'Centro'], ['der', 'Derecha']];
+  const overlayOf = f => {
+    const b = (f && f.body) || ''; if (!b.startsWith('tx:')) return null;
+    try {
+      const o = JSON.parse(b.slice(3)), ok = (L, v) => L.some(x => x[0] === v) ? v : L[0][0];
+      const t = String(o.t || '').slice(0, 60).trim(); if (!t) return null;
+      return { t, f: ok(OV_FONTS, o.f), c: ok(OV_COLORS, o.c), p: ok(OV_POS, o.p) };
+    } catch (e) { return null; }
+  };
+  const overlayBody = o => o && o.t ? 'tx:' + JSON.stringify({ t: o.t, f: o.f, c: o.c, p: o.p }) : '';
+  const overlayHTML = f => {
+    const o = overlayOf(f), b = (f && f.cta || '').trim(); if (!o && !b) return '';
+    const o2 = o || { t: '', f: 'moderna', c: '#ffffff', p: 'centro' }, dark = o2.c === '#111111';
+    return '<span class="ps-ov ps-' + o2.p + ' ps-f-' + o2.f + (dark ? ' ps-dark' : '') + '" style="--ovc:' + o2.c + '" aria-hidden="true">' + (o ? '<span class="ps-tx">' + esc(o.t) + '</span>' : '') + (b ? '<span class="ps-btn">' + esc(b) + ' →</span>' : '') + '</span>';
+  };
   const stripHTML = f => {
     const x = fullOf(f); if (!x) return '';
     const link = safeLink(f.link) || '#ofertas', ext = /^https:/i.test(link), code = /^[A-Z0-9-]{2,30}$/.test(f.kicker || '') ? f.kicker : '';
     const S = code && Object.values(PROMO_STRIPS).find(p => p.code === code && p.pc === x.pc);
     const hot = (k, r) => '<button type="button" class="pstrip-hot h-' + k + '" data-scopy="' + esc(code) + '" style="left:' + r[0] + '%;top:' + r[1] + '%;width:' + r[2] + '%;height:' + r[3] + '%" aria-label="Copiar el código ' + esc(code) + '" title="Toca para copiar ' + esc(code) + '"><span class="ph-ok" aria-hidden="true">✓ Copiado</span></button>';
-    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '">' + pic(x, 'pstrip-bg', '', true) + '<a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + '</a>' +
+    return '<div class="pstrip-in' + (x.cel ? ' has-cel' : '') + '">' + pic(x, 'pstrip-bg', '', true) + '<a class="pstrip-a" href="' + esc(link) + '"' + (ext ? ' target="_blank" rel="noopener"' : ' data-flink="' + esc(link) + '"') + '>' + pic(x, 'pstrip-pic', f.title || 'Promoción', false) + (S ? '' : overlayHTML(f)) + '</a>' +
       (S ? hot('pc', S.hot.pc) + (x.cel ? hot('cel', S.hot.cel) : '') : '') + '</div>';
   };
-  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, STRIP, stripUntil, stripLive, bogotaToday };
+  window.FLY = { ART, ARTS, THEMES, DEFAULTS, slide, safeLink, FULL, fullOf, fullUrl, fullSlide, isStrip, PROMO_STRIPS, stripHTML, STRIP, stripUntil, stripLive, bogotaToday, OV_FONTS, OV_COLORS, OV_POS, overlayOf, overlayBody };
 })();

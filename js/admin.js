@@ -1694,11 +1694,28 @@ if (db) {
 /* ---------- Flyers ---------- */
 {
   const F = window.FLY;
-  const DEST = [['#ofertas', 'Todas las ofertas'], ['#top', 'Las más populares'], ['#exp', 'Las que vencen pronto'], ['#enviar', 'Enviar promoción']].concat(Object.values(F.PROMO_STRIPS).map(S => ['#banco-' + S.code, 'Promociones con código ' + S.code])).concat(window.CZ.CATS.map(c => ['#cat-' + c[0], 'Categoría: ' + c[1]])).concat([['url', 'Otro link (https://...)'], ['', 'Sin botón']]);
+  const DEST = [['#ofertas', 'Todas las ofertas'], ['#top', 'Las más populares'], ['#exp', 'Las que vencen pronto'], ['#enviar', 'Enviar promoción']].concat(Object.values(F.PROMO_STRIPS).map(S => ['#banco-' + S.code, 'Promociones con código ' + S.code])).concat(window.CZ.CATS.map(c => ['#cat-' + c[0], 'Categoría: ' + c[1]])).concat([['sel', 'Ofertas que yo elija'], ['url', 'Otro link (https://...)'], ['', 'Sin botón']]);
   $('ff-dest').innerHTML = DEST.map(d => '<option value="' + d[0] + '">' + d[1] + '</option>').join('');
   $('ff-theme').innerHTML = F.THEMES.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
   $('ff-art').innerHTML = F.ARTS.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
+  for (const [id, L] of [['ff-ovf', F.OV_FONTS], ['ff-ovc', F.OV_COLORS], ['ff-ovp', F.OV_POS]]) $(id).innerHTML = L.map(t => '<option value="' + t[0] + '">' + t[1] + '</option>').join('');
   let fEdit = null, fImg = '', fMode = 'design';
+  // "Ofertas que yo elija": hasta 15 ofertas; el link queda como #sel-<id>_<id> (ids sin guiones).
+  const SEL_MAX = 15, hexId = id => String(id).replace(/-/g, '');
+  let fSel = [];
+  const selPaint = () => {
+    const q = $('ff-sel-q').value.trim().toLowerCase(), L = deals.filter(d => d.status === 'pub' && window.CZ.live(d));
+    const pick = L.filter(d => fSel.includes(hexId(d.id))), rest = L.filter(d => !fSel.includes(hexId(d.id)) && (!q || (d.title + ' ' + (d.store || '')).toLowerCase().includes(q)));
+    $('ff-sel-n').textContent = fSel.length + ' de ' + SEL_MAX + (fSel.length ? ' elegidas' : '');
+    $('ff-sel-list').innerHTML = pick.concat(rest.slice(0, 60)).map(d => { const on = fSel.includes(hexId(d.id)); return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" data-fsel="' + hexId(d.id) + '"' + (on ? ' checked' : '') + '>' + (d.image_url ? '<img src="' + esc(d.image_url) + '" alt="" loading="lazy">' : '<span class="ph"></span>') + '<span>' + esc(d.title) + '<small>' + esc(d.store || '') + '</small></span></label>'; }).join('') || '<small>No hay ofertas publicadas que coincidan.</small>';
+  };
+  $('ff-sel-q').addEventListener('input', e => { e.stopPropagation(); selPaint(); });
+  $('ff-sel-list').addEventListener('change', e => {
+    e.stopPropagation(); const c = e.target.closest('[data-fsel]'); if (!c) return;
+    const id = c.dataset.fsel;
+    if (c.checked) { if (fSel.length >= SEL_MAX) { c.checked = false; return toast('Máximo ' + SEL_MAX + ' ofertas por banner.'); } fSel.push(id); } else fSel = fSel.filter(x => x !== id);
+    selPaint(); preview();
+  });
   // Banner de imagen completa: una imagen para PC (obligatoria) y otra para celular (opcional).
   const fFull = { pc: null, cel: null }; // { file?, url, w?, h? }
   const FULL_KIND = { pc: { min: 1000, name: 'PC' }, cel: { min: 600, name: 'celular' } };
@@ -1751,7 +1768,8 @@ if (db) {
     c.font = '500 ' + Math.round(Math.min(h * 0.07, w * 0.025)) + 'px system-ui,sans-serif'; c.fillStyle = '#ffffffcc'; c.fillText('Pon los textos y el botón dentro de la línea punteada', w / 2, h / 2 + h * 0.1);
     cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'plantilla-banner-' + k + '-' + w + 'x' + h + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   };
-  $('ff-place').addEventListener('change', fSizeTxt);
+  $('ff-place').addEventListener('change', () => { fSizeTxt(); ovShow(); });
+  const ovShow = () => { $('ff-ov').hidden = !(fMode === 'full' && $('ff-place').value === 'strip'); };
   $('ff-tpl-pc').addEventListener('click', () => fdTpl('pc')); $('ff-tpl-cel').addEventListener('click', () => fdTpl('cel'));
   const setFMode = m => {
     fMode = m;
@@ -1761,7 +1779,7 @@ if (db) {
     $('ff-full').hidden = m !== 'full';
     $('ff-title-t').innerHTML = m === 'full' ? 'Nombre del banner <small>no sale en la imagen: te sirve para ubicarlo y lo leen los lectores de pantalla</small>' : 'Título';
     $('ff-dest-t').textContent = m === 'full' ? 'Al tocar el banner lleva a' : 'El botón lleva a';
-    preview();
+    ovShow(); preview();
   };
   document.querySelector('.ffmode').addEventListener('click', e => { const b = e.target.closest('[data-fmode]'); if (b && b.dataset.fmode !== fMode) setFMode(b.dataset.fmode); });
   // Sube la imagen del banner sin achicarla de más (máx. el ancho ideal) y por debajo del límite de 2 MB del almacenamiento.
@@ -1782,11 +1800,21 @@ if (db) {
   const formVal = () => {
     const dest = $('ff-dest').value;
     return { kicker: $('ff-kick').value.trim(), title: $('ff-title').value.trim(), body: $('ff-body').value.trim(), cta: $('ff-cta').value.trim(),
-      link: dest === 'url' ? $('ff-url').value.trim() : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
+      link: dest === 'url' ? $('ff-url').value.trim() : dest === 'sel' ? (fSel.length ? '#sel-' + fSel.join('_') : '') : dest, theme: $('ff-theme').value, art: $('ff-art').value, active: $('ff-active').checked };
   };
+  const ovVal = () => ({ t: $('ff-ovt').value.trim(), f: $('ff-ovf').value, c: $('ff-ovc').value, p: $('ff-ovp').value, b: $('ff-ovb').value.trim() });
   const preview = () => {
     $('ff-url-l').hidden = $('ff-dest').value !== 'url';
+    const selOn = $('ff-dest').value === 'sel', wasOff = $('ff-sel-l').hidden; $('ff-sel-l').hidden = !selOn; if (selOn && wasOff) selPaint();
     $('ff-prev').classList.toggle('full', fMode === 'full');
+    if (fMode === 'full' && $('ff-place').value === 'strip') {
+      const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc, ov = ovVal();
+      // Las imágenes recién elegidas son blob:, que la franja no acepta: se arma con un link de relleno y se cambia por la imagen.
+      const one = u => F.stripHTML(Object.assign({}, v, { kicker: '', body: F.overlayBody(ov), cta: ov.b, image_url: F.fullUrl('https://preview.invalid/img', '', true) })).split('https://preview.invalid/img').join(esc(u));
+      const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + ' fbv-strip"><small>' + lbl + '</small>' + (u ? '<div class="ps-view">' + one(u) + '</div>' : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
+      $('ff-prev').innerHTML = box('fbv-pc', 'Así se ve en PC', pc, 'Sube la imagen de PC para ver cómo queda') + box('fbv-cel', 'En celular' + (fFull.cel || !pc ? '' : ' (usa la de PC)'), cel, 'Vista en celular');
+      return;
+    }
     if (fMode === 'full') {
       const v = formVal(), pc = fFull.pc && fFull.pc.url, cel = (fFull.cel && fFull.cel.url) || pc;
       const box = (cls, lbl, u, empty) => '<div class="fbv ' + cls + '"><small>' + lbl + '</small>' + (u ? F.fullSlide(v, { pc: u, cel: '' }, 1) : '<div class="fbv-empty">' + empty + '</div>') + '</div>';
@@ -1801,8 +1829,11 @@ if (db) {
     fEdit = f ? f.id : null; fImg = (f && f.image_url) || '';
     $('ff-h').textContent = f ? 'Editar banner' : 'Nuevo banner';
     $('ff-kick').value = f ? f.kicker : ''; $('ff-title').value = f ? f.title : ''; $('ff-body').value = f ? f.body : ''; $('ff-cta').value = f ? f.cta : 'Ver ofertas';
-    const l = f ? f.link : '#ofertas', known = DEST.some(d => d[0] === l && d[0] !== 'url');
-    $('ff-dest').value = known ? l : 'url'; $('ff-url').value = known ? '' : l;
+    const l = f ? f.link : '#ofertas', isSel = /^#sel-/.test(l), known = isSel || DEST.some(d => d[0] === l && d[0] !== 'url');
+    fSel = isSel ? l.slice(5).split('_').filter(Boolean) : []; $('ff-sel-q').value = ''; $('ff-sel-l').hidden = true;
+    $('ff-dest').value = isSel ? 'sel' : known ? l : 'url'; $('ff-url').value = known ? '' : l;
+    const ov = F.overlayOf(f) || { t: '', f: 'moderna', c: '#ffffff', p: 'izq' };
+    $('ff-ovt').value = ov.t; $('ff-ovf').value = ov.f; $('ff-ovc').value = ov.c; $('ff-ovp').value = ov.p; $('ff-ovb').value = f && F.isStrip(f) ? f.cta : '';
     $('ff-theme').value = f ? f.theme : 'morado'; $('ff-art').value = f ? f.art : 'regalo';
     $('ff-active').checked = f ? f.active : true; $('ff-img').value = ''; $('ff-imgurl').value = ''; $('ff-rmimg').checked = false; $('ff-rmimg-l').hidden = !fImg; $('ff-err').textContent = '';
     const fx = F.fullOf(f);
@@ -1821,12 +1852,15 @@ if (db) {
     if (v.title.length < 2) return ($('ff-err').textContent = fMode === 'full' ? 'Ponle un nombre al banner (mínimo 2 letras).' : 'Escribe el título.');
     if (fMode === 'full' && !fFull.pc) return ($('ff-err').textContent = 'Sube la imagen para PC: es la única obligatoria.');
     if ($('ff-dest').value === 'url' && !/^https:\/\/\S+\.\S+/i.test(v.link)) return ($('ff-err').textContent = 'El link debe empezar por https://');
+    if ($('ff-dest').value === 'sel' && !fSel.length) return ($('ff-err').textContent = 'Elige al menos una oferta para el banner.');
     $('ff-save').disabled = true;
     try {
       if (fMode === 'full') {
         const up = async (k, w) => { const x = fFull[k]; if (!x) return ''; if (x.file) { if (!x.up) x.up = await uploadBanner(x.file, w); return x.up; } return x.url; };
         const pc = await up('pc', F.FULL.pc[0]), cel = await up('cel', F.FULL.cel[0]);
-        Object.assign(v, { kicker: v.link.startsWith('#banco-') ? v.link.slice(7) : '', body: (fEdit && (flys.find(f => f.id === fEdit) || {}).body) || '', cta: '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
+        const strip = $('ff-place').value === 'strip', ov = ovVal(), oldBody = (fEdit && (flys.find(f => f.id === fEdit) || {}).body) || '';
+        Object.assign(v, { kicker: v.link.startsWith('#banco-') ? v.link.slice(7) : '', body: strip ? (oldBody.startsWith('hasta:') ? oldBody : F.overlayBody(ov)) : (oldBody.startsWith('tx:') ? '' : oldBody), cta: strip ? ov.b : '', theme: 'noche', art: '', image_url: F.fullUrl(pc, cel, $('ff-place').value === 'strip') });
+        if (v.body.length > 180) { $('ff-err').textContent = 'El texto encima de la imagen es muy largo. Acórtalo un poco.'; return; }
         if (v.image_url.length > 1000) { $('ff-err').textContent = 'Los links de las imágenes son muy largos. Vuelve a subirlas desde tu equipo.'; return; }
       } else {
       const file = $('ff-img').files[0];
