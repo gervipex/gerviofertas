@@ -730,3 +730,6 @@ alter table public.deals add constraint deals_subcat_check check (subcat is null
 
 -- Oferta solo Prime (ver supabase/prime.sql).
 alter table public.deals add column if not exists prime_only boolean not null default false;
+
+-- Envío por casillero (ver supabase/casillero.sql).
+alter table public.deals add column if not exists casillero boolean not null default false;

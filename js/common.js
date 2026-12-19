@@ -538,7 +538,7 @@
     const dropped = [];
     // Si la base todavía limita el título a 120 letras, lo recorta y avisa.
     if (r.error && /title/i.test(r.error.message || '') && /check/i.test(r.error.message || '') && (x.title || '').length > 120) { x.title = x.title.slice(0, 120).trim(); r = await fn(x); dropped.push('title'); }
-    const opt = ['prime_only', 'flash', 'subcat', 'images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
+    const opt = ['casillero', 'prime_only', 'flash', 'subcat', 'images', 'coupon', 'bank', 'ship_cost', 'hide', 'code_off', 'code_type', 'shipping', 'store'];
     for (let i = 0; i < opt.length; i++) { if (!(r.error && noStoreCol(r.error))) break; const m = r.error.message || ''; const k = opt.find(k => k in x && new RegExp('\\b' + k + '\\b').test(m)) || opt.find(k => k in x); if (!k) break; delete x[k]; dropped.push(k); r = await fn(x); }
     r.dropped = dropped; return r;
   };
@@ -610,7 +610,7 @@
     if (h.was) x.price_was = null;
     if (h.now) { x.price_now = null; x._code = false; x._cup = false; }
     if (h.off) x._hoff = true;
-    if (h.ship) { x.shipping = ''; x.ship_cost = null; }
+    if (h.ship) { x.shipping = ''; x.ship_cost = null; x.casillero = false; }
     if (h.meta) x._hmeta = true;
     if (h.exp) x._hexp = true;
     if (h.desc) x.description = '';

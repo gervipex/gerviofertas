@@ -20,6 +20,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `supabase/tiendas.sql` | Campo "Tienda" en cada promoción. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/descripcion.sql` | Descripciones de hasta 2000 caracteres. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/envio.sql` | Tipo de envío (gratis con Prime, gratis, con costo). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
+| `supabase/casillero.sql` | Marca «Envío por casillero» para productos que Amazon no envía directo a Colombia. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/codigo-historias.sql` | Descuento del código (precio final) y registro de historias compartidas. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/categorias.sql` | Categorías nuevas (cuidado capilar, facial, manos, maquillaje, mascotas y más). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/subcategorias.sql` | Subcategorías (Moda › Ropa deportiva, Hogar › Cocina…). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
