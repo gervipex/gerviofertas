@@ -3012,8 +3012,12 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 }
 
 /* Tarjeta: debajo del código, una línea discreta para comentar si el código no sirvió. */
-.dc-cl:has(.dc-ko){flex-wrap:wrap}
+.dc-cl:has(.dc-ko){flex-wrap:wrap;row-gap:0}
 .dc-cl:has(.dc-ko) .cupon{flex:1 1 0}
+.dc-cl:has(.dc-ko) .howq{width:28px;height:28px}
 .dc-cl .dc-ko{display:block;flex-basis:100%;width:100%;margin:5px 0 0;padding:0;border:0;background:none;color:var(--mute);font-size:11.5px;font-weight:500;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .dc-ko u{color:var(--ink);font-weight:700;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:2px}
 .dc-ko:hover u{text-decoration-color:currentColor}
+/* Las tarjetas sin código guardan el mismo espacio, para que «Ir a la oferta» quede a la misma altura en toda la fila. */
+.dc-cl .dc-ko-x{visibility:hidden;pointer-events:none}
+.listv .dc-cl .dc-ko-x{display:none}
