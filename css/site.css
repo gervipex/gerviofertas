@@ -661,7 +661,7 @@ input.need{outline:3px solid #ffb020;outline-offset:2px;animation:impneed 1s eas
 .pd-dsec{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
 .pd-dsec h3{font:700 15px/1.2 "Space Grotesk",sans-serif;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
 .pd-dsec .pd-desc{background:none;padding:0;font-size:15px;line-height:1.55}
-.pd-desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden}
+.pd-desc.clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;overflow:hidden;height:calc(5lh);min-height:calc(5 * 1.55em)}
 .pd-more{justify-self:start;border:0;background:none;color:var(--hot);font:700 14px Inter,sans-serif;padding:4px 0;cursor:pointer}
 .pd-more:hover{text-decoration:underline}
 .pd-more[hidden]{display:none}
