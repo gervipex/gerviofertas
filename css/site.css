@@ -228,6 +228,11 @@ dialog::backdrop{background:#0008}
 .seen{color:var(--mute)}
 .works{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;font-size:13px;line-height:1.25;color:var(--mute)}
 .works b.good{color:var(--ok)}.works b.bad{color:var(--hot)}
+/* Al tocar 👎: pide un comentario para revisar el código */
+.wk-c{display:grid;gap:4px;margin-top:6px;padding:10px 12px;border-radius:12px;background:light-dark(#fdeaec,#3a1620);border:1px solid var(--hot);font-size:13px;line-height:1.35;color:var(--ink);animation:wkin .25s ease}
+.wk-bb{justify-self:start;margin-top:4px;border:0;border-radius:999px;background:var(--hot);color:#fff;font:700 13px Inter,sans-serif;padding:8px 14px;min-height:36px;cursor:pointer}
+@keyframes wkin{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.wk-c{animation:none}}
 .vote{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;min-height:40px;padding:0 9px;white-space:nowrap;font-size:14px;font-weight:600}
 .vote[aria-pressed=true]{background:light-dark(#e7f6ee,#123222);border-color:var(--ok)}
 .vote[data-act=ko][aria-pressed=true]{background:light-dark(#fdeaec,#3a1620);border-color:var(--hot)}
