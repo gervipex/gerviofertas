@@ -1457,7 +1457,7 @@ const igpMarks = {
   resetPosts: async ids => { ids.forEach(id => igPosted.delete(id)); if (igpOk && ids.length) await db.from('ig_posts').delete().in('deal_id', ids); }
 };
 $('ig-post').addEventListener('click', () => { if (window.IG && window.IG.autoPost) window.IG.autoPost(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ stats: dstats }, igpMarks)); });
-$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks, igpMarks)); });
+$('ig-batch').addEventListener('click', async () => { if (!window.IG) return; await igMigrate(); window.IG.batch(deals.filter(d => d.status === 'pub' && live(d)), settings, Object.assign({ shared: () => igShared, ok: igOk, stats: dstats, history: window.igRows || [] }, igMarks, igpMarks)); });
 // Estilo del aviso después de publicar: sale de Apariencia (a, b o c).
 const igoV = () => TH.clean(TH.split(themeSaved || TH.cached() || localTheme()).panel || {}).notice;
 const IGI = {

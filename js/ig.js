@@ -538,6 +538,8 @@
   }
   const fileName = () => 'gerviofertas-' + String(deal.title || 'oferta').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + st.fmt + '.png';
   const toBlob = cv => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/png'); } catch (e) { no(e); } });
+  // Publicaciones en JPG: es el formato que Instagram acepta para el Feed (con PNG algunos celulares no muestran esa opción).
+  const toJpg = cv => new Promise((ok, no) => { try { cv.toBlob(b => b ? ok(b) : no(new Error('blob')), 'image/jpeg', .92); } catch (e) { no(e); } });
   const saveBlob = (b, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   async function download() {
     try { saveBlob(ready || await toBlob($('ig-cv')), fileName()); toast('Imagen descargada'); }
@@ -651,7 +653,7 @@
     $('igp-dots').innerHTML = cvs.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('');
     if (!$('igp-tx').dataset.edited) $('igp-tx').value = postCaption(PG.list, P.title.trim());
     $('igp-note').textContent = cvs.length + ' imágenes de 1080×1350 px. Desliza para verlas.' + (cvs.missing ? ' ' + cvs.missing + (cvs.missing === 1 ? ' foto no cargó' : ' fotos no cargaron') + ' y se usa un ícono.' : '');
-    try { const bl = await Promise.all(cvs.map(toBlob)); if (n !== PG.n) return; const t0 = Date.now() - bl.length * 1000; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.png', { type: 'image/png', lastModified: t0 + i * 1000 })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
+    try { const bl = await Promise.all(cvs.map(cv => toJpg(cv))); if (n !== PG.n) return; const t0 = Date.now() - bl.length * 1000; PG.files = bl.map((b, i) => new File([b], 'gerviofertas-publicacion-' + String(i + 1).padStart(2, '0') + '.jpg', { type: 'image/jpeg', lastModified: t0 + i * 1000 })); sh.disabled = false; sh.textContent = '📤 Compartir en Instagram'; }
     catch (e) { sh.textContent = 'Alguna foto no permite compartir'; }
   }
   // Algunos celulares le pasan las imágenes a Instagram al revés. Si pasa, se invierte el orden una vez y queda guardado.
@@ -722,9 +724,9 @@
   /* ---------- historias en lote ---------- */
   const DONE_KEY = 'ofx-ig-done';
   const localDone = () => { try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); } catch (e) { return new Set(); } };
-  const doneSet = () => { const s = new Set(localDone()); if (B.opts && B.opts.shared) for (const id of B.opts.shared) s.add(id); return s; };
-  const markDone = id => { if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
-  const unmark = id => { if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
+  const doneSet = () => { const s = new Set(localDone()); const sh = B.opts && B.opts.shared; for (const id of (typeof sh === 'function' ? sh() : sh) || []) s.add(id); for (const id of B.now || []) s.add(id); return s; };
+  const markDone = id => { (B.now = B.now || new Set()).add(id); if (B.opts && B.opts.mark) B.opts.mark(id); if (!(B.opts && B.opts.ok)) { const s = localDone(); s.add(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} } };
+  const unmark = id => { if (B.now) B.now.delete(id); if (B.opts && B.opts.unmark) B.opts.unmark(id); const s = localDone(); s.delete(id); try { localStorage.setItem(DONE_KEY, JSON.stringify([...s])); } catch (e) {} };
   let B = { list: [], all: [], i: 0, sets: {}, blob: null, real: true, opts: null, showAll: false, sort: 'hot', top: 5, flt: 'all', q: '', sel: null, skip: new Set() };
   // Puntaje "candente": descuento, ahorro en dólares, clics, me gusta, código, envío, novedad y urgencia.
   const SORTS = [['hot', '🔥 Más candentes'], ['off', '💸 Mayor descuento'], ['save', '💰 Más ahorro'], ['clicks', '👆 Más clics'], ['new', '🆕 Más recientes']];
