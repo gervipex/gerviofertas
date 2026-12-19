@@ -666,6 +666,11 @@ const BK_IC = '<span class="bk-bank" aria-hidden="true"><svg viewBox="0 0 24 24"
   // Marcas de la promoción en una sola fila de botones: Oferta flash ⚡, Solo Prime y Envío por casillero 📮.
   // Cada una se enciende con un toque y sale con su sello en la tienda, la ficha e Instagram.
   row.insertAdjacentHTML('afterend', '<div class="mk-row" id="a-marks" role="group" aria-label="Marcas de la promoción"><span class="mk-l">Marcar como</span><label class="mk mk-fl" title="Oferta flash: dura poco. Sale con el rayo en la tienda y en Instagram."><input type="checkbox" id="a-flash"><span class="mk-ic" aria-hidden="true"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg></span><span>Flash</span></label><label class="mk mk-pr" title="El precio de oferta es solo para miembros Prime."><input type="checkbox" id="a-prime"><span class="mk-ic" aria-hidden="true"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg></span><span>Solo Prime</span></label><label class="mk mk-cas" title="Envío por casillero: Amazon no lo envía directo a Colombia."><input type="checkbox" id="a-cas"><span class="mk-ic" aria-hidden="true">📮</span><span>Casillero</span></label></div>');
+  // En computador la fila va debajo de «Importar desde un enlace», al lado de la imagen, para no dejar ese espacio vacío.
+  // En celular se queda en su lugar, debajo del link de la promoción.
+  const mkHome = $('a-marks').nextElementSibling, mkWide = matchMedia('(min-width:700px)');
+  const mkPlace = () => { const pick = $('fa').querySelector('.imgpick'); if (mkWide.matches && pick) pick.after($('a-marks')); else mkHome.before($('a-marks')); $('fa').classList.toggle('mk-side', mkWide.matches && !!pick); };
+  mkPlace(); mkWide.addEventListener('change', mkPlace);
 })();
 let bankSel = BANKS[0], bankCards = ['Tarjetas Bancolombia', 'Tarjeta Nequi'];
 const BANK_CARDS = { Bancolombia: ['Tarjetas Bancolombia', 'Tarjeta Nequi'], Davivienda: ['Tarjetas Davivienda', 'Daviplata'], Daviplata: ['Tarjeta Daviplata'] };

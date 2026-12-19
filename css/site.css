@@ -2991,3 +2991,14 @@ svg.pchk .pchk-m{stroke:#0a3d91}
  .mk{justify-content:center;padding:7px 6px;gap:4px;font-size:12.5px!important;white-space:nowrap}
  .mk:has(input:checked)::after{display:none}
 }
+/* Computador: la fila de marcas queda debajo de «Importar desde un enlace», y la imagen ocupa el alto de las dos. */
+@media(min-width:700px){
+ #fa.mk-side #imp{grid-column:1/4;height:auto!important}
+ #fa.mk-side .imgpick{grid-column:4/7;grid-row:span 2}
+ #fa.mk-side #a-marks{order:1;grid-column:1/4;align-self:stretch;align-content:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff)}
+}
+@media(min-width:700px){
+ #fa.mk-side #a-marks{display:grid;grid-template-columns:1fr;gap:6px;align-content:start}
+ #fa.mk-side .mk{justify-content:flex-start;padding:6px 12px}
+ #fa.mk-side .mk:has(input:checked)::after{margin-left:auto}
+}
