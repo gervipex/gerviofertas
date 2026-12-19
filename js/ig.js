@@ -191,6 +191,7 @@
     const out = [], ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), dl = d._hexp ? null : CZ.daysLeft(d.expires_on), cup = CZ.cupOf ? CZ.cupOf(d) : null;
     if (d.prime_only) out.push(['⭐', 'Precio solo con Prime']);
     if (ship) out.push([d.shipping === 'costo' ? '📦' : '🚚', ship]);
+    if (d.casillero) out.push(['📮', 'Llega por casillero']);
     if (dl !== null && dl >= 0 && dl <= 7) out.push(['⏰', dl === 0 ? 'Termina hoy' : dl === 1 ? 'Termina mañana' : 'Termina en ' + dl + ' días']);
     if (cup) out.push(['✂️', cup.off ? 'Cupón −' + CZ.cupTxt(cup) + ' en Amazon' : 'Aplica el cupón en Amazon']);
     return out;
@@ -466,7 +467,7 @@
       const d = CZ.showDeal(d0), I = info(d); let t = String(d.title || '').replace(/\s+/g, ' ').trim(); if (t.length > 70) t = t.slice(0, 68).replace(/[\s,.;:-]+\S*$/, '') + '…';
       L.push((N[i] || (i + 1) + '.') + ' ' + t);
       const bits = []; if (I.now) bits.push('💰 ' + I.now + (rate ? ' COP' : '') + (I.was ? ' (antes ' + I.was + ')' : '')); if (I.off > 0) bits.push('-' + I.off + '%'); if (bits.length) L.push('    ' + bits.join(' · '));
-      if (d.code) L.push('    🎟️ Código: ' + d.code); if (d.prime_only) L.push('    ⭐ Solo Prime');
+      if (d.code) L.push('    🎟️ Código: ' + d.code); if (d.prime_only) L.push('    ⭐ Solo Prime'); if (d.casillero) L.push('    📮 Por casillero');
     });
     L.push('', '🔗 Los links de todas están en la bio: ' + location.host + location.pathname.replace(/admin(\.html)?\/?$/, ''), '');
     const cats = [...new Set(list.map(d => CZ.catName ? CZ.catName(d.category) : '').filter(Boolean))].slice(0, 3).map(n => '#' + n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''));
@@ -485,6 +486,7 @@
     if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (window.CZ.withTxt(d) ? ' ' + window.CZ.withTxt(d) : ''));
     if (d.code) L.push('🎟️ Código: ' + d.code);
     if (ship) L.push('🚚 ' + ship);
+    if (d.casillero) L.push('📮 Envío por casillero: Amazon no lo envía directo a Colombia');
     const dl = d._hexp ? null : CZ.daysLeft(d.expires_on); if (dl !== null && dl >= 0 && dl <= 7) L.push('⏰ ' + (dl === 0 ? '¡Termina hoy!' : 'Termina en ' + dl + (dl === 1 ? ' día' : ' días')));
     L.push(''); L.push('👉 ' + theLink(d)); L.push('');
     L.push('#gerviofertas #ofertas #descuentos #' + String(d._hmeta ? 'compras' : d.store || 'Amazon').toLowerCase().replace(/[^a-z0-9]/g, '') + ' #promociones #colombia');
@@ -788,7 +790,7 @@
     return dl;
   }
   /* ---------- Lista para elegir: tableros, filtros y tarjetas ---------- */
-  const FLT = [['all', 'Todas', () => true], ['flash', '⚡ Flash', d => !!d.flash], ['prime', '⭐ Solo Prime', d => !!d.prime_only], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
+  const FLT = [['all', 'Todas', () => true], ['flash', '⚡ Flash', d => !!d.flash], ['prime', '⭐ Solo Prime', d => !!d.prime_only], ['code', '🎟️ Con código', (d) => !!d.code], ['big', '💸 -50% o más', (d, h) => h.p >= 50], ['free', '🚚 Envío gratis', d => d.shipping === 'prime' || d.shipping === 'gratis'], ['cas', '📮 Casillero', d => !!d.casillero], ['soon', '⏰ Se acaban', d => { const n = CZ.daysLeft(d.expires_on); return n !== null && n >= 0 && n <= 3; }], ['new', '🆕 Nuevas', (d, h) => h.age <= 2]];
   const pfmt = v => { const r = B.sets && B.sets.currency !== 'usd' ? (rate || Number(B.sets.cop_rate) || 0) : 0; return r ? CZ.cop(v, r) : CZ.money(v); };
   const pool = () => { const done = doneSet(); return B.showAll ? B.all : B.all.filter(d => !done.has(d.id)); };
   const visibleRows = () => {

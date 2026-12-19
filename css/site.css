@@ -2953,3 +2953,19 @@ svg.pchk .pchk-m{stroke:#0a3d91}
   .fprev.full:has(.fbv-strip){top:var(--side-h,62px);grid-template-columns:minmax(0,1fr) 38%;align-items:start}
   .fprev.full:has(.fbv-strip) .fbv-cel{max-width:none}
 }
+
+/* Envío por casillero 📮: sello verde azulado, mismo tamaño que «Flash» y «Solo Prime». La ficha explica cómo comprarlo. */
+.dc-cas,.pc-cas{display:inline-flex;align-items:center;gap:3px;font-weight:800;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:6px;color:#fff;background:linear-gradient(100deg,#0f5f59,#0f766e 55%,#14b8a6);box-shadow:0 2px 8px #0f766e55;white-space:nowrap}
+.pc-cas{font-size:11px;padding:3px 7px;border-radius:999px;box-shadow:none}
+.pd-cas{width:100%;margin:2px 0 6px;border:1px solid color-mix(in srgb,#0f766e 40%,var(--line));border-radius:min(var(--tr,10px),14px);background:color-mix(in srgb,#14b8a6 9%,var(--card,#fff));font-size:13.5px}
+.pd-cas summary{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none}
+.pd-cas summary::-webkit-details-marker{display:none}
+.pd-cas summary b{color:light-dark(#0f5f59,#5eead4)}
+.pd-cas-ic{font-size:17px;line-height:1}
+.pd-cas-chev{margin-left:auto;font-style:normal;font-size:18px;line-height:1;transition:transform .2s}
+.pd-cas[open] .pd-cas-chev{transform:rotate(90deg)}
+.pd-cas ol{margin:0;padding:0 14px 10px 32px;display:grid;gap:5px}
+.casp .cas-ic{background:linear-gradient(135deg,#0f5f59,#14b8a6)!important;font-size:18px}
+.flp.casp{border-color:color-mix(in srgb,#0f766e 40%,var(--line));background:color-mix(in srgb,#0f766e 6%,var(--card,#fff))}
+.flp.casp:has(input:checked){border-color:#0f766e;background:color-mix(in srgb,#0f766e 12%,var(--card,#fff));box-shadow:0 0 0 3px #0f766e30}
+.flp.casp .bkp-sw input:checked+span{background:#0f766e}
