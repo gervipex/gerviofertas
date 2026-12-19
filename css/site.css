@@ -228,6 +228,11 @@ dialog::backdrop{background:#0008}
 .seen{color:var(--mute)}
 .works{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;font-size:13px;line-height:1.25;color:var(--mute)}
 .works b.good{color:var(--ok)}.works b.bad{color:var(--hot)}
+/* Al tocar 👎: pide un comentario para revisar el código */
+.wk-c{display:grid;gap:4px;margin-top:6px;padding:10px 12px;border-radius:12px;background:light-dark(#fdeaec,#3a1620);border:1px solid var(--hot);font-size:13px;line-height:1.35;color:var(--ink);animation:wkin .25s ease}
+.wk-bb{justify-self:start;margin-top:4px;border:0;border-radius:999px;background:var(--hot);color:#fff;font:700 13px Inter,sans-serif;padding:8px 14px;min-height:36px;cursor:pointer}
+@keyframes wkin{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.wk-c{animation:none}}
 .vote{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;min-height:40px;padding:0 9px;white-space:nowrap;font-size:14px;font-weight:600}
 .vote[aria-pressed=true]{background:light-dark(#e7f6ee,#123222);border-color:var(--ok)}
 .vote[data-act=ko][aria-pressed=true]{background:light-dark(#fdeaec,#3a1620);border-color:var(--hot)}
@@ -2970,35 +2975,34 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .flp.casp:has(input:checked){border-color:#0f766e;background:color-mix(in srgb,#0f766e 12%,var(--card,#fff));box-shadow:0 0 0 3px #0f766e30}
 .flp.casp .bkp-sw input:checked+span{background:#0f766e}
 
-/* Publicar: Flash, Solo Prime y Casillero en una sola fila de botones que se encienden con un toque. */
+/* Publicar: Flash, Solo Prime y Casillero como tarjetas de color. Apagadas llevan su color suave;
+   encendidas se llenan con degradado, se levantan un poco y muestran un chulito. */
 .mk-row{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0}
 .mk-l{font-size:13px;font-weight:700;color:var(--mute);margin-right:2px}
-.mk{position:relative;display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card,#fff);color:var(--ink);font-size:13.5px!important;font-weight:700;cursor:pointer;user-select:none;transition:background .15s,border-color .15s,color .15s}
+.mk{--mk1:#c98f00;--mk2:#ffc400;--mki:#241a00;position:relative;display:inline-flex!important;align-items:center;gap:8px;margin:0!important;padding:8px 14px 8px 8px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--mk1) 45%,transparent);background:color-mix(in srgb,var(--mk2) 14%,var(--card,#fff));color:color-mix(in srgb,var(--mk1) 65%,var(--ink));font-size:14px!important;font-weight:800;cursor:pointer;user-select:none;box-shadow:0 2px 0 color-mix(in srgb,var(--mk1) 28%,transparent);transition:transform .15s,box-shadow .15s,background .15s,border-color .15s,color .15s}
+.mk-pr{--mk1:#0b63ce;--mk2:#1aa3ff;--mki:#fff}
+.mk-cas{--mk1:#0f766e;--mk2:#14b8a6;--mki:#fff}
 .mk input{position:absolute;opacity:0;inset:0;width:100%;height:100%!important;min-height:0!important;margin:0;cursor:pointer}
-.mk-ic{display:inline-grid;place-items:center;width:18px;height:18px;font-size:15px;line-height:1}
-.mk-ic svg{width:17px!important;height:17px!important;margin:0!important}
-.mk-fl .bolt{fill:#d69e00}
-.mk:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.mk-ic{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--mk2),var(--mk1));color:#fff;font-size:15px;line-height:1;transition:background .15s}
+.mk-ic svg{width:16px!important;height:16px!important;margin:0!important;fill:#fff}
+.mk-fl .bolt{fill:#fff}
+.mk:hover{border-color:var(--mk1);transform:translateY(-1px)}
+.mk:active{transform:translateY(1px)}
 .mk:has(input:focus-visible){outline:2px solid var(--tm,#6d28d9);outline-offset:2px}
-.mk:has(input:checked)::after{content:"✓";font-size:12px;font-weight:900;margin-left:1px}
-.mk-fl:has(input:checked){background:var(--tf,#ffc400);border-color:var(--tf,#ffc400);color:var(--tfi,#1a1200)}
-.mk-fl:has(input:checked) .bolt{fill:currentColor}
-.mk-pr:has(input:checked){background:linear-gradient(100deg,#0a3d91,#0b63ce 55%,#1aa3ff);border-color:#0b63ce;color:#fff}
-.mk-cas:has(input:checked){background:linear-gradient(100deg,#0f5f59,#0f766e 55%,#14b8a6);border-color:#0f766e;color:#fff}
+.mk:has(input:checked){background:linear-gradient(110deg,var(--mk1),var(--mk2));border-color:transparent;color:var(--mki);transform:translateY(-2px);box-shadow:0 8px 18px -6px color-mix(in srgb,var(--mk1) 80%,transparent),0 0 0 3px color-mix(in srgb,var(--mk2) 30%,transparent)}
+.mk:has(input:checked) .mk-ic{background:#fff}
+.mk:has(input:checked) .mk-ic svg,.mk-fl:has(input:checked) .bolt{fill:var(--mk1)}
+.mk:has(input:checked)::after{content:"✓";display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#fff;color:var(--mk1);font-size:11px;font-weight:900;margin-left:auto}
 @media(max-width:560px){
- .mk-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .mk-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
  .mk-l{grid-column:1/-1;font-size:12.5px}
- .mk{justify-content:center;padding:7px 6px;gap:4px;font-size:12.5px!important;white-space:nowrap}
- .mk:has(input:checked)::after{display:none}
+ .mk{flex-direction:column;justify-content:center;padding:10px 4px;gap:5px;font-size:13px!important;white-space:nowrap}
+ .mk:has(input:checked)::after{position:absolute;top:5px;right:5px;width:16px;height:16px;font-size:10px}
 }
 /* Computador: la fila de marcas queda debajo de «Importar desde un enlace», y la imagen ocupa el alto de las dos. */
 @media(min-width:700px){
  #fa.mk-side #imp{grid-column:1/4;height:auto!important}
  #fa.mk-side .imgpick{grid-column:4/7;grid-row:span 2}
- #fa.mk-side #a-marks{order:1;grid-column:1/4;align-self:stretch;align-content:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff)}
-}
-@media(min-width:700px){
- #fa.mk-side #a-marks{display:grid;grid-template-columns:1fr;gap:6px;align-content:start}
- #fa.mk-side .mk{justify-content:flex-start;padding:6px 12px}
- #fa.mk-side .mk:has(input:checked)::after{margin-left:auto}
+ #fa.mk-side #a-marks{order:1;grid-column:1/4;align-self:stretch;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
+ #fa.mk-side .mk{justify-content:flex-start}
 }
