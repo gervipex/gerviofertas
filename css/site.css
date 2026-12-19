@@ -3003,8 +3003,12 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 @media(min-width:700px){
  #fa.mk-side #imp{grid-column:1/4;height:auto!important}
  #fa.mk-side .imgpick{grid-column:4/7;grid-row:span 2}
- #fa.mk-side #a-marks{order:1;grid-column:1/4;align-self:stretch;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);display:grid;grid-template-columns:1fr;gap:8px;align-content:start}
- #fa.mk-side .mk{justify-content:flex-start}
+ #fa.mk-side #a-marks{order:1;grid-column:1/4;align-self:stretch;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card,#fff);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;gap:10px;align-content:stretch}
+ #fa.mk-side .mk-l{grid-column:1/-1}
+ #fa.mk-side .mk{flex-direction:column;justify-content:center;gap:8px;min-height:92px;padding:12px 6px;font-size:14.5px!important;white-space:nowrap}
+ #fa.mk-side .mk-ic{width:38px;height:38px;font-size:19px}
+ #fa.mk-side .mk-ic svg{width:21px!important;height:21px!important}
+ #fa.mk-side .mk:has(input:checked)::after{position:absolute;top:7px;right:7px}
 }
 
 /* Tarjeta: debajo del código, una línea discreta para comentar si el código no sirvió. */
