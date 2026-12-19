@@ -614,7 +614,7 @@
     const dl = document.createElement('dialog'); dl.id = 'dlg-igp'; dl.className = 'igdlg igp';
     dl.innerHTML = '<div class="ig-wrap"><div class="ig-prev"><div class="igp-strip" id="igp-strip"></div><div class="igp-dots" id="igp-dots"></div><p class="meta" id="igp-note"></p></div>' +
       '<div class="ig-side"><h2 style="font-size:20px">🖼️ Publicación para Instagram</h2><p class="meta" id="igp-sub"></p>' +
-      '<fieldset class="ig-opt" id="igp-nw" hidden><legend>¿Cuántas promociones?</legend><div class="ig-chips ig-lay" id="igp-n">' + [3, 4, 5, 6, 7, 8, 10].map(n => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') + '</div></fieldset>' +
+      '<fieldset class="ig-opt" id="igp-nw" hidden><legend>¿Cuántas promociones?</legend><div class="ig-chips ig-lay" id="igp-n">' + [3, 4, 5, 6, 7, 8].map(n => '<button type="button" data-n="' + n + '">' + n + '</button>').join('') + '</div></fieldset>' +
       '<fieldset class="ig-opt"><legend>Portada</legend><div class="ig-chips ig-lay" id="igp-cov">' + Object.entries(COVERS).map(([k, t]) => '<button type="button" data-cov="' + k + '">' + t + '</button>').join('') + '</div></fieldset>' +
       '<label>Título de la portada<input id="igp-tt" maxlength="40" placeholder="Top 5 ofertas de hoy"></label>' +
       '<fieldset class="ig-opt"><legend>Colores</legend><div class="ig-chips" id="igp-th">' + Object.entries(THEMES).map(([k, t]) => '<button type="button" data-th="' + k + '" style="--a:' + t.bg[0] + ';--b:' + t.bg[2] + '"><i></i>' + t.name + '</button>').join('') + '</div></fieldset>' +
@@ -659,14 +659,32 @@
   // Algunos celulares le pasan las imágenes a Instagram al revés. Si pasa, se invierte el orden una vez y queda guardado.
   const revOn = () => { try { return localStorage.getItem('ofx-igp-rev') === '1'; } catch (e) { return false; } };
   const revPaint = () => { const b = $('igp-rev'); if (b) b.textContent = revOn() ? '🔁 Orden invertido para tu celular (toca para volver al normal)' : '🔁 ¿En Instagram la portada no quedó primero? Toca aquí'; };
+  // El celular deja compartir como máximo 10 imágenes de una vez (Chrome en Android). Con portada y cierre: hasta 8 promociones.
+  const MAXP = 8, MAXF = 10;
   async function postShare() {
-    if (!PG.files) return; const copied = clip($('igp-tx').value);
-    if (navigator.canShare && navigator.share && navigator.canShare({ files: PG.files })) {
-      try { await copied; await navigator.share({ files: revOn() ? PG.files.slice().reverse() : PG.files }); toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
+    if (!PG.files) return;
+    const files = (revOn() ? PG.files.slice().reverse() : PG.files).slice(0, MAXF);
+    if (!(navigator.share && navigator.canShare)) { await clip($('igp-tx').value); return postDownload(); } // computador: descarga
+    if (!navigator.canShare({ files })) return shareFail('este navegador no deja compartir estas imágenes');
+    // Primero se abre el menú (el toque del usuario solo vale para eso); el texto se copia mientras tanto.
+    const copied = clip($('igp-tx').value);
+    try { await navigator.share({ files }); await copied; toast('Texto copiado ✅ En Instagram pégalo en la descripción'); markPosted(); }
+    catch (e) {
+      if (e && e.name === 'AbortError') return;
+      if (e && e.name === 'NotAllowedError') return postRetry();
+      shareFail((e && (e.message || e.name)) || 'error');
     }
-    await copied; postDownload();
   }
+  // Si el celular pide otro toque, se ofrece una barra para compartir de nuevo (no se descarga sola).
+  function postRetry() {
+    let o = $('ig-retry'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'ig-retry'; o.className = 'igoffer';
+    o.innerHTML = '<span>Las imágenes están listas.</span><button class="btn" type="button">📤 Compartir ahora</button><button class="x" type="button" aria-label="Cerrar">✕</button>';
+    o.querySelector('.btn').onclick = () => { o.remove(); postShare(); };
+    o.querySelector('.x').onclick = () => o.remove();
+    host().appendChild(o);
+  }
+  function shareFail(why) { toast('No se pudo abrir el menú para compartir (' + why + '). Usa «Descargar imágenes».'); }
   async function postDownload() {
     if (!PG.files) return; for (const f of PG.files) { saveBlob(f, f.name); await new Promise(r => setTimeout(r, 350)); }
     markPosted(); toast(PG.files.length + ' imágenes descargadas ✅');
@@ -702,9 +720,9 @@
     return ' Elegidas solas: las más candentes que todavía no han salido en una publicación (' + done + ' de ' + PG.all.length + ' ya salieron, quedan ' + left + ').';
   }
   async function post(list, settings, auto) {
-    usePref(); PG.isAuto = !!auto; PG.list = (list || []).slice(0, 10); PG.sets = settings || {}; P.title = '';
+    usePref(); PG.isAuto = !!auto; PG.list = (list || []).slice(0, MAXP); PG.sets = settings || {}; P.title = '';
     const dl = postUI(); $('igp-tt').value = ''; delete $('igp-tx').dataset.edited; $('igp-tx').oninput = e => { e.target.dataset.edited = '1'; };
-    $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > 10 ? ' Se usan las primeras 10.' : '') + (auto ? autoNote() : '');
+    $('igp-sub').textContent = PG.list.length + (PG.list.length === 1 ? ' promoción' : ' promociones') + ' en una sola publicación (carrusel).' + (list.length > MAXP ? ' Se usan las primeras ' + MAXP + '.' : '') + (auto ? autoNote() : '');
     $('igp-other').hidden = !auto; $('igp-nw').hidden = !auto; $('igp-n').querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === PG.auto));
     $('igp-strip').innerHTML = '<div class="igp-slide igp-wait">Preparando…</div>'; $('igp-dots').innerHTML = '';
     if (!dl.open) dl.showModal(); postRender();

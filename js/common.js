@@ -769,7 +769,7 @@
   // Publicaciones (carrusel): portada, imagen final y cuántas promociones elige sola la «Publicación del día».
   const IGCOVS = [['collage', 'Collage'], ['lista', 'Lista'], ['destacada', 'Destacada']];
   const IGENDS = [['si', 'Con imagen final'], ['no', 'Sin imagen final']];
-  const IGNS = [['3', '3'], ['5', '5'], ['7', '7'], ['10', '10']];
+  const IGNS = [['3', '3'], ['5', '5'], ['7', '7'], ['8', '8']]; // máximo 8: con portada y cierre son 10 imágenes, el límite para compartir del celular
   const hexOk = h => /^#[0-9a-f]{6}$/i.test(h || '');
   const lum = h => { const c = [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
   const inkOn = h => lum(h) > .4 ? '#151019' : '#ffffff';
