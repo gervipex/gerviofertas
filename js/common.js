@@ -601,7 +601,8 @@
   // Prepara la promoción para mostrarla: aplica lo oculto y el descuento del código.
   // Envío con costo: se suma al precio que se muestra (el % de descuento sigue siendo el del producto).
   // «Envío gratis si tienes Prime» se muestra como «Elegible para envío gratis» (se dejó de usar).
-  const showDeal = d => { let x = showDeal0(d); if (x && x.shipping === 'prime') x = Object.assign({}, x, { shipping: 'gratis' }); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
+  // Envío por casillero: no aplica envío gratis ni costo de envío; donde iba el envío sale «Envío por casillero».
+  const showDeal = d => { let x = showDeal0(d); if (x && x.casillero && (x.shipping || x.ship_cost)) x = Object.assign({}, x, { shipping: '', ship_cost: null }); if (x && x.shipping === 'prime') x = Object.assign({}, x, { shipping: 'gratis' }); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
   const showDeal0 = d => {
     const h = hideOf(d); if (!Object.keys(h).some(k => h[k])) return withCode(d);
     let x = Object.assign({}, d);

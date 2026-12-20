@@ -1018,7 +1018,7 @@ function visPreview() {
   const box = $('vis-pv'); if (!box) return;
   const d = window.CZ.showDeal(visDraft()), p = window.CZ.pct(d), n = daysLeft(d.expires_on);
   const fmt = x => adminRate && settings.currency !== 'usd' && !settings.noCurrency ? window.CZ.cop(x, adminRate) : money(x);
-  const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
+  const ship = $('a-cas') && $('a-cas').checked && !visHide.ship ? '📮 Envío por casillero' : d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d.shipping === 'costo' ? '📦 ' + (Number(d.ship_cost) > 0 ? 'Envío ' + fmt(Number(d.ship_cost)) : 'Con costo') : '';
   const meta = [d._hmeta ? '' : window.CZ.subName(d), d._hmeta ? '' : esc(d.store), ship, !d._hexp && n !== null ? '<b class="dc-exp">⏰ ' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</b>' : ''].filter(Boolean).join(' · ');
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const img = d.image_url ? '<img src="' + esc(d.image_url) + '" alt="">' : (window.CZ.ICON[d.category] || window.CZ.ICON.otros);

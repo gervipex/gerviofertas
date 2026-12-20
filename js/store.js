@@ -474,11 +474,11 @@ function cupChip(c, st) { return c.off ? '✂ Cupón −' + cupTxt(c) + ' en ' +
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const ship = d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
+  const ship = d.casillero ? '📮 Envío por casillero' : d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
   const m1 = [d._hmeta ? '' : esc(subName(d)), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
   // «Elegible para envío gratis» es largo: si no cabe en la tarjeta se acorta a «Elegible envío gratis» (como «Vence en 3 días» → «3 días»).
-  const shipIn = d.shipping === 'gratis' && !d._ship ? '<span class="xl">Elegible para envío gratis</span><span class="xs">Elegible envío gratis</span>' : ship.slice(ship.indexOf(' ') + 1);
-  const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + '"><i class="ce">' + ship.slice(0, ship.indexOf(' ') + 1) + '</i>' + shipIn + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '"><i class="ce">⏰ </i><span class="xl">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span><span class="xs">' + (n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : n + ' días') + '</span></span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
+  const shipIn = d.casillero ? '<span class="xl">Envío por casillero</span><span class="xs">Envío por casillero</span>' : d.shipping === 'gratis' && !d._ship ? '<span class="xl">Elegible para envío gratis</span><span class="xs">Elegible envío gratis</span>' : ship.slice(ship.indexOf(' ') + 1);
+  const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + (d.casillero ? ' mc-cas' : '') + '"><i class="ce">' + ship.slice(0, ship.indexOf(' ') + 1) + '</i>' + shipIn + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '"><i class="ce">⏰ </i><span class="xl">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span><span class="xs">' + (n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : n + ' días') + '</span></span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
   const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;
