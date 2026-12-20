@@ -3021,3 +3021,4 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 /* Las tarjetas sin código guardan el mismo espacio, para que «Ir a la oferta» quede a la misma altura en toda la fila. */
 .dc-cl .dc-ko-x{visibility:hidden;pointer-events:none}
 .listv .dc-cl .dc-ko-x{display:none}
+.mc-ship.mc-cas{background:light-dark(#e6f6f4,#0f766e26)!important;color:light-dark(#0f5f59,#5eead4)!important;border-color:light-dark(#b5e3dd,#0f766e66)!important}

@@ -191,7 +191,7 @@
     const out = [], ship = CZ.shipTxt(d.shipping, d.ship_cost, priceTxt), dl = d._hexp ? null : CZ.daysLeft(d.expires_on), cup = CZ.cupOf ? CZ.cupOf(d) : null;
     if (d.prime_only) out.push(['⭐', 'Precio solo con Prime']);
     if (ship) out.push([d.shipping === 'costo' ? '📦' : '🚚', ship]);
-    if (d.casillero) out.push(['📮', 'Llega por casillero']);
+    if (d.casillero) out.push(['📮', 'Envío por casillero']);
     if (dl !== null && dl >= 0 && dl <= 7) out.push(['⏰', dl === 0 ? 'Termina hoy' : dl === 1 ? 'Termina mañana' : 'Termina en ' + dl + ' días']);
     if (cup) out.push(['✂️', cup.off ? 'Cupón −' + CZ.cupTxt(cup) + ' en Amazon' : 'Aplica el cupón en Amazon']);
     return out;
