@@ -649,15 +649,19 @@ function burst(el) {
   }
 }
 
-const dealUrl = id => location.origin + location.pathname + '#p-' + id;
+// Link para compartir: la página propia de la promoción (/p/…), que es la que muestra foto, descuento y precio en
+// WhatsApp y Facebook. Las recién publicadas todavía no la tienen (se crea cada 2 horas): esas usan el link de la portada.
+let pageOf = {};
+if (db) fetch('p/links.json').then(r => r.ok ? r.json() : {}).then(j => { pageOf = j || {}; }, () => {});
+const dealUrl = (id, de) => { const base = location.origin + location.pathname.replace(/[^/]*$/, ''), s = pageOf[id]; return s ? base + 'p/' + s + '/?de=' + de : base + '?de=' + de + '#p-' + id; };
 async function share(d) {
   if (db) db.rpc('add_share', { did: d.id }).then(() => livePing('share'), () => {});
-  const url = dealUrl(d.id), text = d.title + (d.code ? ' · Código: ' + d.code : '');
+  const url = dealUrl(d.id, 'link'), text = d.title + (d.code ? ' · Código: ' + d.code : '');
   if (navigator.share) { try { await navigator.share({ title: d.title, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   $('sh-title').textContent = d.title;
-  $('sh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
-  $('sh-fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url);
-  $('sh-x').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
+  $('sh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + dealUrl(d.id, 'wa'));
+  $('sh-fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(dealUrl(d.id, 'fb'));
+  $('sh-x').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(dealUrl(d.id, 'x'));
   $('sh-copy').dataset.url = url;
   $('shdlg').showModal();
 }
@@ -873,7 +877,7 @@ async function load() {
   deals = (d.data || []).map(window.CZ.showDeal);
   // Se muestran las promociones apenas llegan; los me gusta y comentarios se suman después.
   render(); renderFlyers();
-  focusHash();
+  focusHash(true);
   await Promise.all([loadStats(), loadRecent().catch(() => {})]);
   render(); renderFlyers();
   snapSave({ settings: s.data ? settings : snap.settings, rate: RATE, deals: d.data || [], stats, mine: [...mine], recent });
@@ -881,12 +885,15 @@ async function load() {
 
 // Link compartido (#p-...): baja hasta la promoción y la resalta.
 let focused = false;
-function focusHash() {
+function focusHash(final) {
   const m = location.hash.match(/^#p-(.+)$/); if (!m || focused) return;
-  const el = document.getElementById('p-' + m[1]); if (!el) return;
+  // El link puede traer el id completo o solo el comienzo (404.html). Se abre aunque la promoción esté en otra página de la lista.
+  const d = deals.find(x => x.id === m[1]) || (/^[0-9a-f]{8}$/.test(m[1]) ? deals.find(x => String(x.id).startsWith(m[1])) : null);
+  if (!d || !live(d)) { if (final) { focused = true; toast('Esa promoción ya venció. Mira las que están activas.'); } return; }
   focused = true;
-  el.scrollIntoView({ block: 'center' }); el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 2600);
-  openDetail(m[1]);
+  const el = document.getElementById('p-' + d.id);
+  if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('glow'); setTimeout(() => el.classList.remove('glow'), 2600); }
+  openDetail(d.id);
 }
 
 // Enviar promoción

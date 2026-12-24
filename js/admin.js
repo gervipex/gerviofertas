@@ -102,7 +102,7 @@ function apRender() {
 /* ---------- Resumen: tableros y gráficas ---------- */
 /* GerviOfertas · tableros y gráficas del Resumen del panel.
    Usa las variables del panel (deals, dstats, comments, logs, igRows…) que define admin.js. */
-const DASH = { range: 30, metric: 'clicks', top: 'clicks', daily: null, ranged: null, rangedFor: 0 };
+const DASH = { range: 30, metric: 'clicks', top: 'clicks', daily: null, visits: null, ranged: null, rangedFor: 0 };
 const dDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
 const dFmt = n => Number(n || 0).toLocaleString('es-CO');
 const dEsc = s => esc(String(s == null ? '' : s));
@@ -112,6 +112,7 @@ const dPal = () => TH.isDark()
   : ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 const SV = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
 const DM = [
+  { k: 'visits', l: 'Visitas a la página', s: 'visitas', ic: SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>') },
   { k: 'clicks', l: 'Clics a la tienda', s: 'clics', db: 1, ic: SV('<path d="M9 3v10l3-3 2 5 2-1-2-5h4z"/>') },
   { k: 'views', l: 'Vistas de promociones', s: 'vistas', db: 1, ic: SV('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>') },
   { k: 'likes', l: 'Me gusta', s: 'me gusta', db: 1, ic: SV('<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>') },
@@ -123,8 +124,8 @@ const DM = [
 async function dashLoad(onlyRange) {
   if (!db) return;
   const safe = p => p.then(r => r, e => ({ error: e }));
-  const [a, b] = await Promise.all([onlyRange ? { data: DASH.daily } : safe(db.rpc('admin_daily', { days: 180 })), safe(db.rpc('admin_deal_range', { days: DASH.range }))]);
-  if (!onlyRange) DASH.daily = a.error ? null : a.data || [];
+  const [a, b, c] = await Promise.all([onlyRange ? { data: DASH.daily } : safe(db.rpc('admin_daily', { days: 180 })), safe(db.rpc('admin_deal_range', { days: DASH.range })), onlyRange ? { data: DASH.visits } : safe(db.rpc('admin_visits', { days: 180 }))]);
+  if (!onlyRange) { DASH.daily = a.error ? null : a.data || []; DASH.visits = c.error ? null : c.data || []; }
   DASH.ranged = b.error ? null : Object.fromEntries((b.data || []).map(r => [r.deal_id, r]));
   DASH.rangedFor = DASH.range;
 }
@@ -137,6 +138,7 @@ function dDays(n, back = 0) {
 function dCounts(k) {
   const m = {};
   const add = (t, v = 1) => { if (!t) return; const d = dDay(t); m[d] = (m[d] || 0) + v; };
+  if (k === 'visits') { if (!DASH.visits) return null; for (const r of DASH.visits) m[r.day] = (m[r.day] || 0) + Number(r.visits); return m; }
   if (DM.find(x => x.k === k).db) { if (!DASH.daily) return null; for (const r of DASH.daily) m[r.day] = Number(r[k]) || 0; return m; }
   if (k === 'comments') { if (DASH.daily) { for (const r of DASH.daily) m[r.day] = Number(r.comments) || 0; return m; } comments.filter(c => !c.hidden).forEach(c => add(c.created_at)); }
   if (k === 'pub') deals.filter(d => d.status === 'pub').forEach(d => add(d.published_at || d.created_at));
@@ -153,6 +155,8 @@ function spark(vals, w = 120, h = 34) {
 
 function renderDash() {
   if (!$('d-line') || !$('kpis')) return; // página vieja en caché: sin tableros
+  const DM = dMetrics();
+  if (!DM.some(m => m.k === DASH.metric)) DASH.metric = 'clicks';
   const n = DASH.range, cur = dDays(n), prev = dDays(n, n);
   for (const b of document.querySelectorAll('#d-range [data-r]')) b.setAttribute('aria-pressed', +b.dataset.r === n);
   $('d-hello').textContent = 'Hola, ' + ((me && me.name) || 'equipo').split(' ')[0];
@@ -168,6 +172,7 @@ function renderDash() {
   dLine();
   dDonut();
   dTop();
+  dSources();
   dFunnel();
   dBars('d-off', [[0, 20, 'Menos de 20%'], [20, 40, '20 a 39%'], [40, 60, '40 a 59%'], [60, 80, '60 a 79%'], [80, 101, '80% o más']].map(r => [r[2], deals.filter(d => d.status === 'pub' && live(d) && window.CZ.pct(d) >= r[0] && window.CZ.pct(d) < r[1]).length]), 'col');
   const stores = {}; for (const d of deals.filter(d => d.status === 'pub' && live(d))) { const s = d.store || 'Amazon'; stores[s] = (stores[s] || 0) + 1; }
@@ -178,7 +183,7 @@ function renderDash() {
 
 // Gráfica de línea con área: un indicador a la vez, con guía y tooltip al pasar el dedo o el mouse.
 function dLine() {
-  const box = $('d-line'), m = DM.find(x => x.k === DASH.metric), c = dCounts(m.k), days = dDays(DASH.range);
+  const DM = dMetrics(), box = $('d-line'), m = DM.find(x => x.k === DASH.metric), c = dCounts(m.k), days = dDays(DASH.range);
   $('d-line-h').textContent = m.l + ' por día';
   $('d-line-tabs').innerHTML = DM.map(x => '<button type="button" data-m="' + x.k + '" aria-pressed="' + (x.k === m.k) + '">' + x.s[0].toUpperCase() + x.s.slice(1) + '</button>').join('');
   if (!c) { box.innerHTML = '<div class="d-empty"><b>Falta activar las estadísticas por día.</b><span>Corre <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/estadisticas.sql" target="_blank" rel="noopener">estadisticas.sql</a> en Supabase › SQL Editor. Desde ese momento se empiezan a contar las vistas y los clics de cada día.</span></div>'; return; }
@@ -236,6 +241,23 @@ function dTop() {
   $('d-top-note').textContent = useR ? 'En los últimos ' + DASH.range + ' días' : k === 'views' ? 'Activa estadisticas.sql para contar vistas' : 'Desde que se publicaron';
   const mx = v.length ? v[0][1] : 1;
   $('d-top').innerHTML = v.length ? v.map((x, i) => '<a class="tr" href="./#p-' + dEsc(x[0].id) + '" target="_blank" rel="noopener" title="Ver en la tienda"><span class="tr-n">' + (i + 1) + '</span><span class="tr-t">' + dEsc(x[0].title) + '</span><span class="tr-b"><i style="width:' + Math.max(3, x[1] / mx * 100) + '%"></i></span><b>' + dFmt(x[1]) + '</b></a>').join('') : '<div class="d-empty">Todavía no hay datos para este ranking.</div>';
+}
+
+// Sin visitas.sql el indicador de visitas no se muestra (arriba sale el aviso para activarlo).
+const dMetrics = () => DASH.visits ? DM : DM.filter(m => m.k !== 'visits');
+// De dónde llega la gente y cuántas visitas de cada origen terminan en la tienda.
+const VSRC = { ig: 'Instagram', wa: 'WhatsApp', go: 'Google', fb: 'Facebook', x: 'X', link: 'Link compartido', dir: 'Directo', otro: 'Otros sitios' };
+function dSources() {
+  const A = $('d-src'), B = $('d-src-t'); if (!A || !B) return;
+  for (const el of [A, B]) el.closest('.cardx').hidden = !DASH.visits;
+  if (!DASH.visits) return;
+  const from = dDays(DASH.range)[0], by = {};
+  for (const r of DASH.visits) if (r.day >= from) { const o = by[r.src] = by[r.src] || { v: 0, w: 0 }; o.v += Number(r.visits); o.w += Number(r.went); }
+  const rows = Object.entries(by).sort((a, b) => b[1].v - a[1].v);
+  $('d-src-n').textContent = 'Visitas en los últimos ' + DASH.range + ' días';
+  dBars('d-src', rows.map(([k, o]) => [VSRC[k] || VSRC.otro, o.v]));
+  B.innerHTML = rows.length ? '<table class="srct"><thead><tr><th>Llegan de</th><th>Visitas</th><th>Van a la tienda</th><th>%</th></tr></thead><tbody>' +
+    rows.map(([k, o]) => '<tr><td>' + dEsc(VSRC[k] || VSRC.otro) + '</td><td>' + dFmt(o.v) + '</td><td>' + dFmt(o.w) + '</td><td><b>' + Math.round(o.w / o.v * 100) + '%</b></td></tr>').join('') + '</tbody></table>' : '<div class="d-empty">Sin datos todavía.</div>';
 }
 
 // Embudo: vistas → clics → me gusta en el rango.
@@ -417,6 +439,7 @@ async function afterSignIn() {
   if (error) return setMode('in', error);
   if (!r) return setMode('noaccess');
   role = r;
+  try { localStorage.setItem('ofx-team', '1'); } catch (e) {} // las visitas del equipo no se cuentan (js/visita.js)
   me = ss && ss.session && ss.session.user;
   if (!me) { const { data: u } = await db.auth.getUser(); me = u.user; }
   $('login').hidden = true; $('boot').hidden = false;
@@ -1225,6 +1248,7 @@ function renderAdmin() {
     if (!igOk || (deals.length && !('code_off' in deals[0]))) miss.push(['codigo-historias.sql', 'descuento del código e historias compartidas']);
     if (!igpOk) miss.push(['publicaciones.sql', 'promociones que ya salieron en publicaciones de Instagram']);
     if (db && DASH.daily === null) miss.push(['estadisticas.sql', 'gráficas por día: vistas y clics']);
+    if (db && DASH.visits === null) miss.push(['visitas.sql', 'visitas a la página y de dónde llegan']);
     if (deals.length && !('hide' in deals[0])) miss.push(['visibilidad.sql', 'ocultar datos de cada promoción (Mostrar en la publicación)']);
     if (deals.length && 'prime_only' in deals[0] && !('casillero' in deals[0])) miss.push(['casillero.sql', 'envío por casillero']);
     if (deals.length && !('pinned_at' in deals[0])) miss.push(['fijar.sql', 'fijar una promoción de primera']);

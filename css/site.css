@@ -824,6 +824,8 @@ body.catmode #v-pub.lift{margin-top:18px}
 .hb{display:grid;grid-template-columns:minmax(70px,.8fr) 1.4fr 30px;gap:10px;align-items:center;font-size:14px;margin-bottom:8px}
 .hb>div{height:12px;background:var(--soft);border-radius:999px;overflow:hidden}.hb i{display:block;height:100%;background:var(--d1);border-radius:999px}
 .hb b{text-align:right}
+.srct{width:100%;border-collapse:collapse;font-size:14px}.srct th,.srct td{padding:8px 4px;text-align:right;border-top:1px solid var(--line)}
+.srct th{border:0;color:var(--mute);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}.srct th:first-child,.srct td:first-child{text-align:left}
 .cols5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:end;height:170px}
 .cc{display:grid;grid-template-rows:auto 1fr auto;align-items:end;justify-items:center;height:100%;gap:4px}
 .cc i{width:min(42px,80%);border-radius:6px 6px 0 0;background:linear-gradient(180deg,#ff9a1f,#e8293f);align-self:end}
@@ -840,6 +842,11 @@ body.catmode #v-pub.lift{margin-top:18px}
 @media(min-width:1200px){.dks{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:700px) and (max-width:1199px){.dks{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:699px){.dks{grid-template-columns:repeat(2,minmax(0,1fr))}.dk b{font-size:24px}.dk{min-height:140px}}
+/* Con el indicador de visitas son 7: el primero se ensancha para que no quede un espacio vacío. */
+@media(max-width:699px){.dk[data-m=visits]{grid-column:span 2}}
+@media(min-width:700px) and (max-width:1199px){.dk[data-m=visits]{grid-column:span 3}}
+@media(min-width:1200px) and (max-width:1699px){.dks:has([data-m=visits]){grid-template-columns:repeat(4,minmax(0,1fr))}.dk[data-m=visits]{grid-column:span 2}}
+@media(min-width:1700px){.dks:has([data-m=visits]){grid-template-columns:repeat(7,minmax(0,1fr))}}
 #res-exp li{align-items:center}.dd{align-self:center;height:auto;flex:none}
 /* Menú lateral: sin desbordes ni barras blancas */
 #anav{overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;min-height:0;flex:1 1 auto;padding-right:2px}
