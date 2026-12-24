@@ -16,6 +16,7 @@ Todo se guarda en una base de datos en Supabase, así que funciona igual desde c
 | `supabase/social.sql` | Me gusta, comentarios, votos de "¿funcionó?" y clics. Ya viene dentro de `schema.sql`; córrelo solo si tu base se creó antes de esta función |
 | `supabase/usuarios.sql` | Crear usuarios desde el panel (correo, contraseña y rol). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/precios.sql` | Mostrar los precios en pesos colombianos (tasa del día o fija). Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
+| `js/visita.js`, `supabase/visitas.sql` | Cuenta las visitas y de dónde llegan (Instagram, WhatsApp, Google…). El SQL ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/flyers.sql` | Flyers que rotan en la portada, manejables desde el panel. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/tiendas.sql` | Campo "Tienda" en cada promoción. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |
 | `supabase/descripcion.sql` | Descripciones de hasta 2000 caracteres. Ya viene dentro de `schema.sql`; córrelo solo si tu base ya existía |

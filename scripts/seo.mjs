@@ -77,7 +77,7 @@ const OUT = path.join(ROOT, 'p');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const pages = [];
+const pages = [], links = {};
 for (const d0 of deals) {
   // Lo que se ocultó en Publicar › Mostrar en la publicación.
   const h = d0.hide && typeof d0.hide === 'object' ? d0.hide : {};
@@ -115,6 +115,7 @@ for (const d0 of deals) {
 <meta property="og:url" content="${url}"><meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../../assets/icon-180.png">
+<script src="../../js/config.js"></script><script src="../../js/visita.js" data-id="${esc(d.id)}"></script>
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'GerviOfertas', item: SITE }, { '@type': 'ListItem', position: 2, name: cat, item: SITE + '#ofertas' }, { '@type': 'ListItem', position: 3, name: d.title, item: url }] }).replace(/</g, '\\u003c')}</script>
 <style>
@@ -168,8 +169,12 @@ ${d.description ? `<div class="desc"><b>Descripción</b>\n${esc(d.description)}<
 `;
   fs.mkdirSync(path.join(OUT, s), { recursive: true });
   fs.writeFileSync(path.join(OUT, s, 'index.html'), html);
+  links[d.id] = s;
   pages.push({ url, lastmod: (d.updated_at || d.published_at || new Date().toISOString()).slice(0, 10), img });
 }
+
+// La tienda usa esta lista para compartir el link de cada promoción (js/store.js).
+fs.writeFileSync(path.join(OUT, 'links.json'), JSON.stringify(links));
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">

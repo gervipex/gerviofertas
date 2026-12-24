@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Página no encontrada · GerviOfertas</title>
+<script>
+// Link de una promoción que venció, cambió de título o es muy nueva: abre la tienda en esa promoción.
+(function () {
+  var m = location.pathname.match(/^(.*\/)p\/[^\/]*-([0-9a-f]{8})(?:\/|\/index\.html)?$/);
+  if (m) location.replace(m[1] + location.search + '#p-' + m[2]);
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;background:#241534;color:#fff;font:17px/1.5 system-ui,sans-serif}h1{margin:0;font-size:28px}a{color:#241534;background:#ffb21f;font-weight:800;padding:13px 22px;border-radius:999px;text-decoration:none;justify-self:center}</style>
+</head>
+<body><h1>Esta página ya no está</h1><p>Puede que la oferta haya vencido.</p><a href="https://gervipex.github.io/gerviofertas/">Ver las ofertas de hoy</a></body>
+</html>

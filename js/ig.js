@@ -51,7 +51,7 @@
   }
 
   const priceTxt = v => v === null || v === undefined || v === '' ? '' : rate ? CZ.cop(v, rate) : CZ.money(v);
-  const siteUrl = d => { const p = location.pathname.replace(/admin(\.html)?\/?$/, ''); return location.origin + p + '#p-' + d.id; };
+  const siteUrl = d => { const p = location.pathname.replace(/admin(\.html)?\/?$/, ''); return location.origin + p + '?de=ig#p-' + d.id; };
   const storeUrl = d => CZ.withTag(d.link, sets.affiliate_tag);
   const theLink = d => st.link === 'store' ? storeUrl(d) : siteUrl(d);
 
