@@ -469,6 +469,7 @@
       const bits = []; if (I.now) bits.push('💰 ' + I.now + (rate ? ' COP' : '') + (I.was ? ' (antes ' + I.was + ')' : '')); if (I.off > 0) bits.push('-' + I.off + '%'); if (bits.length) L.push('    ' + bits.join(' · '));
       if (d.code) L.push('    🎟️ Código: ' + d.code); if (d.prime_only) L.push('    ⭐ Solo Prime'); if (d.casillero) L.push('    📮 Por casillero');
     });
+    if (list.some(d => CZ.showDeal(d)._tax)) L.push('', '🧾 Precios con el impuesto aproximado incluido');
     L.push('', '🔗 Los links de todas están en la bio: ' + location.host + location.pathname.replace(/admin(\.html)?\/?$/, ''), '');
     const cats = [...new Set(list.map(d => CZ.catName ? CZ.catName(d.category) : '').filter(Boolean))].slice(0, 3).map(n => '#' + n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''));
     L.push(['#gerviofertas', '#ofertas', '#descuentos', '#amazon', '#ofertasdeldia', '#colombia'].concat(cats.filter(h => h.length > 3 && h !== '#otros')).join(' '));
@@ -484,6 +485,7 @@
     L.push((off > 50 ? '🔥 ' : '✨ ') + d.title);
     if (off > 0) L.push('💥 ' + off + '% de descuento');
     if (now) L.push('💰 ' + (was ? 'Antes ' + was + (rate ? ' COP' : '') + ' → ' : '') + 'Ahora ' + now + (rate ? ' COP' : '') + (window.CZ.withTxt(d) ? ' ' + window.CZ.withTxt(d) : ''));
+    if (now && d._tax) L.push('🧾 Incluye el impuesto aproximado');
     if (d.code) L.push('🎟️ Código: ' + d.code);
     if (ship) L.push('🚚 ' + ship);
     if (d.casillero) L.push('📮 Envío por casillero: Amazon no lo envía directo a Colombia');
@@ -864,7 +866,7 @@
         '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
         '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
         '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
-        '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
+        '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now * ((CZ.showDeal(d)._tax || { k: 1 }).k)) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
     }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
     selPaint();
   }

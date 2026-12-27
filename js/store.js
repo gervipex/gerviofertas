@@ -27,13 +27,13 @@ function bankHTML(d) {
   const b = bankOn(d); if (!b) return '';
   const nm = esc(b.name || 'tu banco'), title = b.promo ? esc(b.promo) + (b.name ? ' · ' + nm : '') : 'Promo ' + nm;
   const f = v => RATE ? cop(v, RATE) + ' COP' : money(v), usd = v => money(v).replace(/,00$/, '');
-  const hasP = d.price_now !== null && d.price_now !== undefined, price = hasP ? d.price_now + (d._ship || 0) : null;
+  const hasP = d.price_now !== null && d.price_now !== undefined, tx = d._tax, k = tx ? tx.k : 1, now = tx ? tx.p : d.price_now, price = hasP ? now + (tx ? tx.s : d._ship || 0) : null; // sin impuesto: el mínimo del banco se cuenta así
   const min = Number(b.min) > 0 ? Number(b.min) : 0, t = bankTxt(b);
   const cards = Array.isArray(b.cards) && b.cards.length ? [...new Set(b.cards.map(x => /nequi/i.test(x) ? 'Tarjeta Nequi' : x))] : [];
   const big = t ? '<p class="bk-big">Ahorra <b>' + esc(t) + '</b>' + (min ? ' en compras desde <b>' + usd(min) + '</b>' : '') + '</p>' : min ? '<p class="bk-big">En compras desde <b>' + usd(min) + '</b></p>' : '';
   let bar = '';
   if (hasP && min && price < min) bar = '<div class="bk-bar"><small>Este producto cuesta <b>' + usd(price) + '</b>. Te faltan <b>' + usd(min - price) + '</b> para llegar a ' + usd(min) + '.</small><span class="tr"><i style="width:' + Math.max(4, Math.round(price / min * 100)) + '%"></i></span></div>';
-  else if (hasP && t) bar = '<div class="bk-bar ok"><small>' + (min ? '✓ Este producto ya llega a ' + usd(min) + '. ' : '') + 'Con ' + (d.code ? 'los dos códigos' : 'el código del banco') + ' te queda en <b>' + f(Math.max(0, price - bankAmt(b, d.price_now))) + '</b></small></div>';
+  else if (hasP && t) bar = '<div class="bk-bar ok"><small>' + (min ? '✓ Este producto ya llega a ' + usd(min) + '. ' : '') + 'Con ' + (d.code ? 'los dos códigos' : 'el código del banco') + ' te queda en <b>' + f(Math.max(0, price - bankAmt(b, now)) * k) + '</b></small></div>';
   const steps = [min ? 'Agrega productos por <b>' + usd(min) + ' o más</b>.' : 'Agrega el producto al carrito.', 'Al pagar, pega el código <b>' + esc(b.code) + '</b>' + (d.code ? ' (además del código de ' + esc(storeOf(d)) + ')' : '') + '.', 'Paga con ' + (cards.length ? cards.map(x => '<b>' + esc(x) + '</b>').join(' o ') : 'tu tarjeta <b>' + nm + '</b>') + '.'];
   return '<div class="bk2"><div class="bk-t">' + BK_IC + '<span>' + title + '</span>' + (b.until ? '<span class="bk-live"><i></i>Activa hasta el ' + esc(bankDay(b.until)) + '</span>' : '<span class="bk-live"><i></i>Hasta agotar existencias</span>') + '</div>' +
     big + (d.code ? '<div class="bk-combo"><span>✂ ' + esc(d.code) + '</span><b>+</b><span>✂ ' + esc(b.code) + '</span><small>Se pueden usar <b>juntos</b>: pega los dos al pagar y ahorras más.</small></div>' : '') + bar +
@@ -445,6 +445,13 @@ function render() {
 }
 
 function priceHTML(d, p) {
+  if (d._tax) {
+    const t = d._tax, s = d._ship || 0, r = v => RATE ? Math.round(v * RATE / 100) * 100 : v, f = v => RATE ? '$' + v.toLocaleString('es-CO') : money(v);
+    const a = r(t.p), b = r(t.s), c = r(t.duty), tot = r(t.total), row = (l, v, cls) => '<div' + (cls ? ' class="' + cls + '"' : '') + '><span>' + l + '</span><b>' + f(v) + '</b></div>';
+    return priceHTML(Object.assign({}, d, { price_now: d.price_now + s, price_was: d.price_was ? d.price_was + s : d.price_was, _ship: 0, _tax: null }), p) +
+      '<div class="taxbox">' + row('Producto', a) + (t.s ? row('Envío', b) : '') + (t.duty ? row('Arancel 10%', c) : '') + row('IVA ' + String(t.rate).replace('.', ',') + '%', tot - a - b - c) + row('Total aproximado', tot, 'tot') +
+      '<small>' + (d.casillero ? 'Es aproximado: este impuesto se paga al traerlo por el casillero, y el envío del casillero va aparte.' : 'Es aproximado: ' + esc(storeOf(d)) + ' puede calcularlo distinto. El valor final lo ves al pagar, como «cargos de importación».') + '</small></div>';
+  }
   if (d._ship) { const s = d._ship; d = Object.assign({}, d, { price_now: d.price_now + s, price_was: d.price_was !== null && d.price_was !== undefined ? d.price_was + s : d.price_was, _ship: 0 }); return priceHTML(d, p).replace('</div>', '<span class="incl">📦 Incluye ' + (RATE ? cop(s, RATE) : money(s)) + ' de envío</span></div>'); }
   const cc = window.CZ.withTxt(d) ? '<span class="withcode">' + window.CZ.withTxt(d) + '</span>' : '';
   if (!RATE) return '<div class="price"><span class="now">' + money(d.price_now) + '</span>' + cc + (p ? '<span class="was">' + money(d.price_was) + '</span>' : '') + '</div>';
@@ -474,20 +481,20 @@ function cupChip(c, st) { return c.off ? '✂ Cupón −' + cupTxt(c) + ' en ' +
 function card(d, isHot) {
   const p = pct(d), x = st(d.id), n = window.CZ.daysLeft(d.expires_on);
   const isNew = d.published_at && /^\d{4}-/.test(d.published_at) && bogDay(d.published_at) === bogDay(Date.now());
-  const ship = d.casillero ? '📮 Envío por casillero' : d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._ship) + ' incluido' : '';
+  const ship = d.casillero ? '📮 Envío por casillero' : d.shipping === 'prime' ? '🚚 Gratis si tienes Prime' : d.shipping === 'gratis' ? '🚚 Elegible para envío gratis' : d._ship ? '📦 Envío ' + shipFmt(d._tax ? d._tax.s : d._ship) + ' incluido' : '';
   const m1 = [d._hmeta ? '' : esc(subName(d)), d._hmeta ? '' : esc(storeOf(d))].filter(Boolean).join(' · ');
   // «Elegible para envío gratis» es largo: si no cabe en la tarjeta se acorta a «Elegible envío gratis» (como «Vence en 3 días» → «3 días»).
   const shipIn = d.casillero ? '<span class="xl">Envío por casillero</span><span class="xs">Envío por casillero</span>' : d.shipping === 'gratis' && !d._ship ? '<span class="xl">Elegible para envío gratis</span><span class="xs">Elegible envío gratis</span>' : ship.slice(ship.indexOf(' ') + 1);
   const chips = [ship ? '<span class="mc mc-ship' + (d._ship ? ' mc-shipc' : '') + (d.casillero ? ' mc-cas' : '') + '"><i class="ce">' + ship.slice(0, ship.indexOf(' ') + 1) + '</i>' + shipIn + '</span>' : '', !d._hexp && n !== null ? '<span class="mc ' + (n <= 1 ? 'mc-hot' : 'mc-exp') + '"><i class="ce">⏰ </i><span class="xl">' + (n <= 0 ? 'Vence hoy' : n === 1 ? 'Vence mañana' : 'Vence en ' + n + ' días') + '</span><span class="xs">' + (n <= 0 ? 'Hoy' : n === 1 ? 'Mañana' : n + ' días') + '</span></span>' : '', isHot ? '<span class="mc mc-hot">🔥 Popular</span>' : ''].join('');
   const meta = '<span class="dc-m1">' + (m1 || '&nbsp;') + '</span><span class="dc-m2">' + chips + '</span>';
   const hasP = d.price_now !== null && d.price_now !== undefined;
-  const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0;
+  const fmt = v => RATE ? cop(v, RATE) : money(v), sh = d._ship || 0, shRaw = d._tax ? d._tax.s : sh;
   return '<article class="deal dc" id="p-' + esc(d.id) + '" data-id="' + esc(d.id) + '">' +
     '<div class="dc-pic">' + pic(d) + '<span class="dc-tags">' + (d.flash ? '<span class="dc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + (d.prime_only ? '<span class="dc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + (d.casillero ? '<span class="dc-cas" title="Amazon no lo envía directo a Colombia: llega por casillero">📮 Casillero</span>' : '') + (d.pinned_at ? '<span class="dc-pin">📌 Destacada</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + (isNew ? '<span class="dc-nw">Nuevo</span>' : '') + (bankOn(d) ? '<span class="dc-bk" title="Código adicional pagando con ' + esc(bankOn(d).name || 'tu banco') + '">' + BK_IC + '+ ' + esc(bankOn(d).promo || bankOn(d).name || 'Banco') + '</span>' : '') + (d.code && cupOf(d) ? '<span class="dc-cup">✂ ' + cupTag(cupOf(d)) + '</span>' : '') + '</span></div>' +
     '<div class="dc-b"><h3><button type="button" class="ttl" data-act="det">' + esc(d.title) + '</button></h3>' +
     '<span class="dc-meta">' + meta + '</span>' +
-    '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(sh) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
-      (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + '</div>' +
+    '<div class="dc-price">' + '<div class="dp-row">' + (hasP && p ? '<s>' + fmt(d.price_was + sh) + '</s>' : '<s class="dp-x"></s>') + (hasP ? '<b' + (sh ? ' title="Incluye ' + fmt(shRaw) + ' de envío"' : '') + '>' + fmt(d.price_now + sh) + (sh ? '<sup class="dp-sh">+envío</sup>' : '') + '</b>' : '') + '</div>' +
+      (hasP && p ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '<div class="dp-save dp-none" aria-hidden="true"></div>') + (settings.tax_on === false ? '' : '<div class="dp-tax">' + (d._tax ? '🧾 Impuesto aprox. incluido' : '&nbsp;') + '</div>') + '</div>' +
     '<div class="dc-cl">' + (d.code && bankOn(d) ? codePair(d) : d.code ? '<button type="button" class="cupon" data-copy="' + esc(d.code) + '" aria-label="Copiar código ' + esc(d.code) + '" title="Toca para copiar"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></button><button type="button" class="howq" data-act="howto" aria-label="Cómo aplicar el código" title="Cómo aplicar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>' : cupOf(d) ? '<button type="button" class="cupchip" data-act="cuphow" title="Cómo activar el cupón">' + cupChip(cupOf(d), esc(storeOf(d))) + '<i aria-hidden="true">›</i></button>' : bankOn(d) ? bankChip(d) : d._sinc ? '<span class="cupon none" aria-hidden="true"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + (d._hsoc ? '' : d.code ? '<button type="button" class="dc-ko" data-act="com" aria-label="¿No sirvió el código? Escribe un comentario">💬 ¿No sirvió? <u>Coméntanos</u></button>' : '<span class="dc-ko dc-ko-x" aria-hidden="true">&nbsp;</span>') + '</div>' +
     '<div class="dc-act"><a class="dc-go" data-go href="' + esc(safeUrl(withTag(d.link, settings.affiliate_tag))) + '" target="_blank" rel="noopener sponsored nofollow">Ir a la oferta →</a>' +
     '</div><div class="dc-bar">' +
@@ -533,7 +540,7 @@ const hEsc = s => esc(String(s == null ? '' : s));
 function howIll(n, d) {
   const code = hEsc(d.code), store = hEsc(storeOf(d));
   const ptr = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
-  if (n === 1) return '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>US$' + hEsc(d.price_now != null ? d.price_now : '19,99') + '</b></div></div><span class="hw-chip">✂ ' + code + ptr + '</span><span class="hw-btn">Abrir en ' + store + ' ↗</span></div>';
+  if (n === 1) return '<div class="hw-ill hw-1"><div class="hw-card"><span class="hw-ph"></span><div class="hw-lines"><i></i><i class="s"></i><b>US$' + hEsc(d.price_now != null ? (d._tax ? d._tax.p : d.price_now) : '19,99') + '</b></div></div><span class="hw-chip">✂ ' + code + ptr + '</span><span class="hw-btn">Abrir en ' + store + ' ↗</span></div>';
   if (n === 2) return '<div class="hw-ill hw-2"><div class="hw-page"><span class="hw-ph big"></span><div class="hw-lines"><i></i><i></i><i class="s"></i><label class="hw-chk"><span>✓</span>Cupón extra: márcalo si aparece</label></div></div><div class="hw-buy"><span class="hw-b1">Agregar al carrito' + ptr + '</span><span class="hw-b2">Proceder al pago</span></div></div>';
   return '<div class="hw-ill hw-3"><div class="hw-pay"><small>Código de regalo o promocional</small><div class="hw-field"><span class="hw-in">' + code + '<i class="hw-caret"></i></span><span class="hw-ap">Aplicar' + ptr + '</span></div><div class="hw-ok"><span>✓</span>Descuento aplicado a tu pedido</div></div></div>';
 }
@@ -549,7 +556,7 @@ function howSteps(d, compact) {
 }
 // Cupón de Amazon: 3 pasos con ilustraciones propias (abrir, marcar la casilla, ver el descuento al pagar).
 function cupSteps(d) {
-  const c = cupOf(d), store = hEsc(storeOf(d)), base = d._pre != null ? d._pre : d.price_now, has = base != null;
+  const c = cupOf(d), store = hEsc(storeOf(d)), base = d._pre != null ? d._pre : d._tax ? d._tax.p : d.price_now, has = base != null;
   const f = v => RATE ? cop(v, RATE) : money(v), amt = has && c.off ? (c.type === 'usd' ? c.off : base * c.off / 100) : 0;
   const ptr = '<svg class="hw-ptr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5v10.2l-2.2-2.1a1.6 1.6 0 0 0-2.3 2.2l4.6 5a4 4 0 0 0 2.9 1.2h3.6a4 4 0 0 0 4-4v-4.5a1.5 1.5 0 0 0-3 0V11a1.5 1.5 0 0 0-3 0v-.6a1.5 1.5 0 0 0-3 0V3.5a1.5 1.5 0 0 0-3 0z"/></svg>';
   const pr = has ? f(base) : '$19,99', ct = c.off ? ' de ' + hEsc(cupTxt(c)) : '';
@@ -841,7 +848,7 @@ function snapSave(part) {
 function fromSnap() {
   if (!db || !snap.t || !Array.isArray(snap.deals) || Date.now() - snap.t > 14 * 864e5) return;
   try {
-    if (snap.settings) { settings = snap.settings; applySettings(); }
+    if (snap.settings) { settings = snap.settings; window.CZ.setTax(settings); applySettings(); }
     RATE = snap.rate || null; window.CZ.CALC.rate = RATE;
     deals = snap.deals.map(window.CZ.showDeal);
     stats = snap.stats || {}; mine = new Set(snap.mine || []);

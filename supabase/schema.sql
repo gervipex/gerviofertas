@@ -733,3 +733,9 @@ alter table public.deals add column if not exists prime_only boolean not null de
 
 -- Envío por casillero (ver supabase/casillero.sql).
 alter table public.deals add column if not exists casillero boolean not null default false;
+
+-- Impuesto a las compras del exterior (ver supabase/impuesto.sql).
+alter table public.settings add column if not exists tax_on boolean not null default true;
+alter table public.settings add column if not exists tax_rate numeric(5, 2) not null default 19 check (tax_rate >= 0 and tax_rate <= 100);
+grant select (tax_on, tax_rate) on public.settings to anon, authenticated;
+grant update (tax_on, tax_rate) on public.settings to authenticated;
