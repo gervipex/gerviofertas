@@ -3022,3 +3022,11 @@ svg.pchk .pchk-m{stroke:#0a3d91}
 .dc-cl .dc-ko-x{visibility:hidden;pointer-events:none}
 .listv .dc-cl .dc-ko-x{display:none}
 .mc-ship.mc-cas{background:light-dark(#e6f6f4,#0f766e26)!important;color:light-dark(#0f5f59,#5eead4)!important;border-color:light-dark(#b5e3dd,#0f766e66)!important}
+
+/* Impuesto a las compras del exterior: nota en la tarjeta y desglose en la ficha. */
+.dp-tax{height:16px;font-size:11px;font-weight:600;line-height:16px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taxbox{display:grid;gap:5px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:13.5px}
+.taxbox div{display:flex;justify-content:space-between;gap:10px}
+.taxbox .tot{border-top:1px dashed var(--line);padding-top:6px;font-size:15px}
+.taxbox small{color:var(--mute);font-size:12px}
+@media(max-width:700px){#grid:not(.listv) .dp-tax{font-size:9.5px}}

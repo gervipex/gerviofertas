@@ -561,8 +561,10 @@
   // Ajustes de la página. Si la base todavía no tiene las columnas de moneda, usa las básicas.
   const BASE_COLS = 'site,tagline,require_review,show_prices,affiliate_tag';
   const getSettings = async () => {
-    let r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate').eq('id', 1).maybeSingle();
-    if (r.error) { r = await db.from('settings').select(BASE_COLS).eq('id', 1).maybeSingle(); if (r.data) r.data.noCurrency = true; }
+    let r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate,tax_on,tax_rate').eq('id', 1).maybeSingle();
+    if (r.error) { r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate').eq('id', 1).maybeSingle(); if (r.data) r.data.noTax = true; }
+    if (r.error) { r = await db.from('settings').select(BASE_COLS).eq('id', 1).maybeSingle(); if (r.data) r.data.noCurrency = r.data.noTax = true; }
+    if (r.data) setTax(r.data);
     return r;
   };
   // Tasa de dólar a peso: la del día (se guarda 6 horas en el navegador) o la fija de Ajustes.
@@ -592,6 +594,30 @@
   };
   const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
 
+  /* ---------- Impuesto a las compras del exterior (Colombia) ---------- */
+  // IVA sobre producto + envío. Si el producto pasa de US$200 se suma antes el arancel del 10%.
+  // Los precios se guardan sin impuesto: se suma al mostrarlos, así cubre también las promociones viejas.
+  // Se prende, se apaga y se cambia el % en Ajustes (supabase/impuesto.sql). Las mismas reglas están en scripts/seo.mjs.
+  const TAX = { on: true, rate: 19 }, DUTY_FROM = 200, DUTY = 10;
+  const setTax = s => { TAX.on = !s || s.tax_on !== false; TAX.rate = s && s.tax_rate !== null && s.tax_rate !== undefined ? Number(s.tax_rate) : 19; };
+  // Tiendas que venden dentro de Colombia: su precio ya trae el IVA.
+  const LOCAL = /mercado ?libre|falabella|[eé]xito|alkosto|ktronix|linio|homecenter|rappi|\.co$/i;
+  const isLocal = d => { let h = ''; try { h = new URL(d.link).hostname.replace(/^a\.co$/i, ''); } catch (e) {} return LOCAL.test(d.store || '') || LOCAL.test(h); };
+  // Desglose en dólares: p producto, s envío, duty arancel, iva, total, y k = por cuánto se multiplica cada precio.
+  const taxOf = (d, ship) => {
+    const p = Number(d.price_now), s = Number(ship) || 0;
+    if (!TAX.on || !(TAX.rate > 0) || d.price_now === null || !(p > 0) || isLocal(d)) return null;
+    const duty = p > DUTY_FROM ? (p + s) * DUTY / 100 : 0, iva = (p + s + duty) * TAX.rate / 100, total = p + s + duty + iva;
+    return { p, s, duty, iva, total, k: total / (p + s), rate: TAX.rate };
+  };
+  const withTax = d => {
+    const t = d && !d._tax ? taxOf(d, d._ship) : null; if (!t) return d;
+    const x = Object.assign({}, d, { price_now: t.p * t.k, _tax: t });
+    if (Number(d.price_was) > 0) x.price_was = Number(d.price_was) * t.k;
+    if (d._ship) x._ship = x.ship_cost = t.s * t.k;
+    return x;
+  };
+
   /* ---------- Descuento del código ---------- */
   // Devuelve la promoción con el precio final (ya aplicado el código) para mostrarla.
   // Qué se muestra de cada promoción (Publicar › Mostrar en la publicación). hide = { campo: true } para ocultar.
@@ -602,7 +628,7 @@
   // Envío con costo: se suma al precio que se muestra (el % de descuento sigue siendo el del producto).
   // «Envío gratis si tienes Prime» se muestra como «Elegible para envío gratis» (se dejó de usar).
   // Envío por casillero: no aplica envío gratis ni costo de envío; donde iba el envío sale «Envío por casillero».
-  const showDeal = d => { let x = showDeal0(d); if (x && x.casillero && (x.shipping || x.ship_cost)) x = Object.assign({}, x, { shipping: '', ship_cost: null }); if (x && x.shipping === 'prime') x = Object.assign({}, x, { shipping: 'gratis' }); return x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x; };
+  const showDeal = d => { let x = showDeal0(d); if (x && x.casillero && (x.shipping || x.ship_cost)) x = Object.assign({}, x, { shipping: '', ship_cost: null }); if (x && x.shipping === 'prime') x = Object.assign({}, x, { shipping: 'gratis' }); return withTax(x && x.shipping === 'costo' && Number(x.ship_cost) > 0 ? Object.assign({}, x, { _ship: Number(x.ship_cost) }) : x); };
   const showDeal0 = d => {
     const h = hideOf(d); if (!Object.keys(h).some(k => h[k])) return withCode(d);
     let x = Object.assign({}, d);
@@ -647,11 +673,13 @@
     if (d._cup) { const c = cupOf(d); L.push('<div><span>Cupón de Amazon</span><b class="minus">− ' + (c.type === 'usd' ? money(c.off) : c.off + '% (' + money(now * c.off / 100) + ')') + '</b></div>'); }
     if (d._code || d._cup) L.push('<div class="fin"><span>Precio final ' + withTxt(d) + '</span><b>' + both(d.price_now) + '</b></div>');
     else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Si el precio ahora todavía no tiene el código aplicado, escribe cuánto descuenta para ver el precio final.</div>');
+    const cas = $(p + '-cas') && $(p + '-cas').checked, tx = taxOf({ price_now: d.price_now, link: v('link'), store: v('store') === 'Otra tienda' ? v('store2') : v('store') }, !cas && v('ship') === 'costo' ? v('shipc') : 0);
+    if (tx) L.push('<div><span>Impuesto (' + (tx.duty ? 'arancel ' + DUTY + '% + ' : '') + 'IVA ' + String(tx.rate).replace('.', ',') + '%' + (tx.s ? ', con el envío' : '') + ')</span><b>+ ' + both(tx.duty + tx.iva) + '</b></div><div class="fin"><span>En la tienda se verá</span><b>' + both(tx.total) + '</b></div>');
     const p2 = pct(d); if (p2) L.push('<div class="tot"><span>Descuento total</span><b>' + p2 + '%' + (p2 > 50 ? ' 🔥' : '') + '</b></div>');
     box.innerHTML = L.join(''); box.hidden = false;
   };
-  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(was|now|code|coff|ctype|cup|cuptype)$/); if (m) calcBox(m[1]); });
-  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(ctype|cuptype)$/); if (m) calcBox(m[1]); });
+  document.addEventListener('input', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(was|now|code|coff|ctype|cup|cuptype|shipc|link|store2)$/); if (m) calcBox(m[1]); });
+  document.addEventListener('change', e => { const m = e.target.id && e.target.id.match(/^(\w+)-(ctype|cuptype|ship|store|cas)$/); if (m) calcBox(m[1]); });
 
   /* ---------- Datos desde el link de Amazon ---------- */
   const amazonParse = link => {
@@ -855,5 +883,5 @@
   };
   const cachedTheme = () => { try { return JSON.parse(localStorage.getItem('ofx-theme') || 'null'); } catch (e) { return null; } };
   const theme = { split: themeSplit, THEMES, BTNS, CORNERS, MODES, IGLAYS, IGTHS, IGBGS, IGDOCKS, IGDOCKCS, IGCOVS, IGENDS, IGNS, isDark, NOTICES, MENUS, HOWTOS, DEF: THEME_DEF, clean: themeClean, vars: themeVars, varsCss, btnCss, css: themeCss, apply: applyTheme, get: getTheme, cached: cachedTheme };
-  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, SUBS, SUBK, subGuess, subFind, subOf, subName, catPickSync, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
+  window.CZ = { theme, pg, brandName, db, ready, CATS, GROUPS, SUBS, SUBK, subGuess, subFind, subOf, subName, catPickSync, groupOf, catName, ICON, esc, safeUrl, money, pct, fitTitle, todayStr, daysLeft, live, expTxt, pic, withTag, toast, $, formHTML, readForm, fillForm, humanError, saveDeal, imgPreview, noStoreCol, STORES, SHIP, shipTxt, getSettings, setTax, taxOf, copRate, fetchRate, cop, withCode, withTxt, cupOf, cupTxt, showDeal, HIDE, HIDE_NEW, hideOf, calcBox, CALC, amazonParse };
 })();
