@@ -33,12 +33,17 @@ async function get(q) {
 
 // La base solo deja leer algunas columnas (con select=* responde error): se piden por nombre.
 const setCols = c => get('settings?select=affiliate_tag,currency,cop_auto,cop_rate' + c + '&id=eq.1');
-const settings = (await setCols(',tax_on,tax_rate').catch(() => setCols('')).catch(() => [{}]))[0] || {};
+const settings = (await setCols(',tax_on,tax_rate,tax_ship').catch(() => setCols('')).catch(() => [{}]))[0] || {};
 // Impuesto a las compras del exterior: mismas reglas que js/common.js (taxOf).
 const TAX = settings.tax_on === false ? 0 : Number(settings.tax_rate ?? 19);
 const LOCAL = /mercado ?libre|falabella|[eé]xito|alkosto|ktronix|linio|homecenter|rappi|\.co$/i;
 const isLocal = d => { let h = ''; try { h = new URL(d.link).hostname.replace(/^a\.co$/i, ''); } catch { /* sin link */ } return LOCAL.test(d.store || '') || LOCAL.test(h); };
-const taxK = (d, now) => !(TAX > 0) || !(now > 0) || isLocal(d) ? 1 : (now > 200 ? 1.1 : 1) * (1 + TAX / 100);
+const TAX_SHIP = Number(settings.tax_ship ?? 13);
+const taxOf = (d, now) => {
+  if (!(TAX > 0) || !(now > 0) || isLocal(d)) return null;
+  const s = !d.casillero && d.shipping === 'costo' ? Number(d.ship_cost) || 0 : 0, est = s || d.casillero ? 0 : TAX_SHIP, m = (now > 200 ? 1.1 : 1) * (1 + TAX / 100);
+  return { m, at: v => v * m + est * (m - 1), tax: (now + s + est) * (m - 1) };
+};
 let rate = Number(settings.cop_rate) || 4000;
 if (settings.cop_auto !== false) { try { const j = await (await fetch('https://open.er-api.com/v6/latest/USD')).json(); const r = Number(j?.rates?.COP); if (r > 1000 && r < 20000) rate = r; } catch { /* tasa fija */ } }
 const showCop = settings.currency !== 'usd';
@@ -56,7 +61,7 @@ const bankBox = (d, f) => {
   const t = !off ? '' : b.type === 'usd' ? usd(off) : Math.min(off, 100) + '%', min = Number(b.min) > 0 ? Number(b.min) : 0;
   const until = b.until ? new Date(b.until + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '') : '';
   const amt = !off || f.now === null ? 0 : b.type === 'usd' ? off : f.now * Math.min(off, 100) / 100;
-  const fin = amt && (!min || f.now >= min) ? Math.max(0, f.now - amt) * f.k : null;
+  const fin = amt && (!min || f.now >= min) ? f.at(Math.max(0, f.now - amt)) : null;
   const cards = Array.isArray(b.cards) ? [...new Set(b.cards.map(x => /nequi/i.test(x) ? 'Tarjeta Nequi' : x))] : [];
   const title = b.promo ? esc(b.promo) + (b.name ? ' · ' + esc(nm) : '') : 'Promo ' + esc(nm);
   return `<div class="bk"><b class="bk-t">🏦 ${title}${until ? `<span>Activa hasta el ${esc(until)}</span>` : '<span>Hasta agotar existencias</span>'}</b>${t ? `<p><b>Ahorra ${esc(t)}</b>${min ? ` en compras desde <b>${usd(min)}</b>` : ''}</p>` : ''}<p>${d.code ? 'Se puede usar <b>junto</b> con el código ' + esc(d.code) + ' de ' + esc(d.store || 'Amazon') + '. Suma' : 'Suma'} este código pagando con ${cards.length ? cards.map(x => '<b>' + esc(x) + '</b>').join(' o ') : 'tu tarjeta <b>' + esc(nm) + '</b>'}:</p><button type="button" class="cupon" title="Toca para copiar" data-c="${esc(b.code)}" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent=b.dataset.c},2000)"><i class="cs">✂</i><span>${esc(b.code)}</span></button>${fin !== null ? `<small>Con ${d.code ? 'los dos códigos' : 'el código del banco'}: <b>${showCop ? cop(fin, rate) + ' COP' : money(fin)}</b></small>` : ''}</div>`;
@@ -98,9 +103,9 @@ for (const d0 of deals) {
   const f = { ...final(d) };
   if (h.was) f.was = null;
   if (h.now) { f.now = null; f.withCode = false; }
-  const k = taxK(d, f.now), raw = f.now; // el mínimo y el descuento del banco se cuentan sin impuesto
-  if (k > 1) { f.now *= k; if (f.was) f.was *= k; if (Number(d.ship_cost) > 0) d.ship_cost *= k; }
+  const tx = taxOf(d, f.now), raw = f.now; // el mínimo y el descuento del banco se cuentan sin impuesto
   const pct = h.off ? 0 : f.now !== null && f.was > 0 && f.now < f.was ? Math.round((1 - f.now / f.was) * 100) : 0;
+  if (tx) { f.now = tx.at(f.now); if (f.was) f.was = tx.at(f.was); if (Number(d.ship_cost) > 0) d.ship_cost *= tx.m; } // después del %: ese es el del producto
   const store = d.store || 'Amazon', cat = CATS[d.category] || 'Otros';
   const img = /^https:\/\//.test(d.image_url || '') ? d.image_url : SITE + 'assets/og.png';
   const priceTxt = f.now !== null ? (showCop ? cop(f.now, rate) + ' COP' : money(f.now)) : '';
@@ -159,12 +164,12 @@ small.note{color:var(--mute)}
 ${h.meta ? '' : `<span class="cat">${esc(store)} · ${esc(cat)}</span>`}
 <h1>${esc(d.title)}</h1>
 ${f.now !== null ? `<div class="price"><span class="now">${showCop ? cop(f.now, rate) + ' <small>COP</small>' : money(f.now)}</span>${f.withCode ? `<span class="tag">${f.label}</span>` : ''}${f.was ? `<span class="was">${showCop ? cop(f.was, rate) : money(f.was)}</span>` : ''}${showCop ? `<span class="usd">≈ ${money(f.now)}</span>` : ''}</div>` : ''}
-${k > 1 ? '<span class="tag">🧾 Impuesto aprox. incluido</span>' : ''}
+${tx ? `<span class="tag">🧾 Incluye ${showCop ? cop(tx.tax, rate) + ' COP' : money(tx.tax)} de impuesto aprox.</span>` : ''}
 ${d.casillero ? '' : d.shipping === 'costo' && Number(d.ship_cost) > 0 ? `<span class="tag">📦 Envío ${showCop ? cop(Number(d.ship_cost), rate) + ' COP' : money(Number(d.ship_cost))}</span>` : SHIP[d.shipping] ? `<span class="tag">🚚 ${SHIP[d.shipping]}</span>` : ''}
 ${d.casillero ? `<details class="how"><summary>📮 Envío por casillero: Amazon no lo envía directo a Colombia</summary><ol><li><b>Ten un casillero en EE. UU.</b> Es una dirección tuya en Miami que te dan las transportadoras y algunos bancos.</li><li><b>Compra en ${esc(store)}</b> y pon como dirección de entrega la de tu casillero.</li><li><b>El casillero te lo trae a Colombia.</b> Ese envío se paga aparte según el peso, y puede haber impuestos.</li></ol></details>` : ''}
 ${d.code ? `<button type="button" class="cupon" title="Toca para copiar" data-c="${esc(d.code)}" onclick="var b=this,s=b.querySelector('span');navigator.clipboard&&navigator.clipboard.writeText(b.dataset.c);b.classList.add('ok');s.textContent='✓ Copiado';clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('ok');s.textContent=b.dataset.c},2000)"><i class="cs">✂</i><span>${esc(d.code)}</span></button>` : ''}
 ${d.code ? `<details class="how"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Cómo aplicar el código</summary><ol><li><b>Copia el código y abre ${esc(store)}.</b> Toca el código para copiarlo y luego «Abrir en ${esc(store)}».</li><li><b>Agrega el producto al carrito</b> y toca «Proceder al pago». Si ves un cupón con casilla, márcalo: se suma al código.</li><li><b>Pega el código</b> en «Código de regalo o promocional» y toca «Aplicar». Revisa que el descuento salga en el total.</li></ol><small>Normalmente se puede usar una vez por cuenta y puede agotarse antes de la fecha.</small></details>` : ''}
-${bankBox(d, { now: raw, k })}
+${bankBox(d, { now: raw, at: tx ? tx.at : v => v })}
 ${cupBox(d)}
 <a class="go" href="${esc(go)}" target="_blank" rel="noopener sponsored nofollow">${d.code ? 'Abrir en ' + esc(store) + ' ↗' : 'Ir a la promoción ↗'}</a>
 <a class="more" href="../../#p-${esc(d.id)}">Ver en GerviOfertas: me gusta, comentarios y más ofertas</a>

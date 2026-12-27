@@ -866,7 +866,7 @@
         '<div class="igc-b"><b class="igc-t">' + CZ.esc(d.title) + '</b>' +
         '<div class="igc-heat" title="Qué tan candente: ' + heat + ' de 100"><i style="width:' + heat + '%"></i></div>' +
         '<span class="igb-why">' + h.why.map(w => '<i>' + CZ.esc(w) + '</i>').join('') + '</span>' +
-        '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt(d.price_now * ((CZ.showDeal(d)._tax || { k: 1 }).k)) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
+        '<div class="igc-f">' + (d.price_now !== null && d.price_now !== undefined ? '<b>' + pfmt((x => x._tax ? x._tax.at(d.price_now) : d.price_now)(CZ.showDeal(d))) + '</b>' : '<span></span>') + (done.has(d.id) ? '<span class="igb-ok">✓ Compartida <button type="button" class="linkbtn" data-b="unmark" data-id="' + CZ.esc(d.id) + '">Desmarcar</button></span>' : '<small>🔥 ' + heat + '</small>') + '</div></div></div>';
     }).join('') : '<p class="meta igg-none">Ninguna promoción con ese filtro.</p>';
     selPaint();
   }
