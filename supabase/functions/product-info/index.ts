@@ -46,7 +46,7 @@ const meta = (html: string, p: string) => {
 };
 const pageText = (html: string) => dec(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>|<svg[\s\S]*?<\/svg>/gi, ' ').replace(/<(br|\/p|\/div|\/li|\/h\d)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' '));
 const storeName = (s: string) => STORES.find(x => s.toLowerCase().includes(x.toLowerCase())) || '';
-const absUrl = (u: string, base: string) => { try { const x = new URL(u, base); return x.protocol === 'https:' ? x.toString() : ''; } catch { return ''; } };
+const absUrl = (u: string, base: string) => { if (!u) return ''; try { const x = new URL(u, base); return x.protocol === 'https:' ? x.toString() : ''; } catch { return ''; } };
 
 // ---------- Fecha de vencimiento en el texto ("vence el 14 de diciembre", "termina en 2 días", "ends Dec 14") ----------
 const MES: Record<string, number> = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
@@ -112,6 +112,42 @@ export function parseDealHash(u: string): Info | null {
     price_now: price, price_was: top && price && top > price ? top : null,
     code, code_included: !!(code && fin && now && fin <= now),
     expires_on: ts ? new Date(ts * 1000 - 5 * 3600e3).toISOString().slice(0, 10) : undefined,
+  };
+}
+// La página de dealseek trae la oferta completa en sus datos internos («initialDeal»): título, fotos, precios y código.
+// Hace falta porque los enlaces nuevos solo llevan ASIN y vendedor en dealHash, sin precios ni código.
+export function parseDealseekPage(html: string): Info | null {
+  let txt = '';
+  for (const m of html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) { try { txt += JSON.parse(m[1]); } catch { /* sigue */ } }
+  const key = '"initialDeal":', at = txt.indexOf(key + '{');
+  if (at < 0) return null;
+  const from = at + key.length;
+  let depth = 0, str = false, end = -1;
+  for (let i = from; i < txt.length; i++) {
+    const c = txt[i];
+    if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) { end = i + 1; break; }
+  }
+  let d: Record<string, unknown>; try { d = JSON.parse(txt.slice(from, end)); } catch { return null; }
+  const s = (v: unknown) => typeof v === 'string' && !v.startsWith('$') ? v.trim() : '';
+  const n = (v: unknown) => typeof v === 'number' && v > 0 ? v : null;
+  const asin = s(d.asin).toUpperCase();
+  if (!/^[A-Z0-9]{10}$/.test(asin)) return null;
+  const now = n(d.price), fin = n(d.new_price), price = fin ?? now;
+  const top = Math.max(n(d.list_price) || 0, n(d.retail_price) || 0, now || 0);
+  const code = (s(d.promo_code) || s(Array.isArray(d.codes) ? d.codes[0] : '')).toUpperCase();
+  const main = /^https:/.test(s(d.image)) ? s(d.image) : '';
+  const ids = (Array.isArray(d.image_ids) ? d.image_ids : []).filter(x => typeof x === 'string' && /^[\w+-]{8,20}$/.test(x));
+  const images = uniqImgs([main, ...ids.map(x => 'https://m.media-amazon.com/images/I/' + x + '._AC_SL1500_.jpg')]);
+  const exp = s(d.expired_at).slice(0, 10);
+  return {
+    ok: true, source: 'dealseek', asin, store: 'Amazon', currency: s(d.currency) || 'USD', link: 'https://www.amazon.com/dp/' + asin,
+    title: s(d.title).slice(0, 200), image: images[0] || '', images,
+    price_now: price, price_was: price && top > price ? top : null,
+    code: /^[A-Z0-9]{4,20}$/.test(code) ? code : '', code_included: !!(code && fin && now && fin < now),
+    expires_on: /^\d{4}-\d{2}-\d{2}$/.test(exp) && exp >= ymd(new Date()) ? exp : undefined,
   };
 }
 export function parseAmazon(html: string, finalUrl: string): Info {
@@ -337,13 +373,15 @@ Deno.serve(async (req) => {
   let info: Info;
   if (DLS.test(target.hostname) || DLS.test(host)) {
     // dealseek: los datos del enlace mandan; título y foto de la página o, si no, de Amazon.
-    const hash = parseDealHash(url) || parseDealHash(page.url);
-    let meta = parseGeneric(page.html, page.url);
+    const hash = parseDealHash(url) || parseDealHash(page.url), deal = parseDealseekPage(page.html);
+    let meta = deal || parseGeneric(page.html, page.url);
     if (meta.title) meta.title = meta.title.replace(/\s*[|–-]\s*dealseek.*$/i, '');
-    // Las fotos salen siempre de Amazon (la galería completa del producto). Las de la página de dealseek
-    // son banners de la promoción; solo se usan si Amazon no responde.
-    if (hash) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); meta = merge(meta, am); if ((am.images || []).length) { meta.images = am.images; if (am.image) meta.image = am.image; } } catch { /* sigue */ } }
-    info = hash ? { ...hash, title: meta.title || '', image: meta.image || '', images: meta.images || [], ok: true } : meta;
+    // Las fotos salen de Amazon (la galería completa del producto): dealseek ya trae la lista. Si no la trae,
+    // se busca en Amazon; el banner de la página de dealseek solo se usa si Amazon no responde.
+    if (hash && (meta.images || []).length < 2) { try { const ap = await getPage(new URL(hash.link!)); const am = parseAmazon(ap.html, ap.url); if (!deal) meta = merge(meta, am); if ((am.images || []).length > (deal?.images || []).length) { meta.images = am.images; if (am.image) meta.image = am.image; } } catch { /* sigue */ } }
+    // Si el enlace trae precios mandan los del enlace; si no, todos los de la página (sin mezclar unos con otros).
+    if (hash?.price_now) info = { ...hash, code: hash.code || meta.code || '', title: meta.title || '', image: meta.image || '', images: meta.images || [], expires_on: hash.expires_on || meta.expires_on, ok: true };
+    else info = hash && !deal ? { ...meta, asin: hash.asin, link: hash.link, store: 'Amazon', ok: !!(meta.title || meta.price_now) } : meta;
   } else if (AMZ.test(host)) info = parseAmazon(page.html, page.url);
   else if (OFZ.test(host)) info = parseOfertu(page.html);
   else info = parseGeneric(page.html, page.url);

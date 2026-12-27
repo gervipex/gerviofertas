@@ -781,7 +781,13 @@ async function importLink() {
   if (!err && (!r || !r.ok)) err = (r && r.error) || 'parse';
   // dealseek: aunque el lector falle o no lo conozca, los datos del enlace sirven.
   const ds = dealseekParse(url);
-  if (ds) { const keep = r && r.ok ? r : {}; r = Object.assign({}, keep, ds, { title: keep.title || '', image: keep.image || '', title_orig: keep.title_orig, translated: keep.translated }); err = ''; }
+  if (ds) {
+    const keep = r && r.ok ? r : {};
+    // Los enlaces nuevos no traen precios: lo que venga vacío no borra lo que sí leyó el servidor.
+    const has = Object.fromEntries(Object.entries(ds.price_now ? ds : { asin: ds.asin, link: ds.link, store: ds.store }).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+    r = Object.assign({}, keep, has, { title: keep.title || '', image: keep.image || '', title_orig: keep.title_orig, translated: keep.translated });
+    if (ds.price_now || keep.title || keep.price_now) err = ''; else err = err || 'parse';
+  }
   if (err) {
     const M = {
       nofn: 'Falta activar el lector en Supabase (se hace una sola vez). <a href="https://github.com/gervipex/gerviofertas/blob/main/supabase/functions/product-info/LEEME.md" target="_blank" rel="noopener">Ver los pasos</a>.',
