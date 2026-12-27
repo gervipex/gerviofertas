@@ -243,7 +243,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
   const money = n => n === null || n === undefined || n === '' ? '' : 'US$' + Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const pct = d => d && d._hoff ? 0 : d.price_was > 0 && d.price_now !== null && d.price_now >= 0 && Number(d.price_now) < Number(d.price_was) ? Math.round((1 - d.price_now / d.price_was) * 100) : 0;
+  const pct = d => d && d._hoff ? 0 : d && d._pct !== undefined ? d._pct : d.price_was > 0 && d.price_now !== null && d.price_now >= 0 && Number(d.price_now) < Number(d.price_was) ? Math.round((1 - d.price_now / d.price_was) * 100) : 0;
   const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const daysLeft = e => { if (!e) return null; const [a, b, c] = e.split('-').map(Number); const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((new Date(a, b - 1, c) - t) / 864e5); };
   const live = d => daysLeft(d.expires_on) === null || daysLeft(d.expires_on) >= 0;
@@ -561,7 +561,7 @@
   // Ajustes de la página. Si la base todavía no tiene las columnas de moneda, usa las básicas.
   const BASE_COLS = 'site,tagline,require_review,show_prices,affiliate_tag';
   const getSettings = async () => {
-    let r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate,tax_on,tax_rate').eq('id', 1).maybeSingle();
+    let r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate,tax_on,tax_rate,tax_ship').eq('id', 1).maybeSingle();
     if (r.error) { r = await db.from('settings').select(BASE_COLS + ',currency,cop_auto,cop_rate').eq('id', 1).maybeSingle(); if (r.data) r.data.noTax = true; }
     if (r.error) { r = await db.from('settings').select(BASE_COLS).eq('id', 1).maybeSingle(); if (r.data) r.data.noCurrency = r.data.noTax = true; }
     if (r.data) setTax(r.data);
@@ -595,26 +595,30 @@
   const cop = (usd, rate) => '$' + (Math.round(Number(usd) * rate / 100) * 100).toLocaleString('es-CO', { maximumFractionDigits: 0 });
 
   /* ---------- Impuesto a las compras del exterior (Colombia) ---------- */
-  // IVA sobre producto + envío. Si el producto pasa de US$200 se suma antes el arancel del 10%.
+  // IVA sobre producto + envío. Amazon cuenta el envío aunque al cliente le salga gratis: cuando no sabemos su costo se usa
+  // un valor aproximado (tax_ship, US$13 según los cobros reportados). Si el producto pasa de US$200 se suma antes el arancel del 10%.
   // Los precios se guardan sin impuesto: se suma al mostrarlos, así cubre también las promociones viejas.
   // Se prende, se apaga y se cambia el % en Ajustes (supabase/impuesto.sql). Las mismas reglas están en scripts/seo.mjs.
-  const TAX = { on: true, rate: 19 }, DUTY_FROM = 200, DUTY = 10;
-  const setTax = s => { TAX.on = !s || s.tax_on !== false; TAX.rate = s && s.tax_rate !== null && s.tax_rate !== undefined ? Number(s.tax_rate) : 19; };
+  const TAX = { on: true, rate: 19, ship: 13 }, DUTY_FROM = 200, DUTY = 10;
+  const setTax = s => { TAX.on = !s || s.tax_on !== false; TAX.rate = s && s.tax_rate !== null && s.tax_rate !== undefined ? Number(s.tax_rate) : 19; TAX.ship = s && s.tax_ship !== null && s.tax_ship !== undefined ? Number(s.tax_ship) : 13; };
   // Tiendas que venden dentro de Colombia: su precio ya trae el IVA.
   const LOCAL = /mercado ?libre|falabella|[eé]xito|alkosto|ktronix|linio|homecenter|rappi|\.co$/i;
   const isLocal = d => { let h = ''; try { h = new URL(d.link).hostname.replace(/^a\.co$/i, ''); } catch (e) {} return LOCAL.test(d.store || '') || LOCAL.test(h); };
-  // Desglose en dólares: p producto, s envío, duty arancel, iva, total, y k = por cuánto se multiplica cada precio.
+  // Desglose en dólares: p producto, s envío que paga el cliente, est envío gratis que Amazon igual cuenta, duty arancel, iva, tax, total.
+  // at(v) = precio v del producto con su impuesto (sin el envío); m = por cuánto se multiplica el envío.
   const taxOf = (d, ship) => {
     const p = Number(d.price_now), s = Number(ship) || 0;
     if (!TAX.on || !(TAX.rate > 0) || d.price_now === null || !(p > 0) || isLocal(d)) return null;
-    const duty = p > DUTY_FROM ? (p + s) * DUTY / 100 : 0, iva = (p + s + duty) * TAX.rate / 100, total = p + s + duty + iva;
-    return { p, s, duty, iva, total, k: total / (p + s), rate: TAX.rate };
+    const est = s || d.casillero ? 0 : TAX.ship, dr = p > DUTY_FROM ? DUTY / 100 : 0, base = p + s + est, m = (1 + dr) * (1 + TAX.rate / 100);
+    const duty = base * dr, iva = (base + duty) * TAX.rate / 100, tax = duty + iva;
+    return { p, s, est, duty, iva, tax, total: p + s + tax, m, at: v => v * m + est * (m - 1), rate: TAX.rate };
   };
+  // El % de descuento sigue siendo el del producto, igual que en Amazon.
   const withTax = d => {
     const t = d && !d._tax ? taxOf(d, d._ship) : null; if (!t) return d;
-    const x = Object.assign({}, d, { price_now: t.p * t.k, _tax: t });
-    if (Number(d.price_was) > 0) x.price_was = Number(d.price_was) * t.k;
-    if (d._ship) x._ship = x.ship_cost = t.s * t.k;
+    const x = Object.assign({}, d, { price_now: t.at(t.p), _tax: t, _pct: pct(d) });
+    if (Number(d.price_was) > 0) x.price_was = t.at(Number(d.price_was));
+    if (d._ship) x._ship = x.ship_cost = t.s * t.m;
     return x;
   };
 
@@ -673,8 +677,8 @@
     if (d._cup) { const c = cupOf(d); L.push('<div><span>Cupón de Amazon</span><b class="minus">− ' + (c.type === 'usd' ? money(c.off) : c.off + '% (' + money(now * c.off / 100) + ')') + '</b></div>'); }
     if (d._code || d._cup) L.push('<div class="fin"><span>Precio final ' + withTxt(d) + '</span><b>' + both(d.price_now) + '</b></div>');
     else if (v('code').trim() && v('coff') === '') L.push('<div class="tip">Si el precio ahora todavía no tiene el código aplicado, escribe cuánto descuenta para ver el precio final.</div>');
-    const cas = $(p + '-cas') && $(p + '-cas').checked, tx = taxOf({ price_now: d.price_now, link: v('link'), store: v('store') === 'Otra tienda' ? v('store2') : v('store') }, !cas && v('ship') === 'costo' ? v('shipc') : 0);
-    if (tx) L.push('<div><span>Impuesto (' + (tx.duty ? 'arancel ' + DUTY + '% + ' : '') + 'IVA ' + String(tx.rate).replace('.', ',') + '%' + (tx.s ? ', con el envío' : '') + ')</span><b>+ ' + both(tx.duty + tx.iva) + '</b></div><div class="fin"><span>En la tienda se verá</span><b>' + both(tx.total) + '</b></div>');
+    const cas = $(p + '-cas') && $(p + '-cas').checked, tx = taxOf({ price_now: d.price_now, casillero: cas, link: v('link'), store: v('store') === 'Otra tienda' ? v('store2') : v('store') }, !cas && v('ship') === 'costo' ? v('shipc') : 0);
+    if (tx) L.push('<div><span>Impuesto (' + (tx.duty ? 'arancel ' + DUTY + '% + ' : '') + 'IVA ' + String(tx.rate).replace('.', ',') + '%' + (tx.s || tx.est ? ', contando el envío' : '') + ')</span><b>+ ' + both(tx.tax) + '</b></div><div class="fin"><span>En la tienda se verá</span><b>' + both(tx.total) + '</b></div>');
     const p2 = pct(d); if (p2) L.push('<div class="tot"><span>Descuento total</span><b>' + p2 + '%' + (p2 > 50 ? ' 🔥' : '') + '</b></div>');
     box.innerHTML = L.join(''); box.hidden = false;
   };

@@ -859,8 +859,8 @@ const copHint = async () => {
   adminRate = adminRate || await window.CZ.copRate(settings);
   if (!adminRate) return;
   window.CZ.CALC.rate = adminRate; window.CZ.calcBox('a');
-  const tx = window.CZ.taxOf(Object.assign(visDraft(), { price_now: n === '' ? null : Number(n), link: $('a-link').value })), k = tx ? tx.k : 1;
-  $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(w * k, adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(n * k, adminRate) : '') + ' COP' + (tx ? ', con impuesto' : '');
+  const tx = window.CZ.taxOf(Object.assign(visDraft(), { price_now: n === '' ? null : Number(n), link: $('a-link').value, casillero: !!($('a-cas') && $('a-cas').checked) }), $('a-ship').value === 'costo' && !($('a-cas') && $('a-cas').checked) ? $('a-shipc').value : 0), at = v => tx ? tx.at(Number(v)) : v;
+  $('a-cop').textContent = 'En la tienda se verá aprox.: ' + (w !== '' ? 'antes ' + window.CZ.cop(at(w), adminRate) + ' · ' : '') + (n !== '' ? 'ahora ' + window.CZ.cop(at(n), adminRate) : '') + ' COP' + (tx ? ', con impuesto' : '');
 };
 $('fa').addEventListener('input', e => { if (e.target.id === 'a-was' || e.target.id === 'a-now') copHint(); });
 const pubDone = t => {
@@ -1026,7 +1026,7 @@ function visPreview() {
   box.innerHTML = '<article class="deal dc">' +
     '<div class="dc-pic">' + img + '<span class="dc-tags">' + ($('a-flash') && $('a-flash').checked ? '<span class="dc-fl"><svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.6h6.6L9.6 22 20 9.8h-6.9z"/></svg>Flash</span>' : '') + ($('a-prime') && $('a-prime').checked ? '<span class="dc-pr"><svg class="pchk" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 21.5l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.7L16.2 9.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="pchk-m"/></svg>Solo Prime</span>' : '') + ($('a-cas') && $('a-cas').checked && !(visHide && visHide.ship) ? '<span class="dc-cas">📮 Casillero</span>' : '') + (p ? '<span class="dc-off">' + (p > 50 ? '🔥' : '') + '-' + p + '%</span>' : '') + '<span class="dc-nw">Nuevo</span></span></div>' +
     '<div class="dc-b"><h3><span class="ttl">' + esc(d.title) + '</span></h3><span class="dc-meta">' + meta + '</span>' +
-    '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '') + (d._tax ? '<div class="dp-tax">🧾 Impuesto aprox. incluido</div>' : '') + '</div>' +
+    '<div class="dc-price"><div class="dp-row">' + (hasP && d.price_was > d.price_now ? '<s>' + fmt(d.price_was) + '</s>' : '<s></s>') + (hasP ? '<b>' + fmt(d.price_now) + '</b>' : '') + '</div>' + (hasP && d.price_was > d.price_now ? '<div class="dp-save">💰 Ahorras ' + fmt(d.price_was - d.price_now) + (window.CZ.withTxt(d) ? ' <small>' + window.CZ.withTxt(d) + '</small>' : '') + '</div>' : '') + (d._tax ? '<div class="dp-tax">🧾 Incluye ' + fmt(d._tax.tax) + ' de impuesto</div>' : '') + '</div>' +
     '<div class="dc-cl">' + (d.code ? '<span class="cupon"><i class="cs" aria-hidden="true">✂</i><span>' + esc(d.code) + '</span></span>' : window.CZ.cupOf(d) ? '<span class="cupchip">✂ Cupón −' + window.CZ.cupTxt(window.CZ.cupOf(d)) + ' en Amazon</span>' : d._sinc ? '<span class="cupon none"><i class="cs">✓</i><span>Sin código</span></span>' : '<span class="cupon ghost" aria-hidden="true"><i class="cs">✂</i><span>SIN CODIGO</span></span>') + '</div>' +
     '<div class="dc-act"><span class="dc-go">Ir a la oferta →</span></div><div class="dc-bar">' +
     (d._hsoc ? '' : '<button type="button" tabindex="-1">' + VIS_IC.heart + '<span>0</span></button><button type="button" tabindex="-1">' + VIS_IC.chat + '<span>0</span></button>') +
@@ -1261,8 +1261,8 @@ function renderAdmin() {
   if (sec === 'new') visPreview();
   if (sec === 'cfg') { apRender(); $('c-site').value = settings.site || ''; $('c-tag').value = settings.tagline || ''; $('c-aff').value = settings.affiliate_tag || ''; $('c-rev').checked = !!settings.require_review; $('c-price').checked = !!settings.show_prices;
     $('c-cur').value = settings.currency || 'cop'; $('c-auto').checked = settings.cop_auto !== false; $('c-rate').value = Math.round(settings.cop_rate || 4000);
-    $('c-tax').checked = !settings.noTax && settings.tax_on !== false; $('c-taxr').value = settings.tax_rate ?? 19;
-    for (const id of ['c-tax', 'c-taxr']) $(id).disabled = !!settings.noTax;
+    $('c-tax').checked = !settings.noTax && settings.tax_on !== false; $('c-taxr').value = settings.tax_rate ?? 19; $('c-taxs').value = settings.tax_ship ?? 13;
+    for (const id of ['c-tax', 'c-taxr', 'c-taxs']) $(id).disabled = !!settings.noTax;
     $('c-tax-hint').textContent = settings.noTax ? 'falta activar: corre supabase/impuesto.sql en Supabase › SQL Editor' : 'hoy es 19';
     for (const id of ['c-cur', 'c-auto', 'c-rate']) $(id).disabled = !!settings.noCurrency;
     $('c-rate-hint').textContent = settings.noCurrency ? 'falta activar: corre supabase/precios.sql en Supabase › SQL Editor' : 'se usa si apagas la automática o si no se puede consultar';
@@ -1636,7 +1636,7 @@ $('fc').addEventListener('submit', async e => {
   e.preventDefault();
   const v = { site: $('c-site').value.trim() || 'GerviOfertas', tagline: $('c-tag').value.trim(), affiliate_tag: $('c-aff').value.trim(), require_review: $('c-rev').checked, show_prices: true, updated_at: new Date().toISOString() };
   if (!settings.noCurrency) { const r = Number($('c-rate').value); if (!(r >= 1000 && r <= 20000)) return toast('Escribe una tasa fija entre 1.000 y 20.000 pesos'); Object.assign(v, { currency: $('c-cur').value, cop_auto: $('c-auto').checked, cop_rate: r }); }
-  if (!settings.noTax) { const r = Number($('c-taxr').value); if ($('c-taxr').value === '' || !(r >= 0 && r <= 100)) return toast('Escribe un porcentaje de IVA entre 0 y 100'); Object.assign(v, { tax_on: $('c-tax').checked, tax_rate: r }); }
+  if (!settings.noTax) { const r = Number($('c-taxr').value); if ($('c-taxr').value === '' || !(r >= 0 && r <= 100)) return toast('Escribe un porcentaje de IVA entre 0 y 100'); const f = Number($('c-taxs').value); if ($('c-taxs').value === '' || !(f >= 0 && f <= 200)) return toast('Escribe un envío entre 0 y 200 dólares'); Object.assign(v, { tax_on: $('c-tax').checked, tax_rate: r, tax_ship: f }); }
   if (await run(db.from('settings').update(v).eq('id', 1), 'Ajustes guardados')) { notifyLive(); await db.rpc('log_action', { msg: 'Actualizó los ajustes' }); }
 });
 $('ap').addEventListener('click', e => {
