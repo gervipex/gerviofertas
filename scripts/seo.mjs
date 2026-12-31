@@ -5,8 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const repo = (process.env.GITHUB_REPOSITORY || 'gervipex/gerviofertas').split('/');
-const SITE = (process.env.SITE_URL || `https://${repo[0].toLowerCase()}.github.io/${repo[1]}/`).replace(/\/?$/, '/');
+const SITE = (process.env.SITE_URL || 'https://gerviofertas.com/').replace(/\/?$/, '/');
 
 const cfgTxt = fs.readFileSync(path.join(ROOT, 'js/config.js'), 'utf8');
 const URL_ = (cfgTxt.match(/supabaseUrl:\s*'([^']+)'/) || [])[1];
@@ -120,6 +119,7 @@ for (const d0 of deals) {
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script src="../../js/mover.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(d.title)}${pct ? ' -' + pct + '%' : ''} · GerviOfertas</title>
 <meta name="description" content="${esc(descr)}">

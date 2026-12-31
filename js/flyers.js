@@ -12,7 +12,10 @@
   const ARTS = [['', 'Ninguna'], ['regalo', 'Regalo y código'], ['codigo', 'Cupón'], ['tec', 'Tecnología'], ['megafono', 'Megáfono'], ['reloj', 'Reloj y fuego'], ['hogar', 'Hogar']];
   const THEMES = [['morado', 'Morado'], ['rojo', 'Rojo'], ['azul', 'Azul'], ['verde', 'Verde'], ['naranja', 'Naranja'], ['noche', 'Noche']];
   // Banners de la casa (imágenes en assets/banners). Se ven si no hay banners propios activos, y se pueden agregar al panel con un clic.
-  const IMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/banner-' + n + '.png';
+  // Los banners guardados antes de tener dominio apuntan a la dirección vieja: se leen desde la nueva.
+  const VIEJA = 'https://gervipex.github.io/gerviofertas/';
+  const mudar = u => String(u || '').split(VIEJA).join('https://gerviofertas.com/').split(encodeURIComponent(VIEJA)).join(encodeURIComponent('https://gerviofertas.com/'));
+  const IMG = n => 'https://gerviofertas.com/assets/banners/banner-' + n + '.png';
   const DEFAULTS = [
     { kicker: '🔥 Solo hoy', title: 'Ofertas de hasta -80%', body: 'Descuentos revisados a mano en tecnología, hogar, belleza y más.', cta: 'Ver descuentos', link: '#off', theme: 'rojo', art: '', image_url: IMG('descuento') },
     { kicker: '🎟️ Códigos exclusivos', title: 'Copia el código y ahorra más', body: 'Toca el cupón, se copia solo y lo pegas al pagar en Amazon.', cta: 'Ver códigos', link: '#ofertas', theme: 'morado', art: '', image_url: IMG('codigos') },
@@ -30,7 +33,7 @@
   const STRIP = { pc: [1800, 280], cel: [1080, 480] };
   // Franja de promoción (entre el carrusel y las promociones): igual que la imagen completa, pero marcada con #gstrip en vez de #gfull.
   const fullOf = f => {
-    const m = /^(https:\/\/[^#\s]+)#g(full|strip)(?:=(.+))?$/.exec((f && f.image_url) || ''); if (!m) return null;
+    const m = /^(https:\/\/[^#\s]+)#g(full|strip)(?:=(.+))?$/.exec(mudar(f && f.image_url)); if (!m) return null;
     let cel = ''; try { cel = m[3] ? decodeURIComponent(m[3]) : ''; } catch (e) {}
     return { pc: m[1], cel: /^https:\/\/[^\s'"()\\]+$/.test(cel) ? cel : '', strip: m[2] === 'strip' };
   };
@@ -47,7 +50,7 @@
     const p = t.split('-').map(Number); return k(new Date(p[0], p[1] - 1, p[2]));
   };
   // Banners fijos de las promociones del calendario (siempre la misma imagen). Se prenden y apagan desde Calendario.
-  const BIMG = n => 'https://gervipex.github.io/gerviofertas/assets/banners/' + n;
+  const BIMG = n => 'https://gerviofertas.com/assets/banners/' + n;
   const PROMO_STRIPS = {
     dv: { code: 'CASITA', title: 'Franja CASITA · Davivienda: US$10 de descuento los jueves', pc: BIMG('promo-casita-pc.jpg'), cel: BIMG('promo-casita-cel.jpg'), hot: { pc: [40.29, 61.89, 8.95, 18.57], cel: [5.93, 63.67, 17.92, 12.92] } },
     bc: { code: 'BANCOLMARTES', title: 'Franja BANCOLMARTES · Bancolombia: US$10 desde US$60', pc: BIMG('promo-bancolmartes-pc.jpg'), cel: BIMG('promo-bancolmartes-cel.jpg'), hot: { pc: [37.35, 61.89, 14.78, 18.57], cel: [5.93, 63.67, 29.84, 12.92] } }
@@ -61,7 +64,7 @@
   const slide = (f, i, heading) => {
     const fx = fullOf(f); if (fx) return fullSlide(f, fx, i);
     const link = safeLink(f.link), ext = /^https:/i.test(link);
-    const art = f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" loading="' + (i ? 'lazy' : 'eager') + '">' : (ART[f.art] || '');
+    const art = f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(mudar(f.image_url)) + '" alt="" loading="' + (i ? 'lazy' : 'eager') + '">' : (ART[f.art] || '');
     const h = heading || (i ? 'h2' : 'h1');
     return '<div class="fly t-' + esc(f.theme || 'morado') + (art ? '' : ' noart') + '" role="group" aria-roledescription="diapositiva" aria-label="' + (i + 1) + '">' +
       '<div class="ftxt">' + (f.kicker ? '<span class="kick">' + esc(f.kicker) + '</span>' : '') + '<' + h + '>' + esc(f.title) + '</' + h + '>' + (f.body ? '<p>' + esc(f.body) + '</p>' : '') +
