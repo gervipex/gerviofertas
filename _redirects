@@ -1,2 +1,4 @@
 # La app instalada abre /index.html: se sirve ahí mismo, sin mandarla a "/" (si no, sale la barra del navegador).
 /index.html / 200
+# Verificación de Google Search Console: el archivo responde en su dirección exacta.
+/google0a6dfa63b317671b.html /google0a6dfa63b317671b 200
