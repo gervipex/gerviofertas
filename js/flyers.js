@@ -12,10 +12,12 @@
   const ARTS = [['', 'Ninguna'], ['regalo', 'Regalo y código'], ['codigo', 'Cupón'], ['tec', 'Tecnología'], ['megafono', 'Megáfono'], ['reloj', 'Reloj y fuego'], ['hogar', 'Hogar']];
   const THEMES = [['morado', 'Morado'], ['rojo', 'Rojo'], ['azul', 'Azul'], ['verde', 'Verde'], ['naranja', 'Naranja'], ['noche', 'Noche']];
   // Banners de la casa (imágenes en assets/banners). Se ven si no hay banners propios activos, y se pueden agregar al panel con un clic.
-  // Los banners guardados antes de tener dominio apuntan a la dirección vieja: se leen desde la nueva.
-  const VIEJA = 'https://gervipex.github.io/gerviofertas/';
-  const mudar = u => String(u || '').split(VIEJA).join('https://gerviofertas.com/').split(encodeURIComponent(VIEJA)).join(encodeURIComponent('https://gerviofertas.com/'));
-  const IMG = n => 'https://gerviofertas.com/assets/banners/banner-' + n + '.png';
+  // Los banners de la casa viven en la misma dirección donde está abierta la tienda. Los que se guardaron
+  // con la dirección de GitHub se leen también desde aquí.
+  const VIEJA = 'https://gervipex.github.io/gerviofertas/', NUEVA = 'https://gerviofertas.com/';
+  const AQUI = location.hostname === 'gervipex.github.io' ? VIEJA : NUEVA;
+  const mudar = u => [VIEJA, NUEVA].reduce((t, d) => t.split(d).join(AQUI).split(encodeURIComponent(d)).join(encodeURIComponent(AQUI)), String(u || ''));
+  const IMG = n => AQUI + 'assets/banners/banner-' + n + '.png';
   const DEFAULTS = [
     { kicker: '🔥 Solo hoy', title: 'Ofertas de hasta -80%', body: 'Descuentos revisados a mano en tecnología, hogar, belleza y más.', cta: 'Ver descuentos', link: '#off', theme: 'rojo', art: '', image_url: IMG('descuento') },
     { kicker: '🎟️ Códigos exclusivos', title: 'Copia el código y ahorra más', body: 'Toca el cupón, se copia solo y lo pegas al pagar en Amazon.', cta: 'Ver códigos', link: '#ofertas', theme: 'morado', art: '', image_url: IMG('codigos') },
@@ -50,7 +52,7 @@
     const p = t.split('-').map(Number); return k(new Date(p[0], p[1] - 1, p[2]));
   };
   // Banners fijos de las promociones del calendario (siempre la misma imagen). Se prenden y apagan desde Calendario.
-  const BIMG = n => 'https://gerviofertas.com/assets/banners/' + n;
+  const BIMG = n => AQUI + 'assets/banners/' + n;
   const PROMO_STRIPS = {
     dv: { code: 'CASITA', title: 'Franja CASITA · Davivienda: US$10 de descuento los jueves', pc: BIMG('promo-casita-pc.jpg'), cel: BIMG('promo-casita-cel.jpg'), hot: { pc: [40.29, 61.89, 8.95, 18.57], cel: [5.93, 63.67, 17.92, 12.92] } },
     bc: { code: 'BANCOLMARTES', title: 'Franja BANCOLMARTES · Bancolombia: US$10 desde US$60', pc: BIMG('promo-bancolmartes-pc.jpg'), cel: BIMG('promo-bancolmartes-cel.jpg'), hot: { pc: [37.35, 61.89, 14.78, 18.57], cel: [5.93, 63.67, 29.84, 12.92] } }
