@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /admin.html
 
-Sitemap: https://gervipex.github.io/gerviofertas/sitemap.xml
+Sitemap: https://gerviofertas.com/sitemap.xml

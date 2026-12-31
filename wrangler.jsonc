@@ -1,0 +1,6 @@
+// Cloudflare publica la tienda con este archivo (Workers & Pages > gerviofertas). GitHub Pages lo ignora.
+{
+  "name": "gerviofertas",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./", "not_found_handling": "404-page" }
+}

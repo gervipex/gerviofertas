@@ -6,6 +6,8 @@ const { db, ready, esc, safeUrl, money, live, expTxt, pic, toast, $, formHTML, r
 const ROLE = { owner: 'Dueño', admin: 'Administrador', editor: 'Editor' };
 const strong = p => p.length >= 10 && /\d/.test(p) && /[a-záéíóúñ]/i.test(p);
 const ADMIN_URL = location.origin + location.pathname;
+// Si la foto de un producto importado no carga, muestra la caja (sin onerror en el HTML: Cloudflare lo bloquea por seguridad).
+addEventListener('error', e => { const i = e.target; if (i && i.matches && i.matches('img[data-noimg]')) i.replaceWith(Object.assign(document.createElement('span'), { className: 'imp-noimg', textContent: '📦' })); }, true);
 let igOk = true, igShared = new Set(), igpOk = true, igPosted = new Map();
 let cals = [], calOk = true;
 let sharesOk = false, statsSig = '';
@@ -831,7 +833,7 @@ async function importLink() {
   const priceTxt = now ? window.CZ.money(now) : was ? window.CZ.money(was) : '';
   const tip = [cur === 'COP' ? 'Tasa usada: 1 USD = ' + fmtCop(rate) + ' COP' : '', r.code && r.code_included ? 'El precio ya incluye el código' : ''].filter(Boolean).join(' · ');
   // Resultado compacto y de alto fijo: así el formulario no salta al importar.
-  out.innerHTML = '<div class="imp-mini"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (r.image ? '<img src="' + esc(r.image) + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'imp-noimg\',textContent:\'📦\'}))">' : '<span class="imp-noimg">📦</span>') +
+  out.innerHTML = '<div class="imp-mini"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (r.image ? '<img src="' + esc(r.image) + '" alt="" data-noimg>' : '<span class="imp-noimg">📦</span>') +
     '<div class="imp-info"><b class="imp-t">' + esc(r.title || 'Sin título') + '</b>' +
     '<div class="imp-chips">' + (pct ? '<span class="c-off' + (pct > 50 ? ' fire' : '') + '">' + (pct > 50 ? '🔥 ' : '') + '-' + pct + '%</span>' : '') + (r.code ? '<span class="c-code">🎟️ ' + esc(r.code) + '</span>' : '') + (r.translated ? '<span class="c-tr" title="Original: ' + esc(r.title_orig || '') + '">🌐 Traducido</span>' : '') + (priceTxt ? '<span class="c-pr">' + priceTxt + '</span>' : '') + (r.shipping ? '<span class="c-ship">🚚 ' + esc(window.CZ.shipTxt(r.shipping)) + '</span>' : '') + '</div>' +
     (cur && cur !== 'COP' && cur !== 'USD' ? '<p class="imp-msg bad">Precios en ' + esc(cur) + ': escríbelos en dólares.</p>'
