@@ -1,0 +1,2 @@
+# La app instalada abre /index.html: se sirve ahí mismo, sin mandarla a "/" (si no, sale la barra del navegador).
+/index.html / 200
