@@ -65,6 +65,17 @@ header{background:var(--band);color:#fff;position:sticky;top:0;z-index:5}
 .fimg .fi-link{position:absolute;inset:0;z-index:2;border-radius:inherit}
 .fimg .fi-link:focus-visible{outline:3px solid #fff;outline-offset:-6px}
 @media(max-width:760px){.fly.fimg,.hero-grid .fly.fimg{aspect-ratio:1080/690;min-height:0;padding:0}}
+/* En celular, si hay banners de imagen, todo el carrusel toma su medida (1080 × 690): los de texto se compactan para no estirarlos. */
+@media(max-width:760px){
+  .flyers:has(.fimg){container-type:inline-size}
+  .hero-grid .flyers:has(.fimg) .fly:not(.fimg){aspect-ratio:1080/690;height:auto;min-height:0;padding:3.5cqw 5cqw 8.5cqw;align-content:center}
+  .flyers:has(.fimg) .ftxt{gap:1.7cqw}
+  .flyers:has(.fimg) .kick{font-size:clamp(10px,3cqw,16px);padding:3px 9px}
+  .hero-grid .flyers:has(.fimg) .fly :is(h1,h2){font-size:clamp(18px,6cqw,40px);max-width:22ch}
+  .flyers:has(.fimg) .fly p{font-size:clamp(12.5px,3.7cqw,22px);line-height:1.3}
+  .flyers:has(.fimg) .fbtn{margin-top:2px;min-height:clamp(36px,10.5cqw,52px);padding:0 18px;font-size:clamp(13.5px,3.8cqw,20px)}
+  .flyers:has(.fimg) .fdots{bottom:1.2cqw}
+}
 .farrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:#ffffffd9;color:#241534;font-size:28px;line-height:1;display:grid;place-items:center;z-index:2;box-shadow:0 2px 8px #0003;opacity:0;transition:opacity .2s}
 .flyers:hover .farrow,.farrow:focus-visible{opacity:1}
 .farrow.prev{left:12px}.farrow.next{right:12px}
@@ -296,6 +307,7 @@ dialog::backdrop{background:#0008}
 .fprev .fart svg,.fprev .fart img{max-height:130px}
 .fthumb{width:100%;height:100%;display:grid;place-items:center}.thumb .fthumb svg{width:90%}
 .fitem.fhid{opacity:.6}
+.fitem.fmoved{animation:fmoved 1.2s ease-out}@keyframes fmoved{from{background:color-mix(in srgb,var(--tm,#6d28d9) 22%,var(--card))}}
 /* Panel › Banners: diseñarlo aquí o subir la imagen ya hecha */
 #ff-full{display:grid;gap:10px}
 .ffmode{display:grid;grid-template-columns:1fr 1fr;gap:8px}

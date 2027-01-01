@@ -439,7 +439,11 @@ $('a-out').addEventListener('click', () => logout('Sesión cerrada'));
 
 /* ---------- Datos ---------- */
 const isAdmin = () => role === 'owner' || role === 'admin';
+// Orden de los banners que se acaba de cambiar aquí: manda sobre lo que llegue de la base hasta que quede guardado.
+let flyOrder = null, flyVer = 0, flySaving = false;
+const flySorted = rows => { const at = new Map(flyOrder.map((id, i) => [id, i])), n = f => at.has(f.id) ? at.get(f.id) : 1e6; return rows.slice().sort((a, b) => n(a) - n(b)); };
 async function loadAll() {
+  const flyV0 = flyVer;
   const q = [
     db.from('deals').select('*').order('created_at', { ascending: false }).limit(1000),
     db.from('activity').select('*').order('at', { ascending: false }).limit(150),
@@ -461,6 +465,7 @@ async function loadAll() {
   igOk = !ig.error; igShared = new Set((ig.data || []).map(r => r.deal_id)); window.igRows = ig.data || [];
   igpOk = !(igp && igp.error); igPosted = new Map(((igp && igp.data) || []).map(r => [r.deal_id, r.posted_at]));
   flyOk = !fl.error; flys = fl.data || [];
+  if (flyOrder && (flySaving || flyV0 !== flyVer)) flys = flySorted(flys); // esta lectura empezó antes de guardar el orden
   // Franjas de promo cuyo día ya pasó: se apagan solas (la tienda ya no las muestra desde la medianoche).
   const old = flys.filter(f => f.active && window.FLY && window.FLY.isStrip(f) && !window.FLY.stripLive(f));
   if (old.length) { for (const f of old) f.active = false; db.from('flyers').update({ active: false }).in('id', old.map(f => f.id)).then(() => {}, () => {}); }
@@ -1794,7 +1799,10 @@ if (db) {
     c.font = '500 ' + Math.round(Math.min(h * 0.07, w * 0.025)) + 'px system-ui,sans-serif'; c.fillStyle = '#ffffffcc'; c.fillText('Pon los textos y el botón dentro de la línea punteada', w / 2, h / 2 + h * 0.1);
     cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'plantilla-banner-' + k + '-' + w + 'x' + h + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
   };
-  $('ff-place').addEventListener('change', () => { fSizeTxt(); ovShow(); });
+  $('ff-place').addEventListener('change', () => {
+    fSizeTxt(); ovShow();
+    for (const k of ['pc', 'cel']) { const x = fFull[k]; if (x && x.w) fdSet(k, ...fdCheck(k, x.w, x.h)); } // la medida ideal cambia con el lugar
+  });
   const ovShow = () => { $('ff-ov').hidden = !(fMode === 'full' && $('ff-place').value === 'strip'); };
   $('ff-tpl-pc').addEventListener('click', () => fdTpl('pc')); $('ff-tpl-cel').addEventListener('click', () => fdTpl('cel'));
   const setFMode = m => {
@@ -1943,12 +1951,29 @@ if (db) {
     } catch (er) { $('ff-err').textContent = humanError(er); }
     finally { $('ff-save').disabled = false; }
   });
+  // El carrusel y la franja rotan por separado: cada banner cambia de puesto con el vecino de su mismo lugar.
+  const flyNext = (i, d) => { for (let j = i + d; j >= 0 && j < flys.length; j += d) if (F.isStrip(flys[j]) === F.isStrip(flys[i])) return j; return -1; };
+  // Guarda el orden en segundo plano, de a una tanda; si se mueve algo mientras guarda, repite con el orden nuevo.
+  const flySave = async () => {
+    if (flySaving) return; flySaving = true; let bad = null;
+    try {
+      for (let v = -1; v !== flyVer && !bad;) {
+        v = flyVer;
+        const todo = flyOrder.map((id, k) => [flys.find(f => f.id === id), k]).filter(([f, k]) => f && f.position !== k);
+        const res = await Promise.all(todo.map(([f, k]) => db.from('flyers').update({ position: k }).eq('id', f.id).then(r => { if (!r.error) { const g = flys.find(x => x.id === f.id); if (g) g.position = k; } return r; })));
+        bad = (res.find(r => r.error) || {}).error;
+      }
+    } catch (e) { bad = e; }
+    flySaving = false; flyVer++;
+    if (bad) { flyOrder = null; toast(humanError(bad)); await loadAll(); renderAdmin(); }
+    notifyLive('flyers');
+  };
   window.renderFlyAdmin = () => {
     if (!flyOk) { $('fly-note').innerHTML = 'Para manejar los banners desde aquí, corre el archivo <b>supabase/flyers.sql</b> en Supabase › SQL Editor. Mientras tanto la página muestra los banners de ejemplo.'; $('fly-list').innerHTML = ''; return; }
     const on = flys.filter(f => f.active && !F.isStrip(f)).length, st = flys.filter(f => f.active && F.isStrip(f) && F.stripLive(f)).length;
     $('fly-note').textContent = (on ? on + (on === 1 ? ' banner visible' : ' banners visibles') + '. Rotan solos cada 6 segundos, en este orden.' : 'No hay banners visibles en el carrusel, así que la página muestra los 6 de ejemplo.') + (st ? ' En la franja de abajo: ' + st + (st === 1 ? ' banner visible.' : ' banners visibles, rotan solos.') : '');
     PG.of('fly', flys.length); $('fly-list').innerHTML = (flys.length ? flys.map((f, i) => !PG.inPage('fly', i) ? '' : '<div class="item fitem' + (f.active ? '' : ' fhid') + '"><div class="thumb"><div class="fthumb t-' + esc(f.theme) + '">' + (f.image_url && /^https:\/\//.test(f.image_url) ? '<img src="' + esc(f.image_url) + '" alt="" style="width:90%;height:90%;object-fit:contain">' : (F.ART[f.art] || '')) + '</div></div><div><b>' + esc(f.title) + '</b><span class="meta">' + (f.active ? 'Visible' : 'Oculto') + (F.fullOf(f) ? (F.isStrip(f) ? ' · 📌 franja entre el carrusel y las promociones' : ' · 🖼️ imagen propia') + (F.fullOf(f).cel ? ' (PC y celular)' : '') : f.link ? ' · botón: ' + esc(f.cta) : '') + '</span></div><div class="mini">' +
-      '<button data-fup="' + i + '" aria-label="Subir"' + (i ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (i < flys.length - 1 ? '' : ' disabled') + '>↓</button>' +
+      '<button data-fup="' + i + '" aria-label="Subir"' + (flyNext(i, -1) >= 0 ? '' : ' disabled') + '>↑</button><button data-fdown="' + i + '" aria-label="Bajar"' + (flyNext(i, 1) >= 0 ? '' : ' disabled') + '>↓</button>' +
       '<button data-fed="' + esc(f.id) + '">Editar</button><button data-ftog="' + esc(f.id) + '">' + (f.active ? 'Ocultar' : 'Mostrar') + '</button><button class="rj" data-fdel="' + esc(f.id) + '">Borrar</button></div></div>').join('') : '') +
       (flys.length && F.DEFAULTS.some(d => !flys.some(f => f.title === d.title)) ? '<div class="fly-add"><span>✨ Hay banners nuevos de la casa listos para la portada.</span><button class="btn" type="button" id="fly-add">Agregar los banners nuevos</button></div>' : '') +
       (flys.length ? '' : '<div class="empty">Aún no tienes banners propios.<br><button class="btn" type="button" id="fly-seed" style="margin-top:12px">Copiar los 6 de ejemplo para editarlos</button></div>') + PG.html('fly', flys.length);
@@ -1963,11 +1988,14 @@ if (db) {
     if (b.dataset.fdel) { const f = flys.find(x => x.id === b.dataset.fdel); if (await confirmBox('¿Borrar el banner “' + f.title + '”?', 'Deja de verse en la página.')) { await run(db.from('flyers').delete().eq('id', f.id), 'Banner borrado'); if (fEdit === f.id) fill(null); } return; }
     const up = b.dataset.fup, dn = b.dataset.fdown;
     if (up !== undefined || dn !== undefined) {
-      const i = +(up ?? dn), j = up !== undefined ? i - 1 : i + 1; if (j < 0 || j >= flys.length) return;
-      const order = flys.slice(); [order[i], order[j]] = [order[j], order[i]];
-      const res = await Promise.all(order.map((f, k) => f.position === k ? null : db.from('flyers').update({ position: k }).eq('id', f.id)).filter(Boolean));
-      const bad = res.find(r => r.error); if (bad) toast(humanError(bad.error));
-      notifyLive('flyers'); await loadAll(); renderAdmin();
+      const i = +(up ?? dn), d = up !== undefined ? -1 : 1, j = flyNext(i, d); if (j < 0) return;
+      const y = b.getBoundingClientRect().top;
+      [flys[i], flys[j]] = [flys[j], flys[i]]; flyOrder = flys.map(f => f.id); flyVer++;
+      PG.set('fly', Math.floor(j / PG.sizeOf('fly')) + 1); window.renderFlyAdmin();
+      // El botón del banner movido queda en el mismo punto de la pantalla, para seguir tocando sin buscarlo.
+      const nb = $('fly-list').querySelector('[data-f' + (d < 0 ? 'up' : 'down') + '="' + j + '"]');
+      if (nb) { scrollBy({ top: nb.getBoundingClientRect().top - y, behavior: 'instant' }); nb.closest('.fitem').classList.add('fmoved'); nb.focus({ preventScroll: true }); }
+      flySave();
     }
   });
 }
